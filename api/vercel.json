@@ -6,10 +6,5 @@
   "ignoreCommand": "exit 0",
   "git": {
     "deploymentEnabled": false
-  },
-  "functions": {
-    "app/main.py": {
-      "maxDuration": 300
-    }
   }
 }
