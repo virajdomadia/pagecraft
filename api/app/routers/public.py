@@ -14,7 +14,7 @@ from app.deps import AppSettings, Db
 from app.errors import ApiError
 from app.models import Publication, Site, SiteMember, Upload, User
 from app.schemas.models import Health, PublishedSite, SeoIn, SiteContentModel, SubmissionIn
-from app.services import limits, visitors
+from app.services import billing, limits, visitors
 from app.services.sites import DEMO_TTL
 
 router = APIRouter(tags=["public"])
@@ -24,8 +24,10 @@ MEDIA_RE = re.compile(r"^([0-9a-f-]{36})(?:\.(?:jpg|png))?$")
 
 
 @router.get("/health", response_model=Health)
-async def health() -> Health:
-    return Health(ok=True, service="pagecraft-api", version="1.0.0")
+async def health(settings: AppSettings) -> Health:
+    return Health(
+        ok=True, service="pagecraft-api", version="1.0.0", billing=billing.enabled(settings)
+    )
 
 
 async def live_site(db: AsyncSession, slug: str) -> tuple[Site, Publication, str, bool] | None:
@@ -89,27 +91,33 @@ async def submit_message(
     """A2: the contact form. Lands in the site's inbox; the owner is emailed only when email
     is on. A filled honeypot gets the same thanks and is dropped."""
     ip = limits.client_ip(request)
-    await limits.hit(db, f"submit:{ip}", 5, limits.MINUTE)
+    await limits.hit(
+        db,
+        f"submit:{ip}",
+        5,
+        limits.MINUTE,
+        "That's a few messages in a row. Wait a minute and try again",
+    )
     found = await live_site(db, slug)
     if found is None or not visitors.has_form(found[1].content):
         raise ApiError("not_found", "This page doesn't take messages")
     if body.website.strip():
         return Response(status_code=204)
     data = {"name": body.name, "email": body.email, "message": body.message}
-    owner = await visitors.submit(db, found[0], data)
+    owner = await visitors.submit(db, found[0], data, ip)
     if owner and await visitors.may_mail_owner(db, settings, owner):
         later.add_task(visitors.mail_owner, settings, found[0].name, owner, data)
     return Response(status_code=204)
 
 
 @router.post("/public/sites/{slug}/views", status_code=204)
-async def count_view(slug: str, request: Request, db: Db) -> Response:
+async def count_view(slug: str, request: Request, db: Db, settings: AppSettings) -> Response:
     """A3: the published page's beacon; one visitor counts once per day."""
     found = await live_site(db, slug)
     if found is None:
         raise ApiError("not_found", NOT_PUBLISHED)
     agent = request.headers.get("user-agent", "")[:300]
-    await visitors.view(db, found[0].id, limits.client_ip(request), agent)
+    await visitors.view(db, settings, found[0].id, limits.client_ip(request), agent)
     return Response(status_code=204)
 
 

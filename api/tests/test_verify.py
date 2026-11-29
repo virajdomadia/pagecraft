@@ -101,3 +101,18 @@ async def test_demo_sandboxes_are_exempt(
     )
     assert res.status_code == 200, res.text
     assert outbox == []
+
+
+async def test_a_link_older_than_a_week_has_expired(
+    db_client: AsyncClient, seeded: AsyncSession, outbox: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """L3: the link's issue time is part of the hashed token, so it can't be extended."""
+    import datetime as dt
+
+    from app.services import invites
+
+    await sign_up(db_client, "asha@example.in")
+    later = invites._now() + invites.VERIFY_FOR + dt.timedelta(minutes=1)
+    monkeypatch.setattr(invites, "_now", lambda: later)
+    res = await db_client.post("/auth/verify", json={"token": verify_token(outbox[0])})
+    assert res.status_code == 404 and "expired" in res.text

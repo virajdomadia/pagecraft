@@ -4,12 +4,18 @@
 # shared demo site Kaapi Corner included) from its template.
 # Needs repo secret DATABASE_URL (the Neon URL of the pagecraft-api project; app/db.py converts it)
 # and, so the seed's publishes refresh the live pages at once, REVALIDATE_SECRET + WEB_URL.
+# Rollout: migrations go first, from the branch about to merge, with migrate_only (the seed waits
+# until that code is deployed): gh workflow run db --ref <branch> -f migrate_only=true
 name: db
 on:
   workflow_dispatch:
     inputs:
       reset:
         description: Rebuild the showcase sites from their templates
+        type: boolean
+        default: false
+      migrate_only:
+        description: Only apply migrations (run before merging; seed after the deploy)
         type: boolean
         default: false
 
@@ -35,4 +41,5 @@ jobs:
           cache-dependency-glob: api/uv.lock
       - run: uv sync --locked
       - run: uv run alembic upgrade head
-      - run: uv run python -m app.seed ${{ inputs.reset && '--reset' || '' }}
+      - if: ${{ !inputs.migrate_only }}
+        run: uv run python -m app.seed ${{ inputs.reset && '--reset' || '' }}

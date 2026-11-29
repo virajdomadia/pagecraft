@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { SiteRenderer } from "@/components/renderer/SiteRenderer";
-import { DuplicateButton } from "@/components/studio/DuplicateButton";
+import { CardActions } from "@/components/studio/CardActions";
 import { Scaled } from "@/components/studio/Scaled";
 import type { SiteCard } from "@/lib/api";
 import type { SiteContent } from "@/lib/doc/model";
@@ -38,8 +38,8 @@ export function Sparkline({ views }: { views: number[] }) {
   );
 }
 
-/** One dashboard card: the site's real nav + hero at 1280 px, scaled (R1 — no screenshots). */
-export function SiteCardView({ site }: { site: SiteCard }) {
+/** One dashboard card: the site's real nav + hero at 1280 px, scaled (R1: no screenshots). */
+export function SiteCardView({ site, full }: { site: SiteCard; full: boolean }) {
   const content = site.preview as unknown as SiteContent;
   return (
     <article className="group overflow-hidden rounded-[4px] border border-line bg-paper transition hover:border-guide">
@@ -69,29 +69,12 @@ export function SiteCardView({ site }: { site: SiteCard }) {
           )}
         </p>
         {(site.status === "published" || site.views.some(Boolean)) && <Sparkline views={site.views} />}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
+        <CardActions site={site} full={full}>
           <span>
             Edited {timeAgo(site.updated_at)}
             {site.role === "editor" && <span className="ml-2 rounded-full bg-guide-soft px-2 py-0.5 font-mono text-xs text-guide">Editor</span>}
           </span>
-          <span className="flex flex-wrap justify-end gap-1">
-            <Link href={`/sites/${site.id}/inbox`} className="inline-flex items-center gap-1 rounded-[3px] px-2 py-1.5 font-semibold no-underline hover:bg-guide-soft">
-              Inbox
-              {site.unread > 0 && (
-                <span className="min-w-5 rounded-full bg-coral-ink px-1.5 text-center font-mono text-[11px] leading-5 text-white" aria-label={`${site.unread} new`}>
-                  {site.unread}
-                </span>
-              )}
-            </Link>
-            <DuplicateButton siteId={site.id} name={site.name} />
-            <Link href={`/sites/${site.id}/settings`} className="rounded-[3px] px-2 py-1.5 font-semibold no-underline hover:bg-guide-soft">
-              Settings
-            </Link>
-            <Link href={`/sites/${site.id}/edit`} className="rounded-[3px] bg-ink px-2.5 py-1.5 font-semibold text-white no-underline hover:bg-guide">
-              Edit
-            </Link>
-          </span>
-        </div>
+        </CardActions>
       </div>
     </article>
   );

@@ -3,9 +3,11 @@ email is on). A3: page views, one per visitor per day."""
 
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services import limits
+from app.models import PageView
+from app.services import limits, visitors
 from tests.test_invites import sign_up
 
 pytestmark = pytest.mark.db
@@ -113,6 +115,37 @@ async def test_demo_owners_are_never_emailed(
     assert outbox == []
 
 
+async def send(client: AsyncClient, slug: str, ip: str) -> tuple[int, str]:
+    res = await client.post(
+        f"/public/sites/{slug}/submissions", json=MESSAGE, headers={"x-forwarded-for": ip}
+    )
+    return res.status_code, res.text
+
+
+async def test_one_address_cant_use_up_a_sites_daily_inbox(
+    db_client: AsyncClient, seeded: AsyncSession, db: AsyncSession
+) -> None:
+    """M1 (rv3 probe): a per-address daily cap well below the site's, and honest messages."""
+    _, slug = await published_cafe(db_client)
+    for _ in range(visitors.IP_MESSAGES_PER_DAY):
+        assert (await send(db_client, slug, "9.9.9.9"))[0] == 204
+        await db.execute(text("update rate_hits set at = at - interval '2 minutes'"))
+        await db.commit()
+    code, body = await send(db_client, slug, "9.9.9.9")
+    assert code == 429 and "today" in body and "minute" not in body
+    assert (await send(db_client, slug, "1.1.1.1"))[0] == 204  # a real customer still gets in
+
+
+async def test_a_full_site_inbox_says_so(
+    db_client: AsyncClient, seeded: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(visitors, "SITE_MESSAGES_PER_DAY", 1)
+    _, slug = await published_cafe(db_client)
+    assert (await send(db_client, slug, "9.9.9.9"))[0] == 204
+    code, body = await send(db_client, slug, "1.1.1.1")
+    assert code == 429 and "isn't taking more messages today" in body
+
+
 # --- A3: views ----------------------------------------------------------------------------------
 
 
@@ -143,3 +176,26 @@ async def test_the_demo_sandbox_comes_with_a_view_history(
     await db_client.post("/auth/demo", json={"as": "creator"})
     site = (await db_client.get("/sites")).json()["sites"][0]
     assert sum(site["views"]) > 0
+
+
+async def test_views_are_capped_per_site_per_day_and_keyed(
+    db_client: AsyncClient, seeded: AsyncSession, db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M2: spinning the User-Agent can't add rows past the site's daily cap."""
+    monkeypatch.setattr(visitors, "VIEWS_PER_SITE_PER_DAY", 3)
+    _, slug = await published_cafe(db_client)
+    for i in range(6):
+        res = await db_client.post(
+            f"/public/sites/{slug}/views", headers={"user-agent": f"bot {i}"}
+        )
+        assert res.status_code == 204
+    assert (await db.execute(select(func.count()).select_from(PageView))).scalar_one() == 3
+
+
+def test_the_visitor_hash_is_keyed_with_a_server_secret() -> None:
+    from tests.settings import make_settings
+
+    parts = ("site", "2026-11-29", "1.2.3.4", "agent")
+    a = visitors.visitor_hash(make_settings(proxy_secret="one"), *parts)
+    b = visitors.visitor_hash(make_settings(proxy_secret="two"), *parts)
+    assert a != b and a == visitors.visitor_hash(make_settings(proxy_secret="one"), *parts)

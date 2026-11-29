@@ -5,7 +5,7 @@ import type { SiteDetail } from "@/lib/api";
 import { loadOr404, requireMe } from "@/lib/server-api";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Site settings — Pagecraft" };
+export const metadata: Metadata = { title: "Site settings · Pagecraft" };
 
 /** S10: rename, address, SEO defaults, publishing, plan, delete. */
 export default async function SettingsPage({ params }: { params: Promise<{ id: string }> }) {

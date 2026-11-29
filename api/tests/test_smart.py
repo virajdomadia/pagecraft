@@ -99,10 +99,22 @@ async def test_daily_caps_per_user_and_tighter_in_the_demo(
     sid = (await db_client.get("/sites")).json()["sites"][0]["id"]
     for _ in range(copy_ai.DEMO_PER_DAY):
         assert (await db_client.post(f"/sites/{sid}/ai/rewrite", json=REWRITE)).status_code == 200
-    assert (await db_client.post(f"/sites/{sid}/ai/rewrite", json=REWRITE)).status_code == 429
+    capped = await db_client.post(f"/sites/{sid}/ai/rewrite", json=REWRITE)
+    assert capped.status_code == 429
+    assert "daily limit" in capped.text and "24 hours" in capped.text  # not "a few minutes"
 
     # Real accounts share their own ceiling: the demo's calls didn't use it up.
     monkeypatch.setattr(copy_ai, "ALL_PER_DAY", 1)
+    real = await cafe(db_client)
+    assert (await db_client.post(f"/sites/{real}/ai/rewrite", json=REWRITE)).status_code == 200
+    assert (await db_client.post(f"/sites/{real}/ai/rewrite", json=REWRITE)).status_code == 429
+
+
+async def test_real_accounts_from_one_address_share_a_daily_cap(
+    db_client: AsyncClient, seeded: AsyncSession, claude: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """L2: throwaway accounts from one address can't drain everyone's ceiling."""
+    monkeypatch.setattr(copy_ai, "USER_IP_PER_DAY", 1)
     real = await cafe(db_client)
     assert (await db_client.post(f"/sites/{real}/ai/rewrite", json=REWRITE)).status_code == 200
     assert (await db_client.post(f"/sites/{real}/ai/rewrite", json=REWRITE)).status_code == 429
@@ -220,3 +232,102 @@ async def test_a_duplicate_gets_its_own_copies_of_uploaded_images(
     assert new_url == f"/api/media/{rows[0].id}.png" and new_url != url
     assert copied["sections"][0]["props"]["bg"] == "/templates/cafe/hero.jpg"  # shared files stay
     assert rows[0].data == b"png"
+
+
+STORE = "Store1AbC"  # the store id inside a Blob token: vercel_blob_rw_<store>_<secret>
+BLOB_TOKEN = f"vercel_blob_rw_{STORE}_secret"
+
+
+def png() -> bytes:
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (4, 4), "orange").save(out, "PNG")
+    return out.getvalue()
+
+
+async def duplicate_with(db: AsyncSession, content: dict, src: Any, body: bytes, kind: str):
+    """copy_images against a fake Blob: every request it sends, and the content it returns."""
+    import uuid
+
+    import httpx
+
+    from app.services import uploads
+    from tests.settings import make_settings
+
+    seen: list[httpx.Request] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(req)
+        if req.method == "GET":
+            return httpx.Response(200, content=body, headers={"content-type": kind})
+        return httpx.Response(
+            200,
+            json={"url": f"https://{STORE.lower()}.public.blob.vercel-storage.com/sites/new/a.jpg"},
+        )
+
+    settings = make_settings(blob_read_write_token=BLOB_TOKEN)
+    out, _ = await uploads.copy_images(
+        db, content, src, uuid.uuid4(), settings, transport=httpx.MockTransport(handler)
+    )
+    return seen, out
+
+
+async def test_duplicate_never_fetches_urls_outside_our_own_blob_images(db: AsyncSession) -> None:
+    """H2 (rv3 probe): only image fields, only https on our own store under the source site."""
+    import uuid
+
+    src, other = uuid.uuid4(), uuid.uuid4()
+    host = f"{STORE.lower()}.public.blob.vercel-storage.com"
+    hostile = [
+        f"http://169.254.169.254/sites/{src}/latest.html",
+        f"https://evil.example/sites/{src}/a.png",
+        f"https://{host}.evil.example/sites/{src}/a.png",
+        f"https://{host}@evil.example/sites/{src}/a.png",
+        f"https://otherstore.public.blob.vercel-storage.com/sites/{src}/a.png",
+        f"http://{host}/sites/{src}/a.png",
+        f"https://{host}:8443/sites/{src}/a.png",
+        f"https://{host}/sites/{other}/a.png",
+        f"https://{host}/sites/{src}/../{other}/a.png",
+    ]
+    content = {
+        "site": {"name": hostile[0], "seo": {"og_image": hostile[1]}},
+        "sections": [
+            {
+                "props": {
+                    "headline": hostile[0],
+                    "cta": {"href": f"https://{host}/sites/{src}/a.png"},
+                }
+            },
+            *({"props": {"image": {"url": u, "alt": "x"}}} for u in hostile),
+        ],
+    }
+    seen, out = await duplicate_with(db, content, src, png(), "image/png")
+    assert seen == [] and out == content
+
+
+async def test_duplicate_copies_our_blob_images_only_when_they_are_images(
+    db: AsyncSession,
+) -> None:
+    import uuid
+
+    src = uuid.uuid4()
+    url = f"https://{STORE.lower()}.public.blob.vercel-storage.com/sites/{src}/a.html"
+    content = {"site": {"seo": {"og_image": url}}, "sections": [{"props": {"image": {"url": url}}}]}
+
+    seen, out = await duplicate_with(db, content, src, b"<script>alert(1)</script>", "text/html")
+    assert [r.method for r in seen] == ["GET"] and out == content  # not an image: left as is
+
+    from app.services import uploads
+
+    seen, out = await duplicate_with(db, content, src, b"\0" * (uploads.MAX_BYTES + 1), "image/png")
+    assert [r.method for r in seen] == ["GET"] and out == content  # too big: never stored
+
+    seen, out = await duplicate_with(db, content, src, png(), "text/html")
+    assert [r.method for r in seen] == ["GET", "PUT"]  # one fetch for both fields
+    assert seen[1].headers["x-content-type"] == "image/jpeg"  # re-encoded, type from the bytes
+    assert seen[1].url.path.startswith("/sites/") and seen[1].url.path.endswith(".jpg")
+    assert out["sections"][0]["props"]["image"]["url"].endswith("/sites/new/a.jpg")
+    assert out["site"]["seo"]["og_image"] == out["sections"][0]["props"]["image"]["url"]

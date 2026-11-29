@@ -30,6 +30,7 @@ from app.services.sites import DEMO_DOMAIN
 INVITE_MAILS_PER_DAY = 50
 INVITE_TTL = dt.timedelta(days=7)
 RESET_TTL = dt.timedelta(hours=1)
+VERIFY_FOR = dt.timedelta(days=7)
 DEMO_INVITE_DOMAIN = "@example.com"
 
 
@@ -288,7 +289,9 @@ def start_verify(user: User, settings: Settings) -> str | None:
     commits and emails it with `send_verify`."""
     if user.demo or not email.enabled(settings):
         return None  # nothing to send; `is_verified` lets them through while email is off
-    token, user.verify_token_hash = _token()
+    # The issue time leads the token, so it's covered by the stored hash and can't be edited.
+    token = f"{int(_now().timestamp()):010d}{secrets.token_urlsafe(32)}"
+    user.verify_token_hash = auth.hash_token(token)
     return f"{settings.web_url.rstrip('/')}/verify#token={token}"
 
 
@@ -304,6 +307,9 @@ async def send_verify(settings: Settings, to: str, link: str) -> None:
 
 
 async def finish_verify(db: AsyncSession, token: str) -> User:
+    issued = int(token[:10]) if token[:10].isdigit() else 0
+    if _now().timestamp() - issued > VERIFY_FOR.total_seconds():
+        raise ApiError("not_found", "This link has expired")
     # Consumed atomically: the link works once.
     user_id = (
         await db.execute(
@@ -314,7 +320,7 @@ async def finish_verify(db: AsyncSession, token: str) -> User:
         )
     ).scalar_one_or_none()
     if user_id is None:
-        raise ApiError("not_found", "This link has been used or replaced. Ask for a new one")
+        raise ApiError("not_found", "This link has been used or replaced")
     await db.commit()
     user = await db.get(User, user_id, populate_existing=True)
     assert user is not None

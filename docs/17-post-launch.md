@@ -13,15 +13,22 @@
 | Webhook failures | Razorpay dashboard → Webhooks → delivery log | Any non-2xx: check `RAZORPAY_WEBHOOK_SECRET` matches |
 | Plan out of sync | `subscriptions.status` vs `users.plan` | A user paid but is Free: replay the event from Razorpay (dedupe makes it safe) |
 | AI spend | Anthropic console, usage | Daily spend near the cap: `ai-all` (400/day, real accounts) and `ai-demo-all` (100/day, demo) are the ceilings; lower `USER_PER_DAY` first |
-| Rate limits | `rate_hits` keys `submit:*`, `view:*`, `ai:*` | One key at its cap every day: a bot; block at the edge |
+| Rate limits | `rate_hits` keys `submit:*`, `submit-ip:*` (10/day per sender per site), `submit-site:*` (100/day), `view:*`, `ai:*`, `ai-user-ip:*` | One key at its cap every day: a bot; block at the edge |
+| Page views | `page_views` rows per site per day | A site at 5,000 a day (the cap): a script; the extra views are dropped |
 | Stream load | Neon compute hours | Climbing with few users: tabs not going idle (see 12 §v2) |
 
 ## Known limits, on purpose
 - Billing is test mode and has no in-app cancel; cancelling is in Razorpay's own emails.
 - Email is off in production, so verification, invites and inbox notifications are in-app only until SMTP is set.
 - `client_ip` trusts `x-forwarded-for` when `PROXY_SECRET` is unset; keep it set in production.
-- Page-view hashes are unsalted (a guess of one address for one day can be checked); views are kept 90 days.
+- Page-view hashes are HMACs keyed with `PROXY_SECRET`; rotating it counts returning visitors once more that day. Views are kept 90 days.
 - No case study page yet; it belongs on virajdomadia.com, outside this repo.
+
+## Rollout order (every release with a migration)
+Migrations are additive, so the old code runs on the new schema; the new code does not run on the old one. So:
+1. Migrate from the branch about to merge: `gh workflow run db --ref <branch> -f migrate_only=true`, then `gh run watch` until it is green.
+2. Merge. Actions deploys the api and web.
+3. Seed once the deploy is live: `gh workflow run db --ref main` (add `-f reset=true` only to rebuild showcase sites).
 
 ## Next
 v4 (custom domains, static export, import) per 07-plan. Add-on C (save as template) and D (form builder) build directly on v3's templates and contact form.

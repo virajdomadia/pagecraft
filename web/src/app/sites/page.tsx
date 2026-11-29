@@ -38,7 +38,7 @@ export default async function Dashboard() {
           {full && (
             <p className="max-w-xs text-right text-sm text-ink-2">
               You&apos;ve used all {limit} sites on your plan. Delete one in its settings to make room
-              {me.plan !== "pro" && (
+              {me.plan !== "pro" && me.billing && (
                 <>
                   , or{" "}
                   <Link href="/upgrade" className="font-semibold text-guide">
@@ -71,7 +71,7 @@ export default async function Dashboard() {
           <ul className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {sites.map((s) => (
               <li key={s.id}>
-                <SiteCardView site={s} />
+                <SiteCardView site={s} full={full} />
               </li>
             ))}
             {!full && (

@@ -23,11 +23,13 @@ export function TemplatePicker({
   atLimit,
   limit,
   demo,
+  billing,
 }: {
   templates: TemplateOut[];
   atLimit: boolean;
   limit: number;
   demo: boolean;
+  billing: boolean;
 }) {
   const router = useRouter();
   const [key, setKey] = useState(templates[0]?.key ?? "cafe");
@@ -185,10 +187,16 @@ export function TemplatePicker({
           {tpl?.locked ? (
             <p className="rounded-[3px] bg-guide-soft px-3 py-2 text-sm text-ink-2">
               {tpl.name} is a Pro template. Preview it here or open the live example.{" "}
-              <Link href="/upgrade" className="font-semibold text-guide">
-                Upgrade to Pro
-              </Link>{" "}
-              to build on it.
+              {billing ? (
+                <>
+                  <Link href="/upgrade" className="font-semibold text-guide">
+                    Upgrade to Pro
+                  </Link>{" "}
+                  to build on it.
+                </>
+              ) : (
+                "Pro is coming soon, so it's preview-only for now."
+              )}
             </p>
           ) : atLimit ? (
             <p className="rounded-[3px] bg-guide-soft px-3 py-2 text-sm text-ink-2">

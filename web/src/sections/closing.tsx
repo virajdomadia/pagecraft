@@ -88,7 +88,10 @@ type ContactProps = Common & {
  */
 function ContactForm({ edit }: { edit: boolean }) {
   return (
-    <form className="pc-form" data-pc-contact="">
+    <form className="pc-form" data-pc-contact="" aria-labelledby="pc-form-title">
+      <h3 id="pc-form-title" className="pc-form__title">
+        Send a message
+      </h3>
       <fieldset disabled={edit} className="pc-form__fields">
         <label className="pc-form__field">
           <span className="pc-contact__label">Your name</span>

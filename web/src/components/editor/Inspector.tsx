@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { AiContext, AiRewrite } from "@/components/editor/AiRewrite";
 import { ImageField } from "@/components/editor/ImageField";
 import { Thumb } from "@/components/editor/Thumb";
@@ -25,6 +25,7 @@ export function Inspector({
   change,
   onDuplicate,
   onDelete,
+  comments,
 }: {
   section: SectionJson;
   siteId: string;
@@ -32,6 +33,8 @@ export function Inspector({
   change: Change;
   onDuplicate: () => void;
   onDelete: () => void;
+  /** The section's comment thread, above the section actions so it's easy to find. */
+  comments: ReactNode;
 }) {
   const def = REGISTRY[section.type as SectionType];
   if (!def) return <p className="p-4 text-sm">Unknown section.</p>;
@@ -75,6 +78,7 @@ export function Inspector({
         </div>
       </fieldset>
 
+      {!ai && <p className="-mb-2 text-xs text-muted">Rewrite with AI isn&apos;t switched on for this Pagecraft yet.</p>}
       <Fields fields={def.fields} value={section.props} path={[]} set={set} change={change} section={section} siteId={siteId} />
 
       <details className="group rounded-[3px] border border-line bg-paper">
@@ -84,6 +88,8 @@ export function Inspector({
         </div>
       </details>
 
+      {comments}
+
       <div className="flex gap-2 border-t border-line pt-4">
         <button type="button" onClick={onDuplicate} className="flex-1 rounded-[3px] border border-line bg-paper px-3 py-2 text-xs font-semibold hover:border-guide">
           Duplicate
@@ -92,7 +98,6 @@ export function Inspector({
           Delete section
         </button>
       </div>
-      {!ai && <p className="text-xs text-muted">Rewrite with AI is off here: this Pagecraft has no Anthropic API key yet.</p>}
     </div>
     </AiContext.Provider>
   );

@@ -20,7 +20,7 @@ from app.schemas.models import (
     TeammateOut,
     VerifyIn,
 )
-from app.services import auth, email, invites, limits, sites
+from app.services import auth, billing, email, invites, limits, sites
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -34,6 +34,7 @@ def me(user: User, settings: Settings) -> Me:
         avatar_colour=user.avatar_colour,
         demo=user.demo,
         verified=invites.is_verified(user, settings),
+        billing=billing.enabled(settings),
     )
 
 
@@ -60,7 +61,7 @@ async def sign_up(
     except IntegrityError as exc:
         await db.rollback()
         raise ApiError(
-            "email_taken", "There is already an account with that email — sign in", status=409
+            "email_taken", "There is already an account with that email. Sign in", status=409
         ) from exc
     link = invites.start_verify(user, settings)
     session, token = await auth.open_session(db, user)  # commits

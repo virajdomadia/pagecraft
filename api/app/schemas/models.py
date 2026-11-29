@@ -13,6 +13,7 @@ class Health(ApiModel):
     ok: bool
     service: str
     version: str
+    billing: bool = False  # Pro is on sale (Razorpay configured); the landing page reads it
 
 
 # --- auth ---------------------------------------------------------------------------------------
@@ -27,6 +28,7 @@ class Me(ApiModel):
     demo: bool
     # False only while email is on and the address isn't confirmed: publish and invites wait.
     verified: bool
+    billing: bool  # Pro is on sale: false hides every "Upgrade" entry point
 
 
 class SignUp(ApiModel):

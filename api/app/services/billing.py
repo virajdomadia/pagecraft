@@ -15,7 +15,7 @@ import logging
 from typing import Any
 
 import httpx
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -31,6 +31,7 @@ CYCLES = 12  # a year of monthly charges, then Razorpay completes the subscripti
 PRO_EVENTS = {"subscription.activated", "subscription.charged", "subscription.resumed"}
 AUTHENTICATED = "subscription.authenticated"  # paid, first charge pending: status only
 REUSE_FOR = dt.timedelta(minutes=30)
+ENDED = ("cancelled", "completed")  # final in Razorpay: never active again
 FREE_EVENTS = {
     "subscription.cancelled",
     "subscription.halted",
@@ -67,9 +68,10 @@ async def create_subscription(settings: Settings, body: dict[str, Any]) -> dict[
 
 
 async def subscribe(db: AsyncSession, user: User, settings: Settings) -> tuple[str, str]:
-    """→ (subscription id, Razorpay's hosted checkout URL). A checkout started in the last
-    half hour is handed back instead of a second subscription, so a double click or a second
-    tab can't charge anyone twice."""
+    """→ (subscription id, Razorpay's hosted checkout URL). An unpaid checkout, however old,
+    is handed back instead of a second subscription, so a double click, a second tab or a
+    return days later can't leave two payable subscriptions. A paid one from the last half
+    hour waits for its webhook."""
     if not enabled(settings):
         raise ApiError("unavailable", "Pro isn't on sale yet")
     if user.demo and not test_mode(settings):
@@ -82,8 +84,11 @@ async def subscribe(db: AsyncSession, user: User, settings: Settings) -> tuple[s
             select(Subscription)
             .where(
                 Subscription.user_id == user.id,
-                Subscription.created_at > func.now() - REUSE_FOR,
-                Subscription.status.in_(("created", "authenticated", "active")),
+                or_(
+                    Subscription.status == "created",
+                    (Subscription.created_at > func.now() - REUSE_FOR)
+                    & Subscription.status.in_(("authenticated", "active")),
+                ),
             )
             .order_by(Subscription.created_at.desc())
             .limit(1)
@@ -165,6 +170,9 @@ async def handle_event(db: AsyncSession, body: bytes) -> None:
     ).first()
     if row is None or (row[0].event_at and at < row[0].event_at):
         await db.commit()  # not ours (another app on the account), or older than what we know
+        return
+    if name in PRO_EVENTS and row[0].status in ENDED:
+        await db.commit()  # a same-second event arriving late can't revive an ended one
         return
     sub, user = row
     sub.status = str(entity.get("status", sub.status))

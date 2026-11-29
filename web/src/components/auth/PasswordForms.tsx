@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
-import { api, errorMessage, type ForgotOut } from "@/lib/api";
+import { api, errorMessage, type ForgotOut, type Me } from "@/lib/api";
 import { site } from "@/lib/site";
 
 /**
@@ -177,7 +177,12 @@ export function VerifyCard() {
     window.history.replaceState(null, "", window.location.pathname);
     api("/auth/verify", { method: "POST", json: { token: m[1] } }).then(
       () => setState("done"),
-      (err) => setState(errorMessage(err)),
+      // A second tap of a used link: if this browser's account is already confirmed, say so.
+      (err) =>
+        api<Me>("/auth/me").then(
+          (me) => setState(me.verified ? "already" : errorMessage(err)),
+          () => setState(errorMessage(err)),
+        ),
     );
   }, []);
 
@@ -189,6 +194,8 @@ export function VerifyCard() {
           ? "Confirming…"
           : state === "done"
             ? "Done. You can publish your sites and invite people now."
+            : state === "already"
+              ? "This link was already used. Your email is confirmed."
             : state === "missing"
               ? "This page needs the link from your confirmation email."
               : `${state}. Sign in and use “Send a new link” on your dashboard.`}

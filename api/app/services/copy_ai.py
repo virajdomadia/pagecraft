@@ -23,8 +23,12 @@ MODEL = "claude-haiku-5-5"
 USER_PER_DAY = 40
 DEMO_PER_DAY = 5
 DEMO_IP_PER_DAY = 15
+USER_IP_PER_DAY = 80  # real accounts from one address together
 ALL_PER_DAY = 400  # Haiku at ~1k tokens a call: well under a dollar a day at the ceiling
 DEMO_ALL_PER_DAY = 100  # every demo sandbox together, so the demo can't use up real users' calls
+# The caps are daily windows: each call frees up 24 hours after it was made.
+LATER = "It's a daily limit: more open up within 24 hours"
+ALL_USED = "Rewrite with AI has reached its daily limit. Try again tomorrow"
 
 SYSTEM = (
     "You write website copy for small Indian businesses. You are given one field of a page "

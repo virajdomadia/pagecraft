@@ -70,10 +70,10 @@ export function UserMenu({ me }: { me: Me }) {
             <p className="text-sm font-bold">{me.name}</p>
             <p className="truncate font-mono text-xs text-muted">{me.email}</p>
             <p className="mt-1 font-mono text-xs text-muted">
-              {me.demo ? "Demo sandbox · resets after 24 hours" : `${me.plan === "pro" ? "Pro" : "Free"} plan`}
+              {me.plan === "pro" ? "Pro" : "Free"} plan{me.demo && " · demo resets after 24 hours"}
             </p>
           </div>
-          {me.plan !== "pro" && (
+          {me.plan !== "pro" && me.billing && (
             <Link href="/upgrade" className="mt-1 block rounded-[3px] px-2 py-2 text-sm font-semibold text-guide no-underline hover:bg-guide-soft">
               Upgrade to Pro
             </Link>

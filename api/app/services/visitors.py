@@ -1,14 +1,15 @@
 """What a published page sends back: contact-form messages (A2) and page views (A3).
 
 A message stores only what the sender typed. A view is one row per site, India day and visitor,
-where the visitor is a SHA-256 of site + day + address + browser (no cookie), so one person
-reloading counts once a day. shortcut: the hash is unsalted, so someone holding the table could
-test guesses of an address for a given day; key it with a server secret if that ever matters.
-Views older than RETAIN_DAYS are deleted as new ones arrive.
+where the visitor is an HMAC (keyed with PROXY_SECRET) of site + day + address + browser (no
+cookie), so one person reloading counts once a day and the table can't be tested for guesses of
+an address. A site counts at most VIEWS_PER_SITE_PER_DAY visitors a day, so a script spinning
+its User-Agent can't grow the table. Views older than RETAIN_DAYS are deleted as new ones arrive.
 """
 
 import datetime as dt
 import hashlib
+import hmac
 import uuid
 from typing import Any
 
@@ -24,9 +25,11 @@ from app.services import email, limits
 IST = dt.timezone(dt.timedelta(hours=5, minutes=30))  # "a day" is an Indian day
 WINDOW = 30  # days on the dashboard sparkline
 SITE_MESSAGES_PER_DAY = 100  # one site can't fill the database, whoever sends
+IP_MESSAGES_PER_DAY = 10  # one sender can't use up the site's day
 OWNER_MAILS_PER_DAY = 20
 RETAIN_DAYS = 90
 VIEWS_PER_MINUTE = 60  # per address: page loads, not a counter anyone can spin
+VIEWS_PER_SITE_PER_DAY = 5000  # rows a site can add in a day, whoever sends them
 
 
 def today() -> dt.date:
@@ -37,6 +40,11 @@ def _hash(*parts: object) -> str:
     return hashlib.sha256("|".join(str(p) for p in parts).encode()).hexdigest()
 
 
+def visitor_hash(settings: Settings, *parts: object) -> str:
+    key = settings.proxy_secret.get_secret_value() if settings.proxy_secret else ""
+    return hmac.new(key.encode(), "|".join(map(str, parts)).encode(), hashlib.sha256).hexdigest()
+
+
 def has_form(content: dict[str, Any]) -> bool:
     return any(
         s.get("type") == "contact" and s.get("props", {}).get("form") is True
@@ -44,10 +52,23 @@ def has_form(content: dict[str, Any]) -> bool:
     )
 
 
-async def submit(db: AsyncSession, site: Site, data: dict[str, str]) -> str | None:
+async def submit(db: AsyncSession, site: Site, data: dict[str, str], ip: str) -> str | None:
     """Stores one message; → the owner's address when they may be emailed about it (a real,
     verified account)."""
-    await limits.hit(db, f"submit-site:{site.id}", SITE_MESSAGES_PER_DAY, limits.DAY)
+    await limits.hit(
+        db,
+        f"submit-ip:{site.id}:{ip}",
+        IP_MESSAGES_PER_DAY,
+        limits.DAY,
+        "You've sent this site a lot of messages today. Try again tomorrow",
+    )
+    await limits.hit(
+        db,
+        f"submit-site:{site.id}",
+        SITE_MESSAGES_PER_DAY,
+        limits.DAY,
+        "This form isn't taking more messages today. Try again tomorrow",
+    )
     db.add(Submission(site_id=site.id, data=data))
     await db.commit()
     owner = (
@@ -107,9 +128,16 @@ async def mark_read(db: AsyncSession, site_id: uuid.UUID, up_to: dt.datetime) ->
     await db.commit()
 
 
-async def view(db: AsyncSession, site_id: uuid.UUID, ip: str, agent: str) -> None:
+async def view(
+    db: AsyncSession, settings: Settings, site_id: uuid.UUID, ip: str, agent: str
+) -> None:
     await limits.hit(db, f"view:{ip}", VIEWS_PER_MINUTE, limits.MINUTE)
     day = today()
+    counted = await db.scalar(
+        select(func.count()).where(PageView.site_id == site_id, PageView.day == day)
+    )
+    if (counted or 0) >= VIEWS_PER_SITE_PER_DAY:
+        return
     await db.execute(
         delete(PageView).where(
             PageView.site_id == site_id, PageView.day < day - dt.timedelta(days=RETAIN_DAYS)
@@ -117,7 +145,9 @@ async def view(db: AsyncSession, site_id: uuid.UUID, ip: str, agent: str) -> Non
     )
     await db.execute(
         insert(PageView)
-        .values(site_id=site_id, day=day, visitor_hash=_hash(site_id, day, ip, agent))
+        .values(
+            site_id=site_id, day=day, visitor_hash=visitor_hash(settings, site_id, day, ip, agent)
+        )
         .on_conflict_do_nothing()
     )
     await db.commit()
