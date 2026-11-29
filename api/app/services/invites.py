@@ -287,8 +287,7 @@ def start_verify(user: User, settings: Settings) -> str | None:
     """A fresh link for `user` (older links stop working), or None when email is off. Caller
     commits and emails it with `send_verify`."""
     if user.demo or not email.enabled(settings):
-        user.email_verified_at = user.email_verified_at or _now()
-        return None
+        return None  # nothing to send; `is_verified` lets them through while email is off
     token, user.verify_token_hash = _token()
     return f"{settings.web_url.rstrip('/')}/verify#token={token}"
 
