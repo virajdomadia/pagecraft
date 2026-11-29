@@ -1,4 +1,4 @@
-# Pagecraft — Security & Performance (v1)
+# Pagecraft — Security & Performance (v1, v2)
 
 **Lifecycle step:** 12 of 17 · **Checked:** 2026-11-26 on the v1 branch (`feat/v1`), production build, local API + Postgres.
 
@@ -20,7 +20,20 @@
 | JSON-LD | Escaped `<`, `>`, `&` so content can't close the script tag |
 | Errors | One envelope `{ error: { code, message, details } }`; unhandled errors log server-side and return a generic 500 |
 
-Known gaps (by plan, not oversight): forgot-password arrives with email in v2; published sites share the studio's origin (a separate domain for `/s/*` needs DNS); unreferenced uploads are not garbage-collected.
+Known gaps (by plan, not oversight): published sites share the studio's origin (a separate domain for `/s/*` needs DNS); unreferenced uploads are not garbage-collected.
+
+## v2 additions (checked 2026-11-29, after the independent review)
+| Area | v2 state |
+|---|---|
+| Live stream cost | Each open editor tab holds one SSE stream that polls Postgres: every 100 ms while edits flow, every 500 ms while a teammate is here but quiet, every 3 s when no other user's tab is live. A tab with no input and nothing new from a teammate for 5 min drops its stream and heartbeats (the next pointer or key reconnects and catches up with `from=`); a hidden tab drops them after 60 s. So a tab left open overnight stops reading after about 5 min, and Neon can suspend. Each stream closes after 280 s (`maxDuration` 300 in `api/vercel.json`) and reconnects. Rough cost while two people co-edit: about 20 small reads/s, plus a presence write per tab every 15 s. Each tick also pays a `pool_pre_ping` round trip (kept: Neon's pooler closes idle connections) |
+| Presence | Rows stamped with the poster's name and colour from the session; strict schema; a tab id can't be taken over; 12 live tabs per user per site; rows swept after 60 s. The stream re-sends the site's live rows whenever their rev sum changes, so a row that commits late is never skipped |
+| Demo sandboxes | 20 per hour per IP and 500 a day in total (each is swept after 24 h). Demo owners can invite `@example.com` only, never emailed; a demo invite can't be accepted; real owners can't invite demo addresses. The "Open as teammate" tab session is sent in a header the API accepts for demo sessions only, and a `#teammate=` link is adopted only by a browser already signed in as a demo user of that same site |
+| Invites | 32-byte tokens stored hashed, 7 days, single use, accepted only by an account with the invited address. 30/h per IP, 20 a day per owner, 3/h per recipient. Invite mail is fixed copy (no sender-typed name or site name) and capped at 50 a day site-wide; past the cap, or with email off, the owner gets the link to share |
+| Password reset | Link only ever by email (in the URL fragment), one hour, single use, ends every session. With email off, `/forgot` says so before anyone types and points to a contact link; nothing on screen says whether an account exists |
+| Rate limits (new) | forgot 10/h per IP and 3/h per email (silent), reset 20/h per IP, teammate 30/h per IP, "Before restore" snapshot 10/h per user (a restore past it goes ahead without the extra snapshot), publish 30/h per user |
+| Autosave queue | Unsent edits are kept in `localStorage` per site, per user and per tab; a reload only re-sends its own user's edits |
+
+Open decisions: SMTP is off in production, so resets and invite mail don't go out; accounts are not email-verified (an address can be claimed by whoever signs up first, and anyone holding an invite link can sign up as its address). Turning email on should come with sign-up verification.
 
 ## Lighthouse — published templates (mobile, production build)
 | Site | Accessibility | Best practices | SEO |

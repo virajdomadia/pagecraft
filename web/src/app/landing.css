@@ -41,6 +41,7 @@
 .landing .hero-note a{font-weight:700;text-underline-offset:3px}
 .landing .roadmap{margin-top:20px;color:var(--ink-2);font-size:15px}
 .landing .roadmap .soon{margin:0 8px 0 0}
+.landing .roadmap a{font-weight:700;color:var(--indigo)}
 
 /* editor */
 .landing .editor{margin:48px auto 0;background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 40px 80px -40px rgba(27,27,47,.35);overflow:hidden}
@@ -168,6 +169,15 @@
 .landing .demo-buttons .btn:first-child{background:var(--indigo);color:#fff;border-color:var(--indigo)}
 .landing .demo-buttons .btn:disabled{opacity:.6;cursor:progress}
 .landing .demo-error{color:#b42323;margin-top:10px}
+.landing .demo-wait{font-size:14px;margin-top:10px}
+.landing .try-box p.demo-wait:empty,.landing p.demo-wait:empty{margin:0}
+.landing .try-phone{display:none}
+/* The editor needs 1024 px: on a smaller screen say so first, and lead with a plain demo login */
+@media (max-width:1023px){
+  .landing .try-box p.try-phone{display:block;font-weight:600;color:var(--ink)}
+  .landing .demo-buttons.together .btn:first-child{order:1;background:#fff;color:var(--ink);border-color:var(--line)}
+  .landing .demo-buttons.together .btn:nth-child(2){background:var(--indigo);color:#fff;border-color:var(--indigo)}
+}
 .landing .try-foot{font-size:14px}
 .landing .try-foot a{font-weight:700}
 .landing .tier .later{font-size:14px;color:var(--ink-2);font-weight:600;border-top:1px dashed var(--line);padding-top:14px}

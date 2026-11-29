@@ -43,7 +43,7 @@ export function SiteSettings({ initial, me }: { initial: SiteDetail; me: Me }) {
   const locked = site.protected;
 
   return (
-    <main id="main" className="mx-auto grid w-full max-w-[1000px] gap-6 px-4 py-8 sm:px-6 md:grid-cols-[200px_1fr]">
+    <main id="main" className="mx-auto grid w-full max-w-[1000px] grid-cols-[minmax(0,1fr)] gap-6 px-4 py-8 sm:px-6 md:grid-cols-[200px_minmax(0,1fr)]">
       <nav aria-label="Settings sections" className="md:sticky md:top-20 md:self-start">
         <p className={lbl}>Settings</p>
         <h1 className="mt-1 truncate text-[22px] font-extrabold tracking-tight">{site.name}</h1>
@@ -69,7 +69,7 @@ export function SiteSettings({ initial, me }: { initial: SiteDetail; me: Me }) {
         </Link>
       </nav>
 
-      <div className="grid content-start gap-5">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5">
         {!owner && (
           <p className="rounded-[3px] border border-line bg-guide-soft px-4 py-3 text-sm text-ink-2">
             You&apos;re an <b>editor</b> on this site: you can edit and publish it, but only its owner can rename, move or delete it.
@@ -307,6 +307,10 @@ function Danger({ site, owner, onDeleted }: { site: SiteDetail; owner: boolean; 
       <h2 id="danger-h" className="text-[17px] font-extrabold tracking-tight text-coral-ink">
         Delete site
       </h2>
+      {site.protected ? (
+        <p className="mt-1 text-sm text-ink-2">Demo sites can&apos;t be deleted here. Your copy and anything you published are removed automatically within 24 hours.</p>
+      ) : (
+      <>
       <p className="mt-1 text-sm text-ink-2">
         Deletes the document, every published version and uploaded image. The address stops working at once. This can&apos;t be undone.
       </p>
@@ -322,14 +326,16 @@ function Danger({ site, owner, onDeleted }: { site: SiteDetail; owner: boolean; 
           {state.error && <Notice>{state.error}</Notice>}
         </div>
       </form>
+      </>
+      )}
     </section>
   );
 }
 
 /**
  * L4: members, pending invites and the invite form. With email off (or in the demo, where only
- * @example.com addresses can be invited) the owner gets the link to share instead; it only
- * works for the invited address.
+ * @example.com addresses can be invited) the owner gets the link to share instead; only an
+ * account with the invited address can accept it.
  */
 function People({ site, me, owner, onChange }: { site: SiteDetail; me: Me; owner: boolean; onChange: (s: SiteDetail) => void }) {
   const [pending, setPending] = useState<InviteOut[]>([]);
@@ -378,11 +384,11 @@ function People({ site, me, owner, onChange }: { site: SiteDetail; me: Me; owner
     }
   }
 
-  const row = "flex items-center gap-3 rounded-[3px] border border-line px-3 py-2";
+  const row = "flex min-w-0 items-center gap-3 rounded-[3px] border border-line px-3 py-2";
   const small = "min-h-8 shrink-0 rounded-[3px] border border-line px-2.5 text-xs font-semibold text-ink-2 hover:border-guide";
   return (
     <Card id="people" title="People" intro="Who can open this site in the editor and edit it with you, live.">
-      <ul className="grid gap-2" aria-label="Members">
+      <ul className="grid grid-cols-[minmax(0,1fr)] gap-2" aria-label="Members">
         {site.members.map((m) => (
           <li key={m.id} className={row}>
             <Avatar name={m.name} colour={m.avatar_colour} size={28} />
@@ -469,8 +475,17 @@ function People({ site, me, owner, onChange }: { site: SiteDetail; me: Me; owner
           {state.sent?.link && (
             <div className="mt-3 rounded-[3px] border border-line bg-guide-soft p-3" role="status">
               <p className="text-sm text-ink-2">
-                <b className="text-ink">{site.protected ? "Email is off in the demo." : "Email is off right now."}</b> Here&apos;s the link for {state.sent.invite.email}{" "}
-                to share yourself. It only works for that address, for 7 days.
+                {site.protected ? (
+                  <>
+                    <b className="text-ink">Email is off in the demo.</b> Here&apos;s the link that {state.sent.invite.email} would get. In the demo it opens a
+                    preview of the invite only: demo invites can&apos;t be accepted.
+                  </>
+                ) : (
+                  <>
+                    <b className="text-ink">This invite wasn&apos;t emailed.</b> Send the link to {state.sent.invite.email} yourself. Anyone who signs up with
+                    that address can accept it, for 7 days, so share it with them only.
+                  </>
+                )}
               </p>
               <div className="mt-2 flex gap-2">
                 <input className={`${inp} !mt-0 font-mono text-xs`} readOnly value={state.sent.link} aria-label="Invite link" onFocus={(e) => e.currentTarget.select()} />
