@@ -58,6 +58,15 @@ Goal: both apps deployed, DB seeded with six template docs, direction chosen, a 
 
 **v2 total ≈ 14 h**
 
+### v2 as built (2026-11-29, PRs #12 to #17)
+Every row shipped; these are the places the build departs from the table above.
+- **L1, transport:** no Upstash Redis. Postgres is already the gap-free update log, so `/stream` polls it (100 ms while busy, 500 ms after 30 s quiet). No `resync` event and no polling fallback: a reconnect with `from=` / `Last-Event-ID` is the catch-up. `fetch` + a small SSE parser instead of `EventSource`. No "someone else is editing" pill (L2's presence replaced it). `shortcut:` move to Redis or `LISTEN` when a site has many simultaneous editors.
+- **L2, awareness:** plain JSON in a `site_awareness` table (migration `0003`) instead of `y-protocols`, so the server validates presence and stamps name and colour itself. The two-tab check is a real two-client pytest against uvicorn, not Playwright. The "caret pulses when they start typing" flourish was skipped.
+- **L3, try it live:** no embedded landing canvases and no scratch-site reset job. "Open as your teammate" opens the real editor as Rohan in a second tab of the same private sandbox, and sandboxes already expire after 24 h.
+- **L4, invites:** `smtplib` over Gmail SMTP instead of Resend + React Email (plain-text mail, no account, no package). Invites are editor-only and re-inviting replaces the old link (no resend).
+- **L5, history:** restore is a local Yjs transaction in the browser (one undo step, synced like any edit) after `POST /sites/{id}/snapshots` saves "Before restore", instead of `POST …/restore` applying a server update, which would arrive with a remote origin and could not be undone with ⌘Z. Keep-10 trims autosaves before published versions; the snapshot POST is 10/h per user.
+- **L6, publish diff:** `GET /sites/{id}/publish/diff` returns `{ version, changed: [{ section_id, type, change }], site_changed }`. `site_changed` (theme, site name or section order) is an addition to 06 §C, so "Nothing changed" is never shown when the page would change. SEO is not part of the diff (it is set in the dialog itself). Motion polish is CSS only: teammates' cursors, carets and outlines fade in, the outline glides between sections, avatars pop in; all off under reduced motion.
+
 ---
 
 ## v3 — Pro (≈ 13 h)

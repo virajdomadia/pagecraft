@@ -170,6 +170,21 @@ class PublishOut(ApiModel):
     path: str
 
 
+class SectionChange(ApiModel):
+    section_id: str
+    type: str
+    change: Literal["added", "edited", "removed"]
+
+
+class PublishDiff(ApiModel):
+    """L6: the draft against the last publication. `version` is null before the first publish;
+    `site_changed` means the name, theme or section order changed."""
+
+    version: int | None
+    changed: list[SectionChange]
+    site_changed: bool
+
+
 class UploadOut(ApiModel):
     url: str
     width: int

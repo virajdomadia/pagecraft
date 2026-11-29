@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, ApiError, errorMessage, type PublishOut } from "@/lib/api";
+import { api, ApiError, errorMessage, type PublishDiff, type PublishOut } from "@/lib/api";
 import type { Json, SiteContent } from "@/lib/doc/model";
 import { prettyHost } from "@/lib/hosts";
 import { useSlugCheck } from "@/lib/useSlugCheck";
-import { validateSection } from "@/sections/registry";
+import { REGISTRY, validateSection } from "@/sections/registry";
+import type { SectionType } from "@/sections/types";
 
 const lbl = "font-mono text-xs font-medium uppercase tracking-[0.08em] text-muted";
 const inp =
@@ -25,6 +26,7 @@ function imagesIn(value: Json | undefined, out = new Map<string, string>()): Map
  * S8: slug, SEO title / description with counts, OG image from the site's photos → Publish.
  * Publishing first drains the autosave queue (the API publishes what it has, never what the
  * browser says), writes the SEO fields into the document, then calls `POST /sites/{id}/publish`.
+ * L6: on open it saves pending edits, then lists what changed since the last publication.
  */
 export function PublishDialog({
   siteId,
@@ -33,6 +35,7 @@ export function PublishDialog({
   protectedSite,
   content,
   onClose,
+  onSaved,
   onPublish,
   onInvalid,
   onDone,
@@ -43,6 +46,8 @@ export function PublishDialog({
   protectedSite: boolean;
   content: SiteContent;
   onClose: () => void;
+  /** Wait for autosave, so the diff compares what is on screen. */
+  onSaved: () => Promise<boolean>;
   /** Persist SEO into the doc and wait for autosave; returns false if saving failed. */
   onPublish: (seo: { title: string; description: string; og_image: string }) => Promise<boolean>;
   onInvalid: (sectionId: string, message: string) => void;
@@ -58,6 +63,7 @@ export function PublishDialog({
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<PublishOut | null>(null);
   const [copied, setCopied] = useState(false);
+  const [diff, setDiff] = useState<PublishDiff | "error" | null>(null);
   const check = useSlugCheck(slug, { siteId, current: currentSlug });
   const images = useMemo(() => [...imagesIn(content.sections as unknown as Json).entries()], [content.sections]);
   const firstIssue = useMemo(() => content.sections.map(validateSection).find(Boolean) ?? null, [content.sections]);
@@ -68,6 +74,26 @@ export function PublishDialog({
     const d = ref.current;
     if (d && !d.open) d.showModal();
   }, []);
+
+  useEffect(() => {
+    if (!published) return;
+    let live = true;
+    void (async () => {
+      try {
+        // Unsaved edits would be missing from the server's draft: never claim "Nothing changed".
+        if (!(await onSaved())) throw new Error("not saved");
+        const res = await api<PublishDiff>(`/sites/${siteId}/publish/diff`);
+        if (live) setDiff(res);
+      } catch {
+        if (live) setDiff("error");
+      }
+    })();
+    return () => {
+      live = false;
+    };
+    // Once per open: later typing is in the next publish anyway.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [siteId]);
 
   async function publish() {
     if (firstIssue?.sectionId) {
@@ -157,6 +183,12 @@ export function PublishDialog({
               Publish {content.site.name}
             </h2>
           </div>
+
+          {published && (
+            <div role="status">
+              <Changes diff={diff} />
+            </div>
+          )}
 
           <label className="block">
             <span className={lbl}>Address</span>
@@ -267,5 +299,35 @@ export function PublishDialog({
         </form>
       )}
     </dialog>
+  );
+}
+
+const MARK = { added: "text-mint-ink", edited: "text-muted", removed: "text-coral-ink" } as const;
+
+/** L6: "N sections changed since v{last}" with names, or "Nothing changed". */
+function Changes({ diff }: { diff: PublishDiff | "error" | null }) {
+  const box = "rounded-[3px] border border-line bg-desk px-3 py-2.5 text-sm";
+  if (diff === null) return <p className={`${box} text-muted`}>Checking what changed since the last publish…</p>;
+  if (diff === "error") return <p className={`${box} text-muted`}>Couldn&apos;t check what changed. You can still publish.</p>;
+  if (diff.version === null) return null;
+  const n = diff.changed.length;
+  const also = diff.site_changed ? (n ? "The theme, site name or section order changed too." : "No section changed, but the theme, site name or section order did.") : null;
+  return (
+    <div className={`${box} pc-rise`}>
+      <p className="font-semibold text-ink">
+        {n ? `${n} ${n === 1 ? "section" : "sections"} changed since v${diff.version}` : `Nothing changed since v${diff.version}`}
+      </p>
+      {n > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Changed sections">
+          {diff.changed.map((c) => (
+            <li key={c.section_id} className="rounded-[3px] border border-line bg-paper px-2 py-0.5 text-[13px]">
+              <span className={c.change === "removed" ? "text-ink-2 line-through" : "font-medium"}>{REGISTRY[c.type as SectionType]?.label ?? c.type}</span>{" "}
+              <span className={`font-mono text-[11px] ${MARK[c.change]}`}>{c.change}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {also && <p className="mt-1.5 text-ink-2">{also}</p>}
+    </div>
   );
 }
