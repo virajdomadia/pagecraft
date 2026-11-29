@@ -4,11 +4,11 @@ import { createContext, useContext, useState } from "react";
 import { api, errorMessage, type RewriteOut } from "@/lib/api";
 import type { Path } from "@/lib/doc/model";
 
-/** Whether "Rewrite with AI" is on for this site (an Anthropic key is set on the API). */
+/** Whether "Rewrite with AI" is on for this site (a Gemini key is set on the API). */
 export const AiContext = createContext<{ on: boolean; siteId: string; sectionId: string }>({ on: false, siteId: "", sectionId: "" });
 
 /**
- * A4: under a text field, ask Claude for three rewrites. Nothing changes until one is clicked;
+ * A4: under a text field, ask Gemini for three rewrites. Nothing changes until one is clicked;
  * that click goes through the same setter as typing, so it syncs and undoes like any edit.
  */
 export function AiRewrite({ path, onPick }: { path: Path; onPick: (text: string) => void }) {

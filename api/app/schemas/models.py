@@ -122,7 +122,7 @@ class SiteDetail(SiteCard):
     members: list[Member]
     published_at: datetime | None
     site_host: str
-    ai_copy: bool  # "Rewrite with AI" is available (an Anthropic key is set) (A4)
+    ai_copy: bool  # "Rewrite with AI" is available (a Gemini key is set) (A4)
 
 
 class SitesOut(ApiModel):

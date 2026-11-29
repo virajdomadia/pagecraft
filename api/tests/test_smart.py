@@ -1,9 +1,10 @@
-"""Milestone 3.1. A4: AI copy suggestions (Claude is mocked; CI has no key) respect the field's
+"""Milestone 3.1. A4: AI copy suggestions (Gemini is mocked; CI has no key) respect the field's
 length limit, are capped per user / per demo / overall, and change nothing by themselves.
 A5: comments, and a comment posted in one tab reaches the other over the stream. A6: duplicate."""
 
 from typing import Any
 
+import httpx
 import pytest
 from httpx import AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,12 +18,12 @@ pytestmark = pytest.mark.db
 
 @pytest.fixture
 def settings_overrides() -> dict[str, object]:
-    return {"anthropic_api_key": "sk-ant-test"}
+    return {"gemini_api_key": "test-key"}
 
 
 @pytest.fixture
 def claude(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
-    """What the API asks Claude, answered with one suggestion too long for a headline."""
+    """What the API asks the model, answered with one suggestion too long for a headline."""
     asked: list[dict[str, Any]] = []
 
     async def ask(_settings: Any, system: str, prompt: str) -> list[str]:
@@ -136,6 +137,78 @@ async def test_strangers_get_404(
     sid = await cafe(db_client)
     await sign_up(db_client, "meena@example.in", "Meena")
     assert (await db_client.post(f"/sites/{sid}/ai/rewrite", json=REWRITE)).status_code == 404
+
+
+class FakeGemini:
+    """Stands in for `genai.Client`: each model answers with a reply text or raises."""
+
+    def __init__(self, answers: dict[str, Any]) -> None:
+        self.answers, self.asked, self.closed = answers, [], False
+        self.aio = self
+        self.models = self
+
+    def __call__(self, **kwargs: Any) -> "FakeGemini":
+        self.options = kwargs["http_options"]
+        return self
+
+    async def generate_content(self, *, model: str, contents: str, config: Any) -> Any:
+        from types import SimpleNamespace
+
+        self.asked.append(model)
+        answer = self.answers[model]
+        if isinstance(answer, Exception):
+            raise answer
+        return SimpleNamespace(text=answer)
+
+    async def aclose(self) -> None:
+        self.closed = True
+
+
+def gemini_error(code: int, status: str) -> Exception:
+    from google.genai import errors
+
+    cls = errors.ServerError if code >= 500 else errors.ClientError
+    return cls(code, {"error": {"code": code, "status": status, "message": "quota"}})
+
+
+OK = '{"suggestions": ["Fresh kaapi daily"]}'
+BUSY = "The AI is busy right now. Try again in a minute"
+FAILED = "The AI couldn't answer just now. Try again"
+
+
+@pytest.mark.parametrize(
+    ("primary", "fallback", "outcome"),
+    [
+        (OK, OK, ["Fresh kaapi daily"]),
+        (gemini_error(503, "UNAVAILABLE"), OK, ["Fresh kaapi daily"]),  # the fallback answers
+        (gemini_error(429, "RESOURCE_EXHAUSTED"), gemini_error(429, "RESOURCE_EXHAUSTED"), BUSY),
+        (gemini_error(503, "UNAVAILABLE"), gemini_error(429, "RESOURCE_EXHAUSTED"), BUSY),
+        (gemini_error(400, "INVALID_ARGUMENT"), gemini_error(500, "INTERNAL"), FAILED),
+        (httpx.ConnectError("down"), httpx.ReadTimeout("slow"), FAILED),
+        ("not json", "not json", FAILED),
+        ("", "", "The AI had no suggestions for this text. Try a new brief"),
+    ],
+)
+async def test_gemini_answers_or_fails_honestly(
+    monkeypatch: pytest.MonkeyPatch, primary: Any, fallback: Any, outcome: Any
+) -> None:
+    from google import genai
+
+    from app.errors import ApiError
+    from tests.settings import make_settings
+
+    fake = FakeGemini({"m1": primary, "m2": fallback})
+    monkeypatch.setattr(genai, "Client", fake)
+    settings = make_settings(gemini_api_key="test-key", ai_model="m1", ai_model_fallback="m2")
+    if isinstance(outcome, list):
+        assert await copy_ai.ask(settings, copy_ai.SYSTEM, "prompt") == outcome
+    else:
+        with pytest.raises(ApiError) as caught:
+            await copy_ai.ask(settings, copy_ai.SYSTEM, "prompt")
+        assert caught.value.code == "unavailable" and caught.value.message == outcome
+    # One retry, on the fallback, and only when the call itself failed.
+    assert fake.asked == (["m1"] if isinstance(primary, str) else ["m1", "m2"])
+    assert fake.closed and fake.options.timeout == copy_ai.TIMEOUT_MS
 
 
 # --- A5: comments -------------------------------------------------------------------------------

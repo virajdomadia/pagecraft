@@ -12,7 +12,7 @@
 | Files | Vercel Blob | User-uploaded images; template photos are static files in `web/public/templates/` |
 | Email (v2) | Resend + React Email | Invites, forgot-password, (v3) submissions |
 | Payments (v3) | Razorpay Subscriptions + webhooks, test mode | Pro plan |
-| AI (v3) | pydantic-ai → Claude | Section copy |
+| AI (v3) | google-genai → Gemini | Section copy |
 | Domains (v4) | Vercel Domains API (`POST /v10/projects/{id}/domains`, `GET …/domains/{domain}/config`) | Free; token scoped to the `pagecraft` project |
 | Export (v4) | web Node route renders `SiteRenderer` to a string; API zips (`zipfile`) and streams; GitHub Git Data API via OAuth | No clone, one tree + one commit per publish |
 | Contract | `api/openapi.json` → `openapi-typescript` → `web/src/lib/api-types.ts` | Script `pnpm gen:api`; committed; **not** CI-gated |
@@ -136,4 +136,4 @@ Editor routes: dynamic, `no-store`. Dashboard: dynamic. Published sites: ISR 60 
 - **Failure modes:** Vercel API error → `domain_status = error` with the message in the panel; DNS never resolving → stays `pending_dns` with the instruction shown (no timeout); GitHub token revoked → push skipped with a notice and `github_push` turned off.
 
 ## 13. Environment
-`api/`: `DATABASE_URL`, `SESSION_SECRET`, `WEB_URL`, `REVALIDATE_SECRET`, `BLOB_READ_WRITE_TOKEN`; v2 as built: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (no Redis, no Resend); v3: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `ANTHROPIC_API_KEY`; v4: `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`. `web/`: `API_URL`, `REVALIDATE_SECRET`, `NEXT_PUBLIC_SITE_HOST` (= `pagecraft.virajdomadia.com`), v3: `NEXT_PUBLIC_RAZORPAY_KEY_ID`.
+`api/`: `DATABASE_URL`, `SESSION_SECRET`, `WEB_URL`, `REVALIDATE_SECRET`, `BLOB_READ_WRITE_TOKEN`; v2 as built: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` (no Redis, no Resend); v3: `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`, `GEMINI_API_KEY`; v4: `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`. `web/`: `API_URL`, `REVALIDATE_SECRET`, `NEXT_PUBLIC_SITE_HOST` (= `pagecraft.virajdomadia.com`), v3: `NEXT_PUBLIC_RAZORPAY_KEY_ID`.

@@ -19,7 +19,7 @@ flowchart LR
   BL[Vercel Blob<br/>site images]
   RS[Resend · v2]
   RP[Razorpay · v3]
-  AI[Claude via pydantic-ai · v3]
+  AI[Google Gemini · v3]
 
   ED -->|updates 300 ms · same-origin /api/*| WEB --> API
   ED -.->|SSE /sites/id/stream · v2| API

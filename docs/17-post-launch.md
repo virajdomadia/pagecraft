@@ -5,14 +5,14 @@
 ## What shipped
 - **v1 Solo studio:** templates, the section editor on a Yjs document, publish to `/s/{slug}` with ISR.
 - **v2 Studio session:** live co-editing over SSE on the Postgres update log, cursors and carets, invites, version history, publish diff.
-- **v3 Pro:** Razorpay subscriptions (test mode) with a replay-safe webhook, three premium templates and no badge on Pro; a contact form whose messages land in a site inbox; per-visitor-per-day page views with a 30-day sparkline; "Rewrite with AI" on every text field (Claude Haiku 5.5, capped per user, per demo and per day); comments pinned to sections and broadcast over the site stream; duplicate a site. Email verification is enforced whenever SMTP is on.
+- **v3 Pro:** Razorpay subscriptions (test mode) with a replay-safe webhook, three premium templates and no badge on Pro; a contact form whose messages land in a site inbox; per-visitor-per-day page views with a 30-day sparkline; "Rewrite with AI" on every text field (Google Gemini free tier, capped per user, per demo and per day); comments pinned to sections and broadcast over the site stream; duplicate a site. Email verification is enforced whenever SMTP is on.
 
 ## What to watch
 | Signal | Where | Act when |
 |---|---|---|
 | Webhook failures | Razorpay dashboard → Webhooks → delivery log | Any non-2xx: check `RAZORPAY_WEBHOOK_SECRET` matches |
 | Plan out of sync | `subscriptions.status` vs `users.plan` | A user paid but is Free: replay the event from Razorpay (dedupe makes it safe) |
-| AI spend | Anthropic console, usage | Daily spend near the cap: `ai-all` (400/day, real accounts) and `ai-demo-all` (100/day, demo) are the ceilings; lower `USER_PER_DAY` first |
+| AI quota | Google AI Studio, usage (free tier, billing off: no spend) | Requests near the cap or 429s: `ai-all` (400/day, real accounts) and `ai-demo-all` (100/day, demo) are the ceilings; lower `USER_PER_DAY` first |
 | Rate limits | `rate_hits` keys `submit:*`, `submit-ip:*` (10/day per sender per site), `submit-site:*` (100/day), `view:*`, `ai:*`, `ai-user-ip:*` | One key at its cap every day: a bot; block at the edge |
 | Page views | `page_views` rows per site per day | A site at 5,000 a day (the cap): a script; the extra views are dropped |
 | Stream load | Neon compute hours | Climbing with few users: tabs not going idle (see 12 §v2) |

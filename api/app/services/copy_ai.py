@@ -1,4 +1,4 @@
-"""AI copy (A4): three rewrites of one text field, from Claude Haiku, on request.
+"""AI copy (A4): three rewrites of one text field, from Google Gemini, on request.
 
 Nothing here touches the document. The editor shows the suggestions and applies the one the
 person clicks as an ordinary local edit (synced and undoable like typing). Every suggestion is
@@ -10,7 +10,7 @@ dropped, never cut mid-word. Daily caps bound the cost: per user, tighter for de
 import logging
 from typing import Any, get_args, get_origin
 
-import anthropic
+import httpx
 from pydantic import AfterValidator, BaseModel, ValidationError
 
 from app.config import Settings
@@ -19,12 +19,12 @@ from app.sections import PROPS
 
 log = logging.getLogger(__name__)
 
-MODEL = "claude-haiku-5-5"
+TIMEOUT_MS = 30_000  # per model call
 USER_PER_DAY = 40
 DEMO_PER_DAY = 5
 DEMO_IP_PER_DAY = 15
 USER_IP_PER_DAY = 80  # real accounts from one address together
-ALL_PER_DAY = 400  # Haiku at ~1k tokens a call: well under a dollar a day at the ceiling
+ALL_PER_DAY = 400  # Gemini free tier, billing off: 500 requests a day per model
 DEMO_ALL_PER_DAY = 100  # every demo sandbox together, so the demo can't use up real users' calls
 # The caps are daily windows: each call frees up 24 hours after it was made.
 LATER = "It's a daily limit: more open up within 24 hours"
@@ -93,29 +93,55 @@ def build_prompt(
 
 
 async def ask(settings: Settings, system: str, prompt: str) -> list[str]:
-    """One structured-output call to Claude; → the raw suggestions."""
-    assert settings.anthropic_api_key
-    client = anthropic.AsyncAnthropic(
-        api_key=settings.anthropic_api_key.get_secret_value(), timeout=30, max_retries=1
+    """One structured-output call to Gemini, retried once on the fallback model when the call
+    fails; → the raw suggestions."""
+    # Imported here, not at module load: the SDK adds ~1 s to a cold start (Tripsmith measured).
+    from google import genai
+    from google.genai import errors, types
+
+    assert settings.gemini_api_key
+    client = genai.Client(
+        api_key=settings.gemini_api_key.get_secret_value(),
+        http_options=types.HttpOptions(
+            timeout=TIMEOUT_MS, retry_options=types.HttpRetryOptions(attempts=1)
+        ),
     )
+    config = types.GenerateContentConfig(
+        system_instruction=system,
+        response_mime_type="application/json",
+        response_schema=Suggestions,
+    )
+    failure: Exception | None = None
     try:
-        response = await client.messages.parse(
-            model=MODEL,
-            max_tokens=4000,  # room for adaptive thinking ahead of a short answer
-            system=system,
-            messages=[{"role": "user", "content": prompt}],
-            output_format=Suggestions,
-        )
-    except anthropic.RateLimitError as exc:
-        raise ApiError("unavailable", "The AI is busy right now. Try again in a minute") from exc
-    except (anthropic.APIStatusError, anthropic.APIConnectionError, ValidationError) as exc:
-        log.warning("Claude call failed: %s", type(exc).__name__)
-        raise ApiError("unavailable", "The AI couldn't answer just now. Try again") from exc
+        for model in dict.fromkeys([settings.ai_model, settings.ai_model_fallback]):
+            try:
+                response = await client.aio.models.generate_content(
+                    model=model, contents=prompt, config=config
+                )
+                break
+            except (errors.APIError, httpx.HTTPError, TimeoutError) as exc:
+                log.warning(
+                    "Gemini call failed: %s %s",
+                    model,
+                    getattr(exc, "code", None) or type(exc).__name__,
+                )
+                failure = exc
+        else:
+            if isinstance(failure, errors.APIError) and failure.code == 429:  # RESOURCE_EXHAUSTED
+                busy = "The AI is busy right now. Try again in a minute"
+                raise ApiError("unavailable", busy) from failure
+            raise ApiError("unavailable", "The AI couldn't answer just now. Try again") from failure
+        if not response.text:  # blocked or empty
+            raise ApiError(
+                "unavailable", "The AI had no suggestions for this text. Try a new brief"
+            )
+        try:
+            return Suggestions.model_validate_json(response.text).suggestions
+        except ValidationError as exc:
+            log.warning("Gemini call failed: %s", type(exc).__name__)
+            raise ApiError("unavailable", "The AI couldn't answer just now. Try again") from exc
     finally:
-        await client.close()
-    if response.stop_reason == "refusal" or response.parsed_output is None:
-        raise ApiError("unavailable", "The AI had no suggestions for this text. Try a new brief")
-    return response.parsed_output.suggestions
+        await client.aio.aclose()
 
 
 def keep(raw: list[str], current: str, limit: int) -> list[str]:
