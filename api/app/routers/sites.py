@@ -279,6 +279,7 @@ async def publish_diff(access: Member, db: Db) -> PublishDiff:
 async def publish_site(
     body: PublishIn, access: Member, db: Db, settings: AppSettings
 ) -> PublishOut:
+    invites.require_verified(access.user, settings)
     # Each publish keeps a "Published vN" version; this stops a burst from churning the history.
     await limits.hit(db, f"publish:{access.user.id}", 30, limits.HOUR)
     if body.slug.strip().lower() != access.site.slug:

@@ -2,7 +2,6 @@
 fallback (an invite link is shown to its owner; a reset link never is)."""
 
 import re
-from typing import Any
 
 import pytest
 from httpx import AsyncClient
@@ -10,17 +9,24 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import PasswordReset
-from app.services import email, invites
+from app.services import invites
 
 pytestmark = pytest.mark.db
 
 PW = "correct horse"
 
 
-async def sign_up(client: AsyncClient, address: str, name: str = "Asha") -> None:
+async def sign_up(
+    client: AsyncClient, address: str, name: str = "Asha", outbox: list | None = None
+) -> None:
+    """With `outbox` (email on), also confirms the address and drops that mail."""
     client.cookies.clear()
     res = await client.post("/auth/sign-up", json={"email": address, "password": PW, "name": name})
     assert res.status_code == 201, res.text
+    if outbox:
+        mail = outbox.pop()
+        token = re.search(r"/verify#token=([\w-]+)", mail["body"]).group(1)  # type: ignore[union-attr]
+        assert (await client.post("/auth/verify", json={"token": token})).status_code == 200
 
 
 async def sign_in(client: AsyncClient, address: str, password: str = PW) -> int:
@@ -29,22 +35,8 @@ async def sign_in(client: AsyncClient, address: str, password: str = PW) -> int:
     return res.status_code
 
 
-@pytest.fixture
-def outbox(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
-    """Email on, delivered here."""
-    sent: list[dict[str, str]] = []
-
-    async def send(_settings: Any, to: str, subject: str, body: str) -> bool:
-        sent.append({"to": to, "subject": subject, "body": body})
-        return True
-
-    monkeypatch.setattr(email, "enabled", lambda _s: True)
-    monkeypatch.setattr(email, "send", send)
-    return sent
-
-
-async def owner_with_site(client: AsyncClient) -> str:
-    await sign_up(client, "asha@example.in")
+async def owner_with_site(client: AsyncClient, outbox: list | None = None) -> str:
+    await sign_up(client, "asha@example.in", outbox=outbox)
     res = await client.post("/sites", json={"name": "Chai Point", "template": "cafe"})
     return res.json()["id"]
 
@@ -89,7 +81,7 @@ async def test_invite_with_email_off_shows_the_link_and_it_works_for_that_addres
 async def test_invite_with_email_on_goes_by_email_only(
     db_client: AsyncClient, seeded: AsyncSession, outbox: list
 ) -> None:
-    sid = await owner_with_site(db_client)
+    sid = await owner_with_site(db_client, outbox)
     body = (await db_client.post(f"/sites/{sid}/invites", json={"email": "ravi@example.in"})).json()
     assert body["emailed"] is True and body["link"] is None
     assert outbox[0]["to"] == "ravi@example.in" and "/invites/" in outbox[0]["body"]
@@ -108,12 +100,12 @@ async def test_the_demo_wall(db_client: AsyncClient, seeded: AsyncSession, outbo
     assert (await db_client.get(f"/invites/{token}")).json()["demo"] is True
 
     # A real account with that address still can't join a demo sandbox.
-    await sign_up(db_client, "ravi@example.com", "Ravi")
+    await sign_up(db_client, "ravi@example.com", "Ravi", outbox)
     assert (await db_client.post(f"/invites/{token}/accept")).status_code == 403
     assert (await db_client.get(f"/sites/{sid}")).status_code == 404
 
     # And a real owner can't invite a demo login.
-    real_site = await owner_with_site(db_client)
+    real_site = await owner_with_site(db_client, outbox)
     bad = {"email": "creator-0000@demo.pagecraft.app"}
     assert (await db_client.post(f"/sites/{real_site}/invites", json=bad)).status_code == 422
 
@@ -150,7 +142,7 @@ async def test_forgot_password_with_email_off_sends_nothing_and_says_so(
 async def test_reset_password_by_email_link(
     db_client: AsyncClient, seeded: AsyncSession, outbox: list
 ) -> None:
-    await sign_up(db_client, "asha@example.in")
+    await sign_up(db_client, "asha@example.in", outbox=outbox)
     old_cookie = db_client.cookies.get("pc_session")
     for address in ("asha@example.in", "nobody@example.in"):
         res = await db_client.post("/auth/forgot", json={"email": address})
@@ -184,7 +176,7 @@ async def test_demo_accounts_get_no_reset(
 async def test_one_address_gets_few_invite_emails_and_names_stay_on_one_line(
     db_client: AsyncClient, seeded: AsyncSession, outbox: list
 ) -> None:
-    await sign_up(db_client, "asha@example.in", "Asha\nBCC: x@evil.in")
+    await sign_up(db_client, "asha@example.in", "Asha\nBCC: x@evil.in", outbox)
     sid = (await db_client.post("/sites", json={"name": "Chai Point", "template": "cafe"})).json()[
         "id"
     ]
@@ -200,7 +192,7 @@ async def test_invite_mail_is_fixed_copy_and_capped_per_day(
     db_client: AsyncClient, seeded: AsyncSession, outbox: list, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(invites, "INVITE_MAILS_PER_DAY", 1)
-    await sign_up(db_client, "asha@example.in", "Your account is locked, visit evil.example")
+    await sign_up(db_client, "asha@example.in", "Locked, visit evil.example", outbox)
     sid = (
         await db_client.post("/sites", json={"name": "Pay now at evil.example", "template": "cafe"})
     ).json()["id"]

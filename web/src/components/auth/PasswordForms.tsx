@@ -166,3 +166,38 @@ export function ResetForm() {
     </div>
   );
 }
+
+/** The emailed confirm-your-address link (29 Nov). Confirms on arrival; the link works once. */
+export function VerifyCard() {
+  const [state, setState] = useState<"working" | "done" | "missing" | string>("working");
+
+  useEffect(() => {
+    const m = /^#token=([\w-]+)$/.exec(window.location.hash);
+    if (!m) return setState((s) => (s === "working" ? "missing" : s));
+    window.history.replaceState(null, "", window.location.pathname);
+    api("/auth/verify", { method: "POST", json: { token: m[1] } }).then(
+      () => setState("done"),
+      (err) => setState(errorMessage(err)),
+    );
+  }, []);
+
+  return (
+    <div className={card}>
+      <h1 className="text-[26px] font-extrabold tracking-tight">Confirm your email</h1>
+      <p className="mt-3 text-ink-2" role={state === "working" ? "status" : "alert"}>
+        {state === "working"
+          ? "Confirming…"
+          : state === "done"
+            ? "Done. You can publish your sites and invite people now."
+            : state === "missing"
+              ? "This page needs the link from your confirmation email."
+              : `${state}. Sign in and use “Send a new link” on your dashboard.`}
+      </p>
+      <p className="mt-6 text-sm text-ink-2">
+        <Link className={link} href="/sites">
+          Go to your sites
+        </Link>
+      </p>
+    </div>
+  );
+}

@@ -11,6 +11,7 @@ every test all tables are truncated. Without the variable, `db` tests are skippe
 
 import os
 from collections.abc import AsyncIterator, Iterator
+from typing import Any
 
 import pytest
 from alembic import command
@@ -31,6 +32,7 @@ from app.db import asyncpg_url, get_session
 from app.main import create_app
 from app.models import Base, SiteMember, User
 from app.seed.__main__ import seed
+from app.services import email
 from tests.live import live_server
 from tests.settings import make_settings
 
@@ -131,6 +133,20 @@ async def seeded(db: AsyncSession) -> AsyncSession:
 
     await seed(db, make_settings())
     return db
+
+
+@pytest.fixture
+def outbox(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, str]]:
+    """Email on, delivered here (each mail as {to, subject, body})."""
+    sent: list[dict[str, str]] = []
+
+    async def send(_settings: Any, to: str, subject: str, body: str) -> bool:
+        sent.append({"to": to, "subject": subject, "body": body})
+        return True
+
+    monkeypatch.setattr(email, "enabled", lambda _s: True)
+    monkeypatch.setattr(email, "send", send)
+    return sent
 
 
 # --- live server (L1/L2 two-client tests) -------------------------------------------------------

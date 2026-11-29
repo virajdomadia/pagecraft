@@ -24,9 +24,9 @@ from app.models import Invite, PasswordReset, Session, Site, SiteAwareness, Site
 from app.services import auth, email, limits
 from app.services.sites import DEMO_DOMAIN
 
-# Invite mail goes from the operator's own mailbox to any address, for accounts nobody verified
-# (29 Nov review, M3): a daily cap for the whole site keeps that mailbox in good standing; past
-# it the owner gets the link to share instead. shortcut: no email verification, see docs/12.
+# Invite mail goes from the operator's own mailbox to any address (29 Nov review, M3): a daily
+# cap for the whole site keeps that mailbox in good standing; past it the owner gets the link to
+# share instead. With email on, only a verified owner can invite (`require_verified`).
 INVITE_MAILS_PER_DAY = 50
 INVITE_TTL = dt.timedelta(days=7)
 RESET_TTL = dt.timedelta(hours=1)
@@ -52,6 +52,7 @@ async def create_invite(
     db: AsyncSession, access: Access, raw_email: str, settings: Settings
 ) -> tuple[Invite, str | None, bool]:
     """→ (invite, link to show the owner or None, emailed)."""
+    require_verified(access.user, settings)
     address = auth.normalise_email(raw_email)
     demo = access.user.demo
     if demo and not address.endswith(DEMO_INVITE_DOMAIN):
@@ -261,4 +262,60 @@ async def finish_reset(db: AsyncSession, token: str, password: str) -> User:
         .values(used_at=_now())
     )
     await db.commit()
+    return user
+
+
+# --- email verification (29 Nov) ---------------------------------------------------------------
+
+
+def is_verified(user: User, settings: Settings) -> bool:
+    """Enforced only while email is on: with it off nobody could ever verify, so nobody has to.
+    Demo sandboxes are exempt."""
+    return user.demo or user.email_verified_at is not None or not email.enabled(settings)
+
+
+def require_verified(user: User, settings: Settings) -> None:
+    if not is_verified(user, settings):
+        raise ApiError(
+            "unverified",
+            f"Confirm your email first: we sent a link to {user.email}",
+            status=403,
+        )
+
+
+def start_verify(user: User, settings: Settings) -> str | None:
+    """A fresh link for `user` (older links stop working), or None when email is off. Caller
+    commits and emails it with `send_verify`."""
+    if user.demo or not email.enabled(settings):
+        return None  # nothing to send; `is_verified` lets them through while email is off
+    token, user.verify_token_hash = _token()
+    return f"{settings.web_url.rstrip('/')}/verify#token={token}"
+
+
+async def send_verify(settings: Settings, to: str, link: str) -> None:
+    await email.send(
+        settings,
+        to,
+        "Confirm your email for Pagecraft",
+        f"Confirm {to} for your Pagecraft account:\n{link}\n\n"
+        "You need this before you can publish a site or invite people.\n"
+        "If you didn't sign up, ignore this email.\n",
+    )
+
+
+async def finish_verify(db: AsyncSession, token: str) -> User:
+    # Consumed atomically: the link works once.
+    user_id = (
+        await db.execute(
+            update(User)
+            .where(User.verify_token_hash == auth.hash_token(token))
+            .values(verify_token_hash=None, email_verified_at=_now())
+            .returning(User.id)
+        )
+    ).scalar_one_or_none()
+    if user_id is None:
+        raise ApiError("not_found", "This link has been used or replaced. Ask for a new one")
+    await db.commit()
+    user = await db.get(User, user_id, populate_existing=True)
+    assert user is not None
     return user
