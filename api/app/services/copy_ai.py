@@ -90,7 +90,7 @@ def build_prompt(
 
 async def ask(settings: Settings, system: str, prompt: str) -> list[str]:
     """One structured-output call to Claude; → the raw suggestions."""
-    assert settings.anthropic_api_key is not None
+    assert settings.anthropic_api_key
     client = anthropic.AsyncAnthropic(
         api_key=settings.anthropic_api_key.get_secret_value(), timeout=30, max_retries=1
     )

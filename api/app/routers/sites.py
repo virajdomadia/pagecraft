@@ -303,7 +303,7 @@ async def ai_rewrite(
 ) -> RewriteOut:
     """A4: three rewrites of one text field. Changes nothing: the editor applies the one the
     person picks as an ordinary edit."""
-    if settings.anthropic_api_key is None:
+    if not settings.anthropic_api_key:  # unset or blank
         raise ApiError("unavailable", "Rewrite with AI is off on this Pagecraft")
     content = await documents.current_content(db, access.site)
     section = next((s for s in content["sections"] if s.get("id") == body.section_id), None)
