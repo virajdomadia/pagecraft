@@ -38,11 +38,11 @@ def upgrade() -> None:
         sa.Column("user_id", UUID, nullable=False),
         sa.Column("razorpay_subscription_id", sa.Text(), nullable=False),
         sa.Column("status", sa.Text(), nullable=False),
+        sa.Column("short_url", sa.Text(), nullable=False),
         _ts("current_end"),
         _ts("event_at"),
         _ts("created_at", nullable=False, now=True),
         sa.PrimaryKeyConstraint("id", name="pk_subscriptions"),
-        sa.UniqueConstraint("user_id", name="uq_subscriptions_user_id"),
         sa.UniqueConstraint(
             "razorpay_subscription_id", name="uq_subscriptions_razorpay_subscription_id"
         ),
@@ -50,6 +50,7 @@ def upgrade() -> None:
             ["user_id"], ["users.id"], name="fk_subscriptions_user_id_users", ondelete="CASCADE"
         ),
     )
+    op.create_index("ix_subscriptions_user_id", "subscriptions", ["user_id"])
     op.create_table(
         "webhook_events",
         sa.Column("id", sa.Text(), nullable=False),
@@ -61,7 +62,6 @@ def upgrade() -> None:
         sa.Column("id", UUID, nullable=False),
         sa.Column("site_id", UUID, nullable=False),
         sa.Column("data", postgresql.JSONB(), nullable=False),
-        sa.Column("ip_hash", sa.Text(), nullable=False),
         _ts("read_at"),
         _ts("created_at", nullable=False, now=True),
         sa.PrimaryKeyConstraint("id", name="pk_submissions"),

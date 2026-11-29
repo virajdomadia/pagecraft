@@ -338,10 +338,16 @@ class SubscribeOut(ApiModel):
 
 
 class SubmissionIn(ApiModel):
+    model_config = ConfigDict(str_strip_whitespace=True)  # a blank name or message is refused
+
     name: str = Field(min_length=1, max_length=80)
     email: str = Field(max_length=254, pattern=r"^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$")
     message: str = Field(min_length=1, max_length=2000)
     website: str = Field(default="", max_length=300)  # honeypot: people never see it
+
+
+class ReadIn(ApiModel):
+    up_to: datetime
 
 
 class SubmissionOut(ApiModel):

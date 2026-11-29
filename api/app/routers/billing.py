@@ -15,7 +15,12 @@ router = APIRouter(tags=["billing"])
 @router.get("/billing", response_model=BillingOut)
 async def billing_state(db: Db, user: CurrentUser, settings: AppSettings) -> BillingOut:
     sub = (
-        await db.execute(select(Subscription).where(Subscription.user_id == user.id))
+        await db.execute(
+            select(Subscription)
+            .where(Subscription.user_id == user.id)
+            .order_by(Subscription.created_at.desc())
+            .limit(1)
+        )
     ).scalar_one_or_none()
     return BillingOut(
         plan=user.plan,  # type: ignore[arg-type]
@@ -43,6 +48,5 @@ async def razorpay_webhook(request: Request, db: Db, settings: AppSettings) -> d
     body = await request.body()
     if not billing.valid_signature(body, request.headers.get("x-razorpay-signature", ""), settings):
         raise ApiError("unauthorized", "Bad signature")
-    event_id = billing.event_id(request.headers.get("x-razorpay-event-id"), body)
-    await billing.handle_event(db, event_id, body)
+    await billing.handle_event(db, body)
     return {"ok": True}

@@ -95,8 +95,8 @@ async def submit_message(
         raise ApiError("not_found", "This page doesn't take messages")
     if body.website.strip():
         return Response(status_code=204)
-    data = {"name": body.name.strip(), "email": body.email.strip(), "message": body.message}
-    owner = await visitors.submit(db, found[0], ip, data)
+    data = {"name": body.name, "email": body.email, "message": body.message}
+    owner = await visitors.submit(db, found[0], data)
     if owner and await visitors.may_mail_owner(db, settings, owner):
         later.add_task(visitors.mail_owner, settings, found[0].name, owner, data)
     return Response(status_code=204)

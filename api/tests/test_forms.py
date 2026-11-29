@@ -44,7 +44,9 @@ async def test_a_message_lands_in_the_inbox_and_counts_as_unread(
         ("Kavya Rao", "kavya@example.in", MESSAGE["message"], False)
     ]
     assert (await card(db_client, sid))["unread"] == 1
-    assert (await db_client.post(f"/sites/{sid}/submissions/read")).status_code == 204
+    shown = inbox[0]["created_at"]
+    res = await db_client.post(f"/sites/{sid}/submissions/read", json={"up_to": shown})
+    assert res.status_code == 204
     assert (await card(db_client, sid))["unread"] == 0
 
     # Nobody else sees it.
@@ -83,9 +85,9 @@ async def test_only_published_sites_with_the_form_take_messages(
     await db_client.post(f"/sites/{gym['id']}/publish", json={"slug": gym["slug"], "seo": SEO})
     res = await db_client.post(f"/public/sites/{gym['slug']}/submissions", json=MESSAGE)
     assert res.status_code == 404
-    bad = {**MESSAGE, "email": "not an email"}
-    res = await db_client.post(f"/public/sites/{draft['slug']}/submissions", json=bad)
-    assert res.status_code == 422
+    for bad in ({**MESSAGE, "email": "not an email"}, {**MESSAGE, "message": "   "}):
+        res = await db_client.post(f"/public/sites/{draft['slug']}/submissions", json=bad)
+        assert res.status_code == 422
 
 
 async def test_the_owner_is_emailed_only_when_email_is_on(

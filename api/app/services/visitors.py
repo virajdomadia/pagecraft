@@ -1,8 +1,10 @@
 """What a published page sends back: contact-form messages (A2) and page views (A3).
 
-Visitors are never identified: a message keeps a hash of the sender's address (for spotting a
-flood), a view is a hash of site + day + address + browser, so one person reloading counts once
-a day and nothing outlives the day it was made for.
+A message stores only what the sender typed. A view is one row per site, India day and visitor,
+where the visitor is a SHA-256 of site + day + address + browser (no cookie), so one person
+reloading counts once a day. shortcut: the hash is unsalted, so someone holding the table could
+test guesses of an address for a given day; key it with a server secret if that ever matters.
+Views older than RETAIN_DAYS are deleted as new ones arrive.
 """
 
 import datetime as dt
@@ -10,7 +12,7 @@ import hashlib
 import uuid
 from typing import Any
 
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +25,8 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))  # "a day" is an Indian day
 WINDOW = 30  # days on the dashboard sparkline
 SITE_MESSAGES_PER_DAY = 100  # one site can't fill the database, whoever sends
 OWNER_MAILS_PER_DAY = 20
+RETAIN_DAYS = 90
+VIEWS_PER_MINUTE = 60  # per address: page loads, not a counter anyone can spin
 
 
 def today() -> dt.date:
@@ -40,11 +44,11 @@ def has_form(content: dict[str, Any]) -> bool:
     )
 
 
-async def submit(db: AsyncSession, site: Site, ip: str, data: dict[str, str]) -> str | None:
+async def submit(db: AsyncSession, site: Site, data: dict[str, str]) -> str | None:
     """Stores one message; → the owner's address when they may be emailed about it (a real,
     verified account)."""
     await limits.hit(db, f"submit-site:{site.id}", SITE_MESSAGES_PER_DAY, limits.DAY)
-    db.add(Submission(site_id=site.id, data=data, ip_hash=_hash(ip)))
+    db.add(Submission(site_id=site.id, data=data))
     await db.commit()
     owner = (
         await db.execute(
@@ -89,17 +93,28 @@ async def inbox(db: AsyncSession, site_id: uuid.UUID) -> list[Submission]:
     return list(rows.scalars())
 
 
-async def mark_read(db: AsyncSession, site_id: uuid.UUID) -> None:
+async def mark_read(db: AsyncSession, site_id: uuid.UUID, up_to: dt.datetime) -> None:
+    """Only what the owner was shown: a message that lands meanwhile stays new."""
     await db.execute(
         update(Submission)
-        .where(Submission.site_id == site_id, Submission.read_at.is_(None))
+        .where(
+            Submission.site_id == site_id,
+            Submission.read_at.is_(None),
+            Submission.created_at <= up_to,
+        )
         .values(read_at=func.now())
     )
     await db.commit()
 
 
 async def view(db: AsyncSession, site_id: uuid.UUID, ip: str, agent: str) -> None:
+    await limits.hit(db, f"view:{ip}", VIEWS_PER_MINUTE, limits.MINUTE)
     day = today()
+    await db.execute(
+        delete(PageView).where(
+            PageView.site_id == site_id, PageView.day < day - dt.timedelta(days=RETAIN_DAYS)
+        )
+    )
     await db.execute(
         insert(PageView)
         .values(site_id=site_id, day=day, visitor_hash=_hash(site_id, day, ip, agent))
@@ -165,7 +180,6 @@ def demo_extras(site_id: uuid.UUID) -> list[object]:
         Submission(
             site_id=site_id,
             data={"name": name, "email": address, "message": text},
-            ip_hash=_hash("demo", name),
             created_at=now - dt.timedelta(hours=hours),
             read_at=now if hours > 40 else None,
         )

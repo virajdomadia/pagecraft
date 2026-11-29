@@ -125,8 +125,10 @@ async def test_subscription_webhook_replay(
     )
     assert await plan(db_client) == "free"
 
-    # Replaying an event does nothing, and neither does an older one that arrives late.
+    # Replaying an event does nothing (even under a new, unsigned event-id header), and neither
+    # does an older one that arrives late.
     assert await hook(db_client, activated, "e1") == 200
+    assert await hook(db_client, activated, "e-forged") == 200
     assert await plan(db_client) == "free"
     assert await hook(db_client, event("subscription.charged", sid, 1_500, "active"), "e3") == 200
     assert await plan(db_client) == "free"
@@ -153,6 +155,20 @@ async def test_already_pro_cant_subscribe_twice(
     await hook(db_client, event("subscription.activated", sid, 1_000, "active"), "e1")
     assert (await db_client.post("/billing/subscribe")).status_code == 409
     assert len(razorpay) == 1
+
+
+async def test_a_second_click_reuses_the_checkout_and_a_paid_one_waits(
+    db_client: AsyncClient, seeded: AsyncSession, razorpay: list
+) -> None:
+    await sign_up(db_client, "asha@example.in")
+    first = await subscribe(db_client)
+    assert await subscribe(db_client) == first and len(razorpay) == 1
+    # Paid (authenticated) but not charged yet: no second subscription, and its later
+    # activation still finds the row.
+    await hook(db_client, event("subscription.authenticated", first, 1_000, "authenticated"), "a")
+    assert (await db_client.post("/billing/subscribe")).status_code == 409
+    await hook(db_client, event("subscription.activated", first, 1_100, "active"), "b")
+    assert await plan(db_client) == "pro" and len(razorpay) == 1
 
 
 async def test_demo_sandbox_can_subscribe_in_test_mode(

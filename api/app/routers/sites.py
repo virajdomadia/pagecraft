@@ -25,6 +25,7 @@ from app.schemas.models import (
     PublishDiff,
     PublishIn,
     PublishOut,
+    ReadIn,
     SectionChange,
     SeqOut,
     SiteCard,
@@ -283,8 +284,9 @@ async def list_submissions(access: Member, db: Db) -> list[SubmissionOut]:
 
 
 @router.post("/sites/{site_id}/submissions/read", status_code=204)
-async def read_submissions(access: Member, db: Db) -> Response:
-    await visitors.mark_read(db, access.site.id)
+async def read_submissions(body: ReadIn, access: Member, db: Db) -> Response:
+    """Marks read every message up to `up_to` (the newest one the inbox showed)."""
+    await visitors.mark_read(db, access.site.id, body.up_to)
     return Response(status_code=204)
 
 

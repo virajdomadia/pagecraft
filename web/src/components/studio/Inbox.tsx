@@ -9,9 +9,10 @@ import { timeAgo } from "@/lib/format";
 export function Inbox({ site, messages }: { site: SiteDetail; messages: SubmissionOut[] }) {
   const unread = messages.filter((m) => !m.read).length;
 
+  const newest = messages[0]?.created_at;
   useEffect(() => {
-    if (unread) api(`/sites/${site.id}/submissions/read`, { method: "POST" }).catch(() => {});
-  }, [site.id, unread]);
+    if (unread && newest) api(`/sites/${site.id}/submissions/read`, { method: "POST", json: { up_to: newest } }).catch(() => {});
+  }, [site.id, unread, newest]);
 
   return (
     <main id="main" className="mx-auto w-full max-w-[820px] px-4 py-8 sm:px-6 sm:py-10">

@@ -204,7 +204,6 @@ class Submission(UuidMixin, CreatedMixin, Base):
         UUID(as_uuid=True), ForeignKey("sites.id", ondelete="CASCADE"), nullable=False
     )
     data: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)  # name, email, message
-    ip_hash: Mapped[str] = mapped_column(Text, nullable=False)
     read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
