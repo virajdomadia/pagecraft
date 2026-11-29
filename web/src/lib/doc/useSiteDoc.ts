@@ -17,6 +17,13 @@ import { tabHeaders } from "@/lib/tab-session";
 
 /** A tab hidden this long lets its stream go (each open stream polls the database). */
 const HIDDEN_CLOSE_MS = 60_000;
+/**
+ * No input in this tab and nothing new from a teammate for this long (a tab left open overnight,
+ * or behind other windows): the stream and heartbeats stop, so the database can suspend. The
+ * next pointer or key restarts them, and `from=` catches up on whatever was missed.
+ */
+const IDLE_STOP_MS = 5 * 60_000;
+const ACTIVITY = ["pointerdown", "pointermove", "keydown", "wheel", "focus"] as const;
 
 const GONE = "This site doesn't exist or you no longer have access.";
 
@@ -67,7 +74,7 @@ function localStore(): Storage | null {
   }
 }
 
-export function useSiteDoc(siteId: string): SiteDoc {
+export function useSiteDoc(siteId: string, userId: string): SiteDoc {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
   const version = useRef(0);
@@ -78,7 +85,7 @@ export function useSiteDoc(siteId: string): SiteDoc {
   useEffect(() => {
     let disposed = false;
     const doc = new Y.Doc();
-    const queue = new UpdateQueue(siteId, (b) => send(siteId, b), localStore());
+    const queue = new UpdateQueue(siteId, (b) => send(siteId, b), localStore(), userId);
     const unsubscribeSave = queue.subscribe(setSave);
     const presence = new Presence(doc.clientID, (body, leaving) =>
       fetch(`/api/sites/${siteId}/awareness`, {
@@ -120,6 +127,7 @@ export function useSiteDoc(siteId: string): SiteDoc {
     let ready = false;
     let closeStream: (() => void) | null = null;
     let hiddenTimer: ReturnType<typeof setTimeout> | null = null;
+    let active = Date.now();
     const startStream = () => {
       if (disposed || closeStream) return;
       closeStream = openStream({
@@ -127,8 +135,9 @@ export function useSiteDoc(siteId: string): SiteDoc {
         from: () => applied,
         headers: tabHeaders,
         onEvent: (e) => {
-          if (e.event === "aw") presence.receive(e.data as AwarenessEvent);
+          if (e.event === "aw" && presence.receive(e.data as AwarenessEvent)) active = Date.now();
           if (e.event !== "update") return;
+          active = Date.now();
           const { seq, data } = e.data as { seq: number; data: string };
           Y.applyUpdate(doc, fromBase64(data), LOAD);
           applied = Math.max(applied, seq);
@@ -146,19 +155,26 @@ export function useSiteDoc(siteId: string): SiteDoc {
       presence.leave();
     };
 
+    const resume = () => {
+      active = Date.now();
+      if (!ready || closeStream || document.visibilityState === "hidden") return;
+      startStream();
+      presence.start();
+    };
+    const idleCheck = setInterval(() => {
+      if (closeStream && Date.now() - active > IDLE_STOP_MS) stopStream();
+    }, 30_000);
     const onVisibility = () => {
       if (hiddenTimer) clearTimeout(hiddenTimer);
       hiddenTimer = null;
       if (document.visibilityState === "hidden") {
         beacon();
         hiddenTimer = setTimeout(stopStream, HIDDEN_CLOSE_MS);
-      } else if (ready) {
-        startStream();
-        presence.start();
-      }
+      } else resume();
     };
     window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", onVisibility);
+    for (const type of ACTIVITY) window.addEventListener(type, resume, { passive: true });
 
     (async () => {
       try {
@@ -196,6 +212,8 @@ export function useSiteDoc(siteId: string): SiteDoc {
       disposed = true;
       stopStream();
       if (hiddenTimer) clearTimeout(hiddenTimer);
+      clearInterval(idleCheck);
+      for (const type of ACTIVITY) window.removeEventListener(type, resume);
       beacon();
       presence.leave();
       window.removeEventListener("pagehide", leave);
@@ -205,7 +223,7 @@ export function useSiteDoc(siteId: string): SiteDoc {
       doc.destroy();
       setLoaded(null);
     };
-  }, [siteId]);
+  }, [siteId, userId]);
 
   const subscribe = useCallback((fn: () => void) => {
     listeners.current.add(fn);

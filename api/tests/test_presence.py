@@ -6,11 +6,11 @@ import datetime as dt
 
 import pytest
 from httpx import AsyncClient
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import delete, select
+from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
-from app.models import SiteAwareness
-from app.services import presence
+from app.models import Session, SiteAwareness
+from app.services import presence, stream
 from app.services.presence import MAX_TABS
 from tests.live import collect, sse
 
@@ -113,3 +113,37 @@ async def test_a_late_post_never_overwrites_a_newer_one(
     # Too soon after the last write: 429, so the tab sends its latest state again shortly.
     soon = {"client": 21, "n": 6, "state": {"section": "s_new001"}}
     assert (await asha.post(url, json=soon)).status_code == 429
+
+
+async def test_the_stream_knows_who_else_is_here_and_misses_no_late_row(
+    site: dict, db: AsyncSession, db_engine: AsyncEngine
+) -> None:
+    sid, asha, ravi_id = site["id"], site["asha"], site["ravi_id"]
+    session = (
+        await db.execute(select(Session.token_hash).where(Session.user_id == ravi_id))
+    ).scalar_one()
+
+    async def tick(last_aw: int) -> tuple[list[str], int, bool]:
+        result = await stream._tick(db_engine, sid, ravi_id, session, 0, last_aw)
+        assert result is not None
+        out, _, aw_mark, company = result
+        return [o for o in out if o.startswith("event: aw")], aw_mark, company
+
+    out, mark, company = await tick(0)
+    assert not company  # alone: the stream polls slowly (ALONE_POLL)
+    assert await post(asha, sid, {"client": 31, "state": STATE}) == 204
+    out, mark, company = await tick(mark)
+    assert company and len(out) == 1
+    # A row whose rev is older than the newest (it committed late) is still picked up.
+    db.add(
+        SiteAwareness(site_id=sid, client_id=32, user_id=site["asha_id"], state=STATE, n=1, rev=1)
+    )
+    await db.commit()
+    out, mark, _ = await tick(mark)
+    assert any('"client":32' in o for o in out)
+    out, mark, _ = await tick(mark)
+    assert out == []  # nothing new: nothing re-sent
+    assert await post(asha, sid, {"client": 31, "state": None}) == 204
+    await db.execute(delete(SiteAwareness).where(SiteAwareness.client_id == 32))
+    await db.commit()
+    assert not (await tick(mark))[2]  # a tab that left is no company

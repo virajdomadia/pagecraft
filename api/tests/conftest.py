@@ -157,9 +157,10 @@ async def site(db: AsyncSession, base_url: str) -> AsyncIterator[dict]:
             assert res.status_code == 201, res.text
         res = await asha.post("/sites", json={"name": "Chai Point", "template": "cafe"})
         site_id = res.json()["id"]
-        ravi_id = (
-            await db.execute(select(User.id).where(User.email == "ravi@example.com"))
-        ).scalar_one()
+        ravi_id, asha_id = [
+            (await db.execute(select(User.id).where(User.email == email))).scalar_one()
+            for email in ("ravi@example.com", "asha@example.com")
+        ]
         db.add(SiteMember(site_id=site_id, user_id=ravi_id, role="editor"))
         await db.commit()
-        yield {"id": site_id, "asha": asha, "ravi": ravi, "ravi_id": ravi_id}
+        yield {"id": site_id, "asha": asha, "ravi": ravi, "ravi_id": ravi_id, "asha_id": asha_id}

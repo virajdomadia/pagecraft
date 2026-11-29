@@ -32,14 +32,17 @@ describe("Presence", () => {
     p.start();
     p.receive({ client: 7, user: rohan, state: { section: "mine" } });
     expect(p.list()).toHaveLength(0);
-    p.receive({ client: 9, user: rohan, state: { section: "s_a" } });
+    expect(p.receive({ client: 9, user: rohan, state: { section: "s_a" } })).toBe(true);
+    expect(p.receive({ client: 9, user: rohan, state: { section: "s_a" } })).toBe(false); // a heartbeat is not activity
     p.receive({ client: 10, user: rohan, state: {} });
     expect(p.list().map((x) => x.client)).toEqual([9, 10]);
     p.receive({ client: 10, user: rohan, state: null });
     expect(p.list().map((x) => x.client)).toEqual([9]);
     await vi.advanceTimersByTimeAsync(EXPIRE_MS + 5_000);
     expect(p.list()).toHaveLength(0);
-    p.stop();
+    p.receive({ client: 9, user: rohan, state: {} });
+    p.leave(); // a tab that stops listening forgets who was here
+    expect(p.list()).toHaveLength(0);
   });
 });
 
