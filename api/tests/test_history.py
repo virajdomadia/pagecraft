@@ -2,6 +2,7 @@
 restore, the newest 10 kept, members only."""
 
 import datetime as dt
+import uuid
 
 import pytest
 from httpx import AsyncClient
@@ -9,7 +10,7 @@ from sqlalchemy import update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import SiteSnapshot
-from app.services import crdt
+from app.services import crdt, history
 from app.services.history import KEEP
 from tests.test_api import SEO, load_doc, new_site, push, set_headline, sign_up
 
@@ -51,16 +52,22 @@ async def test_autosave_publish_and_restore_points(
     assert (await labels(db_client, sid))[0] == "Before restore"
 
 
-async def test_only_the_newest_ten_are_kept(db_client: AsyncClient, seeded: AsyncSession) -> None:
+async def test_ten_are_kept_and_published_versions_outlast_autosaves(
+    db_client: AsyncClient, db: AsyncSession, seeded: AsyncSession
+) -> None:
     await sign_up(db_client)
     sid = (await new_site(db_client))["id"]
-    first = None
-    for i in range(KEEP + 1):
-        await db_client.post(f"/sites/{sid}/snapshots")
-        if i == 0:
-            first = (await db_client.get(f"/sites/{sid}/snapshots")).json()[0]["id"]
-    snaps = (await db_client.get(f"/sites/{sid}/snapshots")).json()
-    assert len(snaps) == KEEP and first not in {s["id"] for s in snaps}
+    pub = await db_client.post(f"/sites/{sid}/publish", json={"slug": "chai-point", "seo": SEO})
+    assert pub.status_code == 200
+    for i in range(KEEP + 2):
+        await history.take(db, uuid.UUID(sid), {"site": {}, "sections": []}, f"Autosave {i}", None)
+        await db.commit()
+    got = await labels(db_client, sid)
+    assert len(got) == KEEP
+    assert "Published v1" in got and f"Autosave {KEEP + 1}" in got and "Autosave 0" not in got
+    # The endpoint is limited, so nobody can flush the history with "Before restore".
+    codes = [(await db_client.post(f"/sites/{sid}/snapshots")).status_code for _ in range(11)]
+    assert codes[-1] == 429
 
 
 async def test_history_is_members_only(db_client: AsyncClient, seeded: AsyncSession) -> None:

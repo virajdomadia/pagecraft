@@ -48,6 +48,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
   const [width, setWidth] = useState<Width>("desktop");
   const [panel, setPanel] = useState<"layers" | "library" | "history">("layers");
   const [preview, setPreview] = useState<SnapshotContent | null>(null);
+  const [restoring, setRestoring] = useState(false);
   const [drawIn, setDrawIn] = useState<string | null>(null);
   const [publishing, setPublishing] = useState(false);
   const [published, setPublished] = useState(site.status === "published");
@@ -163,6 +164,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
   // Keyboard: ⌘Z / ⌘⇧Z / Ctrl+Y, Esc deselects, Delete removes the selected section.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (preview) return; // the preview is read-only: no shortcut changes the hidden page
       const mod = e.metaKey || e.ctrlKey;
       if (mod && e.key.toLowerCase() === "z") {
         e.preventDefault();
@@ -175,7 +177,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
         sd.redo();
         return;
       }
-      if (isTyping(e.target) || publishing) return;
+      if (isTyping(e.target) || publishing || preview) return;
       if (e.key === "Escape") setSelected(null);
       if ((e.key === "Delete" || e.key === "Backspace") && selected) {
         e.preventDefault();
@@ -184,17 +186,23 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [sd, selected, publishing, remove]);
+  }, [sd, selected, publishing, remove, preview]);
 
   // L5: restoring is a local edit (synced to everyone, one undo step), after saving the current
   // state as "Before restore" so it stays in the history too.
   async function restore(snap: SnapshotContent) {
+    if (restoring) return;
+    setRestoring(true);
     try {
+      // Unsaved typing reaches the server first, so "Before restore" really is the page as it was.
+      if (!(await sd.flush())) throw new Error("Your latest edits aren't saved yet. Try again in a moment.");
       await api(`/sites/${site.id}/snapshots`, { method: "POST" });
     } catch (err) {
-      setToast({ message: errorMessage(err), tone: "error" });
+      setToast({ message: err instanceof Error && !("code" in err) ? err.message : errorMessage(err), tone: "error" });
+      setRestoring(false);
       return;
     }
+    setRestoring(false);
     sd.stopCapturing();
     change((r) => replaceContent(r, snap.content as unknown as SiteContent));
     sd.stopCapturing();
@@ -318,8 +326,13 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
                 <button type="button" onClick={() => setPreview(null)} className="min-h-9 rounded-[3px] border border-line bg-paper px-3 text-sm font-semibold text-ink-2 hover:border-guide">
                   Back to editing
                 </button>
-                <button type="button" onClick={() => restore(preview)} className="min-h-9 rounded-[3px] bg-guide px-3 text-sm font-bold text-white hover:bg-guide-hover">
-                  Restore this version
+                <button
+                  type="button"
+                  onClick={() => restore(preview)}
+                  disabled={restoring}
+                  className="min-h-9 rounded-[3px] bg-guide px-3 text-sm font-bold text-white hover:bg-guide-hover disabled:opacity-60"
+                >
+                  {restoring ? "Restoring…" : "Restore this version"}
                 </button>
               </div>
               <div className="bp-grid min-h-0 flex-1 overflow-auto px-6 py-8">

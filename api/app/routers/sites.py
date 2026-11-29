@@ -252,9 +252,12 @@ async def get_snapshot(snapshot_id: uuid.UUID, access: Member, db: Db) -> Snapsh
 async def save_snapshot(access: Member, db: Db) -> Response:
     """L5: keep the current state as "Before restore" (the browser calls this before it
     restores an older version, so the restore itself can be undone from history too)."""
-    await limits.hit(db, f"snapshot:{access.user.id}", 30, limits.HOUR)
-    content = await documents.current_content(db, access.site)
-    await history.take(db, access.site.id, content, "Before restore", access.user.id)
+    await limits.hit(db, f"snapshot:{access.user.id}", 10, limits.HOUR)
+    # Under the row lock: a compaction can't fold tail rows away mid-read, and two calls can't
+    # both trim at once.
+    site = await documents.lock_site(db, access.site.id)
+    content = await documents.current_content(db, site)
+    await history.take(db, site.id, content, "Before restore", access.user.id)
     await db.commit()
     return Response(status_code=204)
 

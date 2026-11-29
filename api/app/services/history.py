@@ -23,12 +23,18 @@ async def take(
     author_id: uuid.UUID | None,
 ) -> None:
     """Caller commits."""
-    db.add(SiteSnapshot(site_id=site_id, content=content, label=label, author_id=author_id))
+    snap = SiteSnapshot(site_id=site_id, content=content, label=label, author_id=author_id)
+    db.add(snap)
     await db.flush()
+    # Over KEEP, the new one always stays, then published versions (the ones people come back
+    # for); the oldest autosaves / before-restores go first.
+    published = SiteSnapshot.label.startswith("Published")
     newest = (
         select(SiteSnapshot.id)
         .where(SiteSnapshot.site_id == site_id)
-        .order_by(SiteSnapshot.created_at.desc())
+        .order_by(
+            (SiteSnapshot.id == snap.id).desc(), published.desc(), SiteSnapshot.created_at.desc()
+        )
         .limit(KEEP)
     )
     await db.execute(
