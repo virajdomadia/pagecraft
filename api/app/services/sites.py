@@ -190,7 +190,7 @@ async def detail(db: AsyncSession, access: Access, settings: Settings) -> SiteDe
         ],
         published_at=site.published_at,
         site_host=settings.site_host,
-        ai_copy=bool(settings.anthropic_api_key),  # unset or blank: off
+        ai_copy=bool(settings.gemini_api_key),  # unset or blank: off
     )
 
 

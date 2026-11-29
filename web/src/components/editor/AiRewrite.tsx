@@ -4,11 +4,11 @@ import { createContext, useContext, useState } from "react";
 import { api, errorMessage, type RewriteOut } from "@/lib/api";
 import type { Path } from "@/lib/doc/model";
 
-/** Whether "Rewrite with AI" is on for this site (an Anthropic key is set on the API). */
+/** Whether "Rewrite with AI" is on for this site (a Gemini key is set on the API). */
 export const AiContext = createContext<{ on: boolean; siteId: string; sectionId: string }>({ on: false, siteId: "", sectionId: "" });
 
 /**
- * A4: under a text field, ask Claude for three rewrites. Nothing changes until one is clicked;
+ * A4: under a text field, ask Gemini for three rewrites. Nothing changes until one is clicked;
  * that click goes through the same setter as typing, so it syncs and undoes like any edit.
  */
 export function AiRewrite({ path, onPick }: { path: Path; onPick: (text: string) => void }) {
@@ -84,9 +84,14 @@ export function AiRewrite({ path, onPick }: { path: Path; onPick: (text: string)
           ))}
         </ul>
       )}
-      <button type="button" onClick={() => setOpen(false)} className="justify-self-start text-xs text-muted hover:text-ink">
-        Close
-      </button>
+      <div className="flex items-baseline justify-between gap-2">
+        <button type="button" onClick={() => setOpen(false)} className="text-xs text-muted hover:text-ink">
+          Close
+        </button>
+        <p className="text-[11px] text-muted">
+          Suggestions come from Google Gemini. This field&apos;s text and your site&apos;s business details are sent to it.
+        </p>
+      </div>
     </div>
   );
 }

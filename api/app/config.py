@@ -46,9 +46,11 @@ class Settings(BaseSettings):
     razorpay_webhook_secret: SecretStr | None = None
     razorpay_plan_id: str | None = None
 
-    # --- AI copy (A4): Claude rewrites a text field on request. Unset → the editor hides
-    # "Rewrite with AI" and says why. ---
-    anthropic_api_key: SecretStr | None = None
+    # --- AI copy (A4): Gemini rewrites a text field on request (free tier, billing off). Unset
+    # or blank → the editor hides "Rewrite with AI" and says why. ---
+    gemini_api_key: SecretStr | None = None
+    ai_model: str = "gemini-3.5-flash-lite"
+    ai_model_fallback: str = "gemini-3.1-flash-lite"  # the one retry; its own daily quota
 
     # --- Cross-service ---
     # Where the web app lives: the revalidate hook and the secure-cookie decision.

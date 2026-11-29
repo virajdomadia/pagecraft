@@ -89,7 +89,7 @@ Actors: **Creator** (owns sites), **Collaborator** (editor on someone else's sit
 - **Accept:** a submission from the published page appears in the inbox and the owner's email within a minute.
 
 ### R3-3. AI copy
-- Inspector: "Rewrite with AI" on any text field → pydantic-ai (Claude) with the site's business context → three suggestions → pick one → applied as a normal edit (synced, undoable).
+- Inspector: "Rewrite with AI" on any text field → Google Gemini with the site's business context → three suggestions → pick one → applied as a normal edit (synced, undoable).
 - **Accept:** suggestions respect the field's length limit; nothing is applied without a click.
 
 ### R3-4. Analytics
