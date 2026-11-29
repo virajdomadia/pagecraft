@@ -28,11 +28,17 @@ export function tabHeaders(): Record<string, string> {
   return token ? { [TAB_HEADER]: token } : {};
 }
 
-/** Take a `#teammate=<token>` handed over by "Open as …", if this tab was opened with one. */
-export function adoptTabSession(): void {
+/**
+ * Take a `#teammate=<token>` handed over by "Open as …", if this tab was opened with one.
+ * `allowed`: this browser is signed in as a demo user of this very site. Anyone else (a real
+ * account, a stranger's sandbox) only has the fragment cleared, so a link someone sends can't
+ * turn their tab into the sender's teammate.
+ */
+export function adoptTabSession(allowed: boolean): void {
   const m = /^#teammate=([\w-]+)$/.exec(window.location.hash);
   const site = editingSite();
   if (!m || !site) return;
+  if (!allowed) return void window.history.replaceState(null, "", window.location.pathname + window.location.search);
   try {
     window.sessionStorage.setItem(KEY, JSON.stringify({ site, token: m[1] }));
   } catch {

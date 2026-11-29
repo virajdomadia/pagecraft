@@ -49,7 +49,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Forgot Status
+         * @description Whether reset links can be emailed at all, so the page can say so before anyone types
+         *     an address (it says nothing about any account).
+         */
+        get: operations["forgot_status_auth_forgot_get"];
         put?: never;
         /**
          * Forgot
@@ -332,7 +337,7 @@ export interface paths {
         /**
          * Create Invite
          * @description L4. Emails the link when email is on; otherwise (and always in the demo) returns it so the
-         *     owner can share it. It only works for the invited address.
+         *     owner can share it. Only an account with the invited address can accept it.
          */
         post: operations["create_invite_sites__site_id__invites_post"];
         delete?: never;
@@ -1130,6 +1135,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TeammateOut"];
+                };
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    forgot_status_auth_forgot_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForgotOut"];
                 };
             };
             /** @description Error envelope (06 §C) */

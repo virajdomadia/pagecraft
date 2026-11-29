@@ -1417,6 +1417,36 @@
       }
     },
     "/auth/forgot": {
+      "get": {
+        "description": "Whether reset links can be emailed at all, so the page can say so before anyone types\nan address (it says nothing about any account).",
+        "operationId": "forgot_status_auth_forgot_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForgotOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Forgot Status",
+        "tags": [
+          "auth"
+        ]
+      },
       "post": {
         "description": "L4. Emails a one-hour reset link if a real account has this address. The answer and its\ntiming are the same either way (the email goes after the response), and the link is never\nin a response.",
         "operationId": "forgot_auth_forgot_post",
@@ -2206,7 +2236,7 @@
         ]
       },
       "post": {
-        "description": "L4. Emails the link when email is on; otherwise (and always in the demo) returns it so the\nowner can share it. It only works for the invited address.",
+        "description": "L4. Emails the link when email is on; otherwise (and always in the demo) returns it so the\nowner can share it. Only an account with the invited address can accept it.",
         "operationId": "create_invite_sites__site_id__invites_post",
         "parameters": [
           {

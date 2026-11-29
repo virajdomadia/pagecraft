@@ -10,7 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import PasswordReset
-from app.services import email
+from app.services import email, invites
 
 pytestmark = pytest.mark.db
 
@@ -140,6 +140,7 @@ async def test_removing_an_editor_404s_them_and_the_owner_stays(
 async def test_forgot_password_with_email_off_sends_nothing_and_says_so(
     db_client: AsyncClient, db: AsyncSession, seeded: AsyncSession
 ) -> None:
+    assert (await db_client.get("/auth/forgot")).json() == {"email_on": False}  # said up front
     await sign_up(db_client, "asha@example.in")
     res = await db_client.post("/auth/forgot", json={"email": "asha@example.in"})
     assert res.json() == {"email_on": False}
@@ -193,3 +194,25 @@ async def test_one_address_gets_few_invite_emails_and_names_stay_on_one_line(
     assert "\n" not in outbox[0]["subject"]  # a name never breaks the header line
     res = await db_client.post(f"/sites/{sid}/invites", json={"email": "ravi@example.in"})
     assert res.status_code == 429
+
+
+async def test_invite_mail_is_fixed_copy_and_capped_per_day(
+    db_client: AsyncClient, seeded: AsyncSession, outbox: list, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(invites, "INVITE_MAILS_PER_DAY", 1)
+    await sign_up(db_client, "asha@example.in", "Your account is locked, visit evil.example")
+    sid = (
+        await db_client.post("/sites", json={"name": "Pay now at evil.example", "template": "cafe"})
+    ).json()["id"]
+    first = (
+        await db_client.post(f"/sites/{sid}/invites", json={"email": "ravi@example.in"})
+    ).json()
+    assert first["emailed"] is True
+    mail = outbox[0]
+    assert mail["subject"] == "You're invited to edit a site on Pagecraft"
+    assert "evil" not in mail["subject"] + mail["body"]  # nothing the sender typed
+    # Past the site-wide daily cap the owner gets the link to share instead.
+    second = (
+        await db_client.post(f"/sites/{sid}/invites", json={"email": "meena@example.in"})
+    ).json()
+    assert second["emailed"] is False and second["link"] and len(outbox) == 1

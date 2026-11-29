@@ -33,7 +33,10 @@ export function TeammateGate({
   useEffect(() => {
     let live = true;
     const cookieUser: Who = site && me ? { site, me } : me ? "missing" : "signed-out";
-    adoptTabSession();
+    // Only a demo user who can open this site may become its teammate in this tab (29 Nov review, L1).
+    const teammateOk = !!(me?.demo && site);
+    adoptTabSession(teammateOk);
+    if (!teammateOk) forgetTabSession();
     if (!tabSession()) {
       setWho(cookieUser);
       return;
