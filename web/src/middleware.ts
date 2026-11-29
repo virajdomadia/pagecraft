@@ -15,9 +15,10 @@ export function middleware(request: NextRequest) {
   const slug = slugForHost(request.headers.get("host"), process.env.NEXT_PUBLIC_SITE_HOST || undefined);
   const { pathname, search } = request.nextUrl;
 
-  if (slug) {
-    if (pathname.startsWith("/_next") || pathname.startsWith("/templates/") || pathname.startsWith("/api/media/"))
-      return NextResponse.next();
+  // `/api/*` from a published subdomain (images, the contact form, the view beacon) goes on to
+  // the API like any other, below.
+  if (slug && !pathname.startsWith("/api/")) {
+    if (pathname.startsWith("/_next") || pathname.startsWith("/templates/")) return NextResponse.next();
     const url = request.nextUrl.clone();
     url.pathname = `/s/${slug}${pathname === "/" ? "" : pathname}`;
     return NextResponse.rewrite(url);

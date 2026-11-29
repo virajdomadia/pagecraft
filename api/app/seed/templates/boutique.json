@@ -1,0 +1,226 @@
+{
+  "meta": {
+    "key": "boutique",
+    "name": "Boutique",
+    "business": "Neelam Handlooms, Malleshwaram",
+    "description": "A handloom saree boutique: the weaves, where they come from, visiting hours and a message form.",
+    "sort": 8,
+    "showcase_slug": "neelam-handlooms",
+    "premium": true
+  },
+  "content": {
+    "site": {
+      "name": "Neelam Handlooms",
+      "theme": {
+        "palette": "bistro",
+        "fonts": "dmserif-dmsans",
+        "radius": "soft"
+      },
+      "seo": {
+        "title": "Neelam Handlooms · Handwoven sarees, Malleshwaram",
+        "description": "Kasaragod cottons, Chanderi silks and Ilkal sarees straight from the weavers. 8th Cross, Malleshwaram.",
+        "og_image": "/templates/boutique/hero.jpg"
+      }
+    },
+    "sections": [
+      {
+        "id": "s_nav01",
+        "type": "nav",
+        "variant": "inline",
+        "props": {
+          "anchor": "",
+          "tone": "default",
+          "brand": "Neelam Handlooms",
+          "links": [
+            {
+              "id": "i_n1",
+              "label": "Weaves",
+              "href": "#weaves"
+            },
+            {
+              "id": "i_n2",
+              "label": "The looms",
+              "href": "#looms"
+            },
+            {
+              "id": "i_n3",
+              "label": "Visit",
+              "href": "#visit"
+            }
+          ],
+          "cta": {
+            "label": "Message us",
+            "href": "#visit"
+          }
+        }
+      },
+      {
+        "id": "s_hero01",
+        "type": "hero",
+        "variant": "split",
+        "props": {
+          "anchor": "",
+          "tone": "default",
+          "eyebrow": "Malleshwaram · since 2011",
+          "headline": "Sarees from the loom, not the factory.",
+          "body": "We buy straight from weaving families in Kasaragod, Chanderi and Ilkal, pay them first, and tell you who wove what you wear.",
+          "image": {
+            "url": "/templates/boutique/hero.jpg",
+            "alt": "Wooden handlooms strung with cream cotton warp in a weaving shed"
+          },
+          "cta": {
+            "label": "See the weaves",
+            "href": "#weaves"
+          },
+          "cta2": {
+            "label": "Visit the shop",
+            "href": "#visit"
+          }
+        }
+      },
+      {
+        "id": "s_weave01",
+        "type": "features",
+        "variant": "icons",
+        "props": {
+          "anchor": "weaves",
+          "tone": "surface",
+          "kicker": "The weaves",
+          "heading": "Three regions we know well",
+          "intro": "Each saree comes with a card naming the cluster and, where they agree, the weaver.",
+          "items": [
+            {
+              "id": "i_w1",
+              "icon": "leaf",
+              "title": "Kasaragod cotton",
+              "body": "Light, crisp and made for Bengaluru afternoons. Plain bodies with zari or contrast borders.",
+              "meta": "₹2,400 to ₹4,800"
+            },
+            {
+              "id": "i_w2",
+              "icon": "sparkle",
+              "title": "Chanderi silk-cotton",
+              "body": "Sheer, with small gold butis woven in by hand. Our most asked-for wedding gift.",
+              "meta": "₹5,500 to ₹14,000"
+            },
+            {
+              "id": "i_w3",
+              "icon": "palette",
+              "title": "Ilkal",
+              "body": "Deep reds and greens with the classic tope-teni pallu, woven in North Karnataka.",
+              "meta": "₹3,800 to ₹9,500"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_looms01",
+        "type": "gallery",
+        "variant": "grid",
+        "props": {
+          "anchor": "looms",
+          "tone": "default",
+          "kicker": "The looms",
+          "heading": "Where they're made",
+          "images": [
+            {
+              "id": "i_g1",
+              "url": "/templates/boutique/loom.jpg",
+              "alt": "A weaver working a Chanderi handloom",
+              "caption": "Chanderi, Madhya Pradesh"
+            },
+            {
+              "id": "i_g2",
+              "url": "/templates/boutique/drape.jpg",
+              "alt": "A woman spinning yarn on a charkha beside the looms",
+              "caption": "Kasaragod, Kerala"
+            },
+            {
+              "id": "i_g3",
+              "url": "/templates/boutique/counter.jpg",
+              "alt": "Customers choosing folded sarees at a shop counter",
+              "caption": "Choosing at the counter"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_faq01",
+        "type": "faq",
+        "variant": "accordion",
+        "props": {
+          "anchor": "",
+          "tone": "default",
+          "kicker": "Questions",
+          "heading": "Before you visit",
+          "items": [
+            {
+              "id": "i_q1",
+              "question": "Do you ship outside Bengaluru?",
+              "answer": "Yes, anywhere in India by insured courier, usually in three to five days. Message us with what you liked and we send photos in daylight first."
+            },
+            {
+              "id": "i_q2",
+              "question": "Can you hold a saree for me?",
+              "answer": "For two days, free. Send its card number on WhatsApp."
+            },
+            {
+              "id": "i_q3",
+              "question": "Do you do blouse stitching?",
+              "answer": "Our tailor is in the shop on Saturdays. Allow ten days."
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_visit01",
+        "type": "contact",
+        "variant": "split",
+        "props": {
+          "anchor": "visit",
+          "tone": "surface",
+          "kicker": "Visit",
+          "heading": "Come and touch the cloth",
+          "body": "A five-minute walk from Sampige Road metro. Ask for a cup of tea; we'll unfold as many as you like.",
+          "address": "21, 8th Cross Road\nMalleshwaram\nBengaluru 560003",
+          "hours": "Tuesday to Sunday 10:30 am to 8 pm\nClosed Mondays",
+          "phone": "+91 80 2334 5678",
+          "email": "namaste@neelamhandlooms.in",
+          "cta": {
+            "label": "Get directions",
+            "href": "https://www.openstreetmap.org/search?query=8th%20Cross%20Malleshwaram%20Bengaluru"
+          },
+          "image": {
+            "url": "/templates/boutique/counter.jpg",
+            "alt": "Customers choosing folded sarees at a shop counter"
+          },
+          "form": true
+        }
+      },
+      {
+        "id": "s_foot01",
+        "type": "footer",
+        "variant": "simple",
+        "props": {
+          "anchor": "",
+          "tone": "default",
+          "brand": "Neelam Handlooms",
+          "tagline": "Handwoven sarees, Malleshwaram.",
+          "links": [
+            {
+              "id": "i_f1",
+              "label": "Instagram",
+              "href": "https://www.instagram.com/"
+            },
+            {
+              "id": "i_f2",
+              "label": "WhatsApp",
+              "href": "https://wa.me/918023345678"
+            }
+          ],
+          "note": "© 2026 Neelam Handlooms"
+        }
+      }
+    ]
+  }
+}

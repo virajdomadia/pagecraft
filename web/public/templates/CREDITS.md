@@ -36,3 +36,12 @@ Every photo under `web/public/templates/` is from Wikimedia Commons under the li
 | `freelancer/nimbus.jpg` | Nimbus identity board (fictional) | Drawn for Pagecraft by `api/scripts/make_work_boards.py` · Manrope (OFL) | Pagecraft | — |
 | `freelancer/bistro.jpg` | Bistro Nine identity board (fictional) | Drawn for Pagecraft by `api/scripts/make_work_boards.py` · Manrope (OFL) | Pagecraft | — |
 | `freelancer/hasiru.jpg` | Hasiru Books identity board (fictional) | Drawn for Pagecraft by `api/scripts/make_work_boards.py` · Manrope (OFL) | Pagecraft | — |
+| `photographer/hero.jpg` | Bridal Mehndi.JPG | CC BY-SA 3.0 | Iramuthusamy | [source](https://commons.wikimedia.org/wiki/File:Bridal_Mehndi.JPG) |
+| `photographer/mehndi.jpg` | Indian Folk Mehndi Ceremony (3).jpg | CC BY-SA 4.0 | AmanAgrahari01 | [source](https://commons.wikimedia.org/wiki/File:Indian_Folk_Mehndi_Ceremony_(3).jpg) |
+| `photographer/lens.jpg` | Camera lens - Canon EF 70-200mm f4L USM.jpg | CC BY-SA 4.0 | Dmitry Makeev | [source](https://commons.wikimedia.org/wiki/File:Camera_lens_-_Canon_EF_70-200mm_f4L_USM.jpg) |
+| `boutique/hero.jpg` | Kasargod saree 01.jpg | CC BY-SA 4.0 | Ajeeshkumar4u | [source](https://commons.wikimedia.org/wiki/File:Kasargod_saree_01.jpg) |
+| `boutique/drape.jpg` | Kasargod saree 02.jpg | CC BY-SA 4.0 | Ajeeshkumar4u | [source](https://commons.wikimedia.org/wiki/File:Kasargod_saree_02.jpg) |
+| `boutique/counter.jpg` | Customers Selecting Tant Sarees - 2 Natun Phulia - Nadia 2016-11-12 1849.JPG | CC BY 3.0 | Biswarup Ganguly | [source](https://commons.wikimedia.org/wiki/File:Customers_Selecting_Tant_Sarees_-_2_Natun_Phulia_-_Nadia_2016-11-12_1849.JPG) |
+| `boutique/loom.jpg` | A man weaving the famous handloom Chanderi Saree.jpg | CC BY-SA 4.0 | Monali0906 | [source](https://commons.wikimedia.org/wiki/File:A_man_weaving_the_famous_handloom_Chanderi_Saree.jpg) |
+| `clinic/hero.jpg` | Dental chair in a dentist clinic.jpg | CC BY-SA 4.0 | IrfanDP | [source](https://commons.wikimedia.org/wiki/File:Dental_chair_in_a_dentist_clinic.jpg) |
+| `clinic/room.jpg` | Dental treatment room featuring equipment and a chair in a modern clinic.jpg | CC BY 2.0 | Shixart1985 | [source](https://commons.wikimedia.org/wiki/File:Dental_treatment_room_featuring_equipment_and_a_chair_in_a_modern_clinic.jpg) |

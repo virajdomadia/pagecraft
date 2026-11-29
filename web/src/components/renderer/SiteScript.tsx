@@ -3,11 +3,48 @@
 import { useEffect } from "react";
 
 /**
- * The published page's only script (04 §7): a gallery lightbox and closing the mobile menu after
- * a link is followed. The nav menu and the FAQ are native <details>, so everything works without
- * JavaScript; this only improves it. Renders nothing.
+ * The published page's only script (04 §7): a gallery lightbox, closing the mobile menu after a
+ * link is followed, the contact form (v3 A2) and one view beacon per page load (A3; the API
+ * counts a visitor once a day). The nav menu and the FAQ are native <details>, so those work
+ * without JavaScript. Renders nothing.
  */
-export function SiteScript() {
+export function SiteScript({ slug }: { slug: string }) {
+  useEffect(() => {
+    navigator.sendBeacon?.(`/api/public/sites/${slug}/views`);
+  }, [slug]);
+
+  useEffect(() => {
+    const onSubmit = async (e: SubmitEvent) => {
+      const form = (e.target as Element | null)?.closest<HTMLFormElement>("form[data-pc-contact]");
+      if (!form) return;
+      e.preventDefault();
+      const status = form.querySelector(".pc-form__status");
+      const fields = form.querySelector("fieldset");
+      const say = (text: string) => status && (status.textContent = text);
+      const body = Object.fromEntries(new FormData(form)) as Record<string, string>;
+      fields?.setAttribute("disabled", "");
+      say("Sending…");
+      try {
+        const res = await fetch(`/api/public/sites/${slug}/submissions`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (res.ok) {
+          form.setAttribute("data-sent", "");
+          return void say(`Thanks, ${body.name.split(" ")[0] || "friend"}. Your message was sent.`);
+        }
+        const err = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
+        say(err?.error?.code === "rate_limited" ? "That's a few messages in a row. Wait a minute and try again." : "That didn't send. Check the fields and try again.");
+      } catch {
+        say("You seem to be offline. Try again in a moment.");
+      }
+      fields?.removeAttribute("disabled");
+    };
+    document.addEventListener("submit", onSubmit);
+    return () => document.removeEventListener("submit", onSubmit);
+  }, [slug]);
+
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const target = e.target as Element | null;

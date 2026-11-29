@@ -1,0 +1,251 @@
+{
+  "meta": {
+    "key": "clinic",
+    "name": "Clinic",
+    "business": "Smile Lane Dental, HSR Layout",
+    "description": "A neighbourhood dental clinic: treatments with prices, FAQs and an appointment request form.",
+    "sort": 9,
+    "showcase_slug": "smile-lane-dental",
+    "premium": true
+  },
+  "content": {
+    "site": {
+      "name": "Smile Lane Dental",
+      "theme": {
+        "palette": "sage",
+        "fonts": "spacegrotesk-inter",
+        "radius": "round"
+      },
+      "seo": {
+        "title": "Smile Lane Dental · Dentist in HSR Layout",
+        "description": "Check-ups, cleaning, fillings and aligners in HSR Layout Sector 2. Evening and Sunday appointments.",
+        "og_image": "/templates/clinic/hero.jpg"
+      }
+    },
+    "sections": [
+      {
+        "id": "s_nav01",
+        "type": "nav",
+        "variant": "inline",
+        "props": {
+          "anchor": "",
+          "tone": "default",
+          "brand": "Smile Lane Dental",
+          "links": [
+            {
+              "id": "i_n1",
+              "label": "Treatments",
+              "href": "#treatments"
+            },
+            {
+              "id": "i_n2",
+              "label": "Prices",
+              "href": "#prices"
+            },
+            {
+              "id": "i_n3",
+              "label": "FAQ",
+              "href": "#faq"
+            }
+          ],
+          "cta": {
+            "label": "Book a visit",
+            "href": "#book"
+          }
+        }
+      },
+      {
+        "id": "s_hero01",
+        "type": "hero",
+        "variant": "split",
+        "props": {
+          "anchor": "",
+          "tone": "default",
+          "eyebrow": "HSR Layout · open till 9 pm",
+          "headline": "A dentist you won't put off visiting.",
+          "body": "Gentle check-ups, clear prices before we start, and evening and Sunday slots for people who work. Dr Nisha Reddy and Dr Farhan Ali.",
+          "image": {
+            "url": "/templates/clinic/hero.jpg",
+            "alt": "A dental chair under its lamp in a clean treatment room"
+          },
+          "cta": {
+            "label": "Book a visit",
+            "href": "#book"
+          },
+          "cta2": {
+            "label": "See prices",
+            "href": "#prices"
+          }
+        }
+      },
+      {
+        "id": "s_treat01",
+        "type": "features",
+        "variant": "grid-3",
+        "props": {
+          "anchor": "treatments",
+          "tone": "surface",
+          "kicker": "Treatments",
+          "heading": "What we do most",
+          "intro": "Every first visit starts with a full check-up and an X-ray if you need one, so nothing is a surprise.",
+          "items": [
+            {
+              "id": "i_t1",
+              "icon": "shield",
+              "title": "Check-up and cleaning",
+              "body": "Scaling, polishing and a plain-English talk about what we saw.",
+              "meta": "45 min"
+            },
+            {
+              "id": "i_t2",
+              "icon": "check",
+              "title": "Fillings and root canals",
+              "body": "Tooth-coloured fillings and single-sitting root canals under local anaesthetic.",
+              "meta": "1-2 visits"
+            },
+            {
+              "id": "i_t3",
+              "icon": "sparkle",
+              "title": "Aligners",
+              "body": "Clear aligners planned on a 3D scan, with check-ins every six weeks.",
+              "meta": "6-18 months"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_price01",
+        "type": "pricing",
+        "variant": "table",
+        "props": {
+          "anchor": "prices",
+          "tone": "default",
+          "kicker": "Prices",
+          "heading": "Know the cost before the chair",
+          "intro": "",
+          "plans": [
+            {
+              "id": "i_p1",
+              "name": "Check-up",
+              "price": "₹500",
+              "period": "",
+              "features": "Examination\nAdvice and a written plan",
+              "cta": {
+                "label": "Book",
+                "href": "#book"
+              },
+              "featured": false
+            },
+            {
+              "id": "i_p2",
+              "name": "Cleaning",
+              "price": "₹1,500",
+              "period": "",
+              "features": "Scaling and polishing\nCheck-up included",
+              "cta": {
+                "label": "Book",
+                "href": "#book"
+              },
+              "featured": true
+            },
+            {
+              "id": "i_p3",
+              "name": "Root canal",
+              "price": "₹6,500",
+              "period": "from",
+              "features": "Single sitting where possible\nCrown priced separately",
+              "cta": {
+                "label": "Ask",
+                "href": "#book"
+              },
+              "featured": false
+            }
+          ],
+          "note": "Most insurance cards accepted. UPI and cards welcome."
+        }
+      },
+      {
+        "id": "s_faq01",
+        "type": "faq",
+        "variant": "two-column",
+        "props": {
+          "anchor": "faq",
+          "tone": "surface",
+          "kicker": "FAQ",
+          "heading": "Good questions",
+          "items": [
+            {
+              "id": "i_q1",
+              "question": "Will it hurt?",
+              "answer": "Cleaning and check-ups don't. For anything more we numb the area first, and you can raise a hand to stop at any time."
+            },
+            {
+              "id": "i_q2",
+              "question": "Do you see children?",
+              "answer": "From age four, with a parent in the room."
+            },
+            {
+              "id": "i_q3",
+              "question": "What if I have a toothache tonight?",
+              "answer": "Call us until 9 pm. After that, WhatsApp the number below and the doctor on call replies."
+            },
+            {
+              "id": "i_q4",
+              "question": "Is there parking?",
+              "answer": "Two spots in front, and street parking on 27th Main."
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_book01",
+        "type": "contact",
+        "variant": "split",
+        "props": {
+          "anchor": "book",
+          "tone": "default",
+          "kicker": "Book a visit",
+          "heading": "Ask for an appointment",
+          "body": "Leave your name and a time that suits you; we call back within two working hours to confirm.",
+          "address": "1st Floor, 1123, 27th Main\nHSR Layout Sector 2\nBengaluru 560102",
+          "hours": "Monday to Saturday 10 am to 9 pm\nSunday 10 am to 2 pm",
+          "phone": "+91 80 4567 8910",
+          "email": "care@smilelane.in",
+          "cta": {
+            "label": "Call the clinic",
+            "href": "tel:+918045678910"
+          },
+          "image": {
+            "url": "/templates/clinic/room.jpg",
+            "alt": "A dental chair and instrument tray beside a bright window"
+          },
+          "form": true
+        }
+      },
+      {
+        "id": "s_foot01",
+        "type": "footer",
+        "variant": "simple",
+        "props": {
+          "anchor": "",
+          "tone": "default",
+          "brand": "Smile Lane Dental",
+          "tagline": "Family dentistry in HSR Layout.",
+          "links": [
+            {
+              "id": "i_f1",
+              "label": "Map",
+              "href": "https://www.openstreetmap.org/"
+            },
+            {
+              "id": "i_f2",
+              "label": "Email",
+              "href": "mailto:care@smilelane.in"
+            }
+          ],
+          "note": "© 2026 Smile Lane Dental"
+        }
+      }
+    ]
+  }
+}

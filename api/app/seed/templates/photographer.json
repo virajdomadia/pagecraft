@@ -1,0 +1,233 @@
+{
+  "meta": {
+    "key": "photographer",
+    "name": "Photographer",
+    "business": "Mitti Frames, Jayanagar",
+    "description": "A wedding and portrait photographer: the work, packages, kind words and an enquiry form.",
+    "sort": 7,
+    "showcase_slug": "mitti-frames",
+    "premium": true
+  },
+  "content": {
+    "site": {
+      "name": "Mitti Frames",
+      "theme": {
+        "palette": "midnight",
+        "fonts": "playfair-karla",
+        "radius": "sharp"
+      },
+      "seo": {
+        "title": "Mitti Frames · Wedding photography, Bengaluru",
+        "description": "Candid wedding, mehndi and family photography by Meera Iyer, based in Jayanagar and travelling across South India.",
+        "og_image": "/templates/photographer/hero.jpg"
+      }
+    },
+    "sections": [
+      {
+        "id": "s_nav01",
+        "type": "nav",
+        "variant": "centered",
+        "props": {
+          "anchor": "",
+          "tone": "default",
+          "brand": "Mitti Frames",
+          "links": [
+            {
+              "id": "i_n1",
+              "label": "Work",
+              "href": "#work"
+            },
+            {
+              "id": "i_n2",
+              "label": "Packages",
+              "href": "#packages"
+            },
+            {
+              "id": "i_n3",
+              "label": "Kind words",
+              "href": "#words"
+            }
+          ],
+          "cta": {
+            "label": "Check a date",
+            "href": "#enquire"
+          }
+        }
+      },
+      {
+        "id": "s_hero01",
+        "type": "hero",
+        "variant": "full",
+        "props": {
+          "anchor": "",
+          "tone": "default",
+          "eyebrow": "Candid weddings · Bengaluru and beyond",
+          "headline": "The small moments you'll want to keep.",
+          "body": "Meera Iyer photographs weddings, mehndi mornings and family portraits the way they actually felt: unposed, warm and full of colour.",
+          "image": {
+            "url": "/templates/photographer/hero.jpg",
+            "alt": "A bride's hennaed palms held open over a gold silk saree"
+          },
+          "cta": {
+            "label": "Check a date",
+            "href": "#enquire"
+          },
+          "cta2": {
+            "label": "See the work",
+            "href": "#work"
+          }
+        }
+      },
+      {
+        "id": "s_work01",
+        "type": "gallery",
+        "variant": "mosaic",
+        "props": {
+          "anchor": "work",
+          "tone": "default",
+          "kicker": "The work",
+          "heading": "From the last wedding season",
+          "images": [
+            {
+              "id": "i_g1",
+              "url": "/templates/photographer/mehndi.jpg",
+              "alt": "Women singing together at a mehndi ceremony",
+              "caption": "Mehndi, Mysuru"
+            },
+            {
+              "id": "i_g2",
+              "url": "/templates/photographer/hero.jpg",
+              "alt": "Bridal mehndi on open palms with glass bangles",
+              "caption": "The morning of"
+            },
+            {
+              "id": "i_g3",
+              "url": "/templates/photographer/lens.jpg",
+              "alt": "A telephoto camera lens on a dark background",
+              "caption": "Quiet from across the hall"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_pack01",
+        "type": "pricing",
+        "variant": "cards",
+        "props": {
+          "anchor": "packages",
+          "tone": "surface",
+          "kicker": "Packages",
+          "heading": "Three ways to book",
+          "intro": "Every package includes an edited online gallery within three weeks and print rights for your family.",
+          "plans": [
+            {
+              "id": "i_p1",
+              "name": "Portrait session",
+              "price": "₹18,000",
+              "period": "half day",
+              "features": "Up to 4 hours\nOne location in Bengaluru\n60 edited photos",
+              "cta": {
+                "label": "Ask about it",
+                "href": "#enquire"
+              },
+              "featured": false
+            },
+            {
+              "id": "i_p2",
+              "name": "Wedding day",
+              "price": "₹1,20,000",
+              "period": "from",
+              "features": "Two photographers\nMuhurtham to reception\n500+ edited photos\nA printed 30-page album",
+              "cta": {
+                "label": "Check a date",
+                "href": "#enquire"
+              },
+              "featured": true
+            },
+            {
+              "id": "i_p3",
+              "name": "Mehndi and haldi",
+              "price": "₹45,000",
+              "period": "per event",
+              "features": "One photographer\nUp to 6 hours\n200 edited photos",
+              "cta": {
+                "label": "Ask about it",
+                "href": "#enquire"
+              },
+              "featured": false
+            }
+          ],
+          "note": "Travel outside Bengaluru is billed at cost. GST extra."
+        }
+      },
+      {
+        "id": "s_words01",
+        "type": "testimonials",
+        "variant": "spotlight",
+        "props": {
+          "anchor": "words",
+          "tone": "default",
+          "kicker": "Kind words",
+          "heading": "",
+          "items": [
+            {
+              "id": "i_r1",
+              "quote": "We barely noticed Meera all day, and then the gallery arrived and we cried through all of it. Our grandparents keep the album on the coffee table.",
+              "name": "Divya and Arjun",
+              "role": "Married in Chikmagalur, 2026"
+            }
+          ]
+        }
+      },
+      {
+        "id": "s_enq01",
+        "type": "contact",
+        "variant": "details",
+        "props": {
+          "anchor": "enquire",
+          "tone": "surface",
+          "kicker": "Enquire",
+          "heading": "Tell me about your day",
+          "body": "Dates for next season fill by March. Send the date, the city and roughly how many guests; I reply within a day.",
+          "address": "Studio by appointment\n4th Block, Jayanagar\nBengaluru 560011",
+          "hours": "Replies Monday to Saturday",
+          "phone": "+91 98860 12345",
+          "email": "hello@mittiframes.in",
+          "cta": {
+            "label": "WhatsApp me",
+            "href": "https://wa.me/919886012345"
+          },
+          "image": {
+            "url": "",
+            "alt": ""
+          },
+          "form": true
+        }
+      },
+      {
+        "id": "s_foot01",
+        "type": "footer",
+        "variant": "simple",
+        "props": {
+          "anchor": "",
+          "tone": "default",
+          "brand": "Mitti Frames",
+          "tagline": "Candid wedding and family photography, Bengaluru.",
+          "links": [
+            {
+              "id": "i_f1",
+              "label": "Instagram",
+              "href": "https://www.instagram.com/"
+            },
+            {
+              "id": "i_f2",
+              "label": "Email",
+              "href": "mailto:hello@mittiframes.in"
+            }
+          ],
+          "note": "© 2026 Mitti Frames"
+        }
+      }
+    ]
+  }
+}

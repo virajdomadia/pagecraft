@@ -128,7 +128,7 @@ async def db_client(db_app: FastAPI) -> AsyncIterator[AsyncClient]:
 
 @pytest.fixture
 async def seeded(db: AsyncSession) -> AsyncSession:
-    """The real seed: templates, the demo logins and six published showcase sites."""
+    """The real seed: templates, the demo logins and nine published showcase sites."""
     from app.seed.__main__ import seed
 
     await seed(db, make_settings())

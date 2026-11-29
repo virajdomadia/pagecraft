@@ -37,7 +37,17 @@ export default async function Dashboard() {
           </div>
           {full && (
             <p className="max-w-xs text-right text-sm text-ink-2">
-              You&apos;ve used all {limit} free sites. Delete one in its settings to make room. Pro (20 sites) is coming soon.
+              You&apos;ve used all {limit} sites on your plan. Delete one in its settings to make room
+              {me.plan !== "pro" && (
+                <>
+                  , or{" "}
+                  <Link href="/upgrade" className="font-semibold text-guide">
+                    upgrade to Pro
+                  </Link>{" "}
+                  for 20
+                </>
+              )}
+              .
             </p>
           )}
         </div>

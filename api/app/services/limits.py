@@ -15,6 +15,7 @@ KEEP = dt.timedelta(days=2)  # longer than any window below
 DAY = dt.timedelta(days=1)
 HOUR = dt.timedelta(hours=1)
 QUARTER = dt.timedelta(minutes=15)
+MINUTE = dt.timedelta(minutes=1)
 
 
 def client_ip(request: Request) -> str:

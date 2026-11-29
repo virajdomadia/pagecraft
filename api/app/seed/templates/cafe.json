@@ -98,7 +98,8 @@
           "phone": "+91 80 4123 4567",
           "email": "hello@kaapicorner.in",
           "cta": { "label": "Get directions", "href": "https://www.openstreetmap.org/search?query=12th%20Main%20Road%20Indiranagar%20Bengaluru" },
-          "image": { "url": "", "alt": "" }
+          "image": { "url": "", "alt": "" },
+          "form": true
         }
       },
       {

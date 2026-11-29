@@ -1,15 +1,25 @@
-from app.models.auth import PLANS, PasswordReset, RateHit, Session, User
+from app.models.auth import (
+    PLANS,
+    PasswordReset,
+    RateHit,
+    Session,
+    Subscription,
+    User,
+    WebhookEvent,
+)
 from app.models.base import Base
 from app.models.sites import (
     ROLES,
     TEMPLATE_KEYS,
     Invite,
+    PageView,
     Publication,
     Site,
     SiteAwareness,
     SiteMember,
     SiteSnapshot,
     SiteUpdate,
+    Submission,
     Template,
     Upload,
 )
@@ -20,6 +30,7 @@ __all__ = [
     "TEMPLATE_KEYS",
     "Base",
     "Invite",
+    "PageView",
     "PasswordReset",
     "Publication",
     "RateHit",
@@ -29,7 +40,10 @@ __all__ = [
     "SiteMember",
     "SiteSnapshot",
     "SiteUpdate",
+    "Submission",
+    "Subscription",
     "Template",
     "Upload",
     "User",
+    "WebhookEvent",
 ]

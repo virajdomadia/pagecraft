@@ -34,6 +34,7 @@ from app.schemas.models import (
     SlugCheck,
     SnapshotContent,
     SnapshotOut,
+    SubmissionOut,
     TemplateOut,
     UpdatesIn,
     UploadOut,
@@ -50,6 +51,7 @@ from app.services import (
     slugs,
     stream,
     uploads,
+    visitors,
 )
 from app.services.auth import hash_token
 from app.services.revalidate import revalidate, site_tag
@@ -261,6 +263,28 @@ async def save_snapshot(access: Member, db: Db) -> Response:
     content = await documents.current_content(db, site)
     await history.take(db, site.id, content, "Before restore", access.user.id)
     await db.commit()
+    return Response(status_code=204)
+
+
+@router.get("/sites/{site_id}/submissions", response_model=list[SubmissionOut])
+async def list_submissions(access: Member, db: Db) -> list[SubmissionOut]:
+    """A2 (S14): the site's contact-form messages, newest first."""
+    return [
+        SubmissionOut(
+            id=m.id,
+            name=m.data.get("name", ""),
+            email=m.data.get("email", ""),
+            message=m.data.get("message", ""),
+            read=m.read_at is not None,
+            created_at=m.created_at,
+        )
+        for m in await visitors.inbox(db, access.site.id)
+    ]
+
+
+@router.post("/sites/{site_id}/submissions/read", status_code=204)
+async def read_submissions(access: Member, db: Db) -> Response:
+    await visitors.mark_read(db, access.site.id)
     return Response(status_code=204)
 
 

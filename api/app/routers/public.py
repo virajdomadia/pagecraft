@@ -1,17 +1,20 @@
-"""No-auth routes: `/health`, the published content web renders (`/public/sites/{slug}`) and
-uploaded images in the no-Blob fallback (`/media/{id}`)."""
+"""No-auth routes: `/health`, the published content web renders (`/public/sites/{slug}`), what
+published pages send back (contact-form messages, view beacons) and uploaded images in the
+no-Blob fallback (`/media/{id}`)."""
 
 import re
 import uuid
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, BackgroundTasks, Request, Response
 from sqlalchemy import func, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from app.deps import Db
+from app.deps import AppSettings, Db
 from app.errors import ApiError
 from app.models import Publication, Site, SiteMember, Upload, User
-from app.schemas.models import Health, PublishedSite, SeoIn, SiteContentModel
+from app.schemas.models import Health, PublishedSite, SeoIn, SiteContentModel, SubmissionIn
+from app.services import limits, visitors
 from app.services.sites import DEMO_TTL
 
 router = APIRouter(tags=["public"])
@@ -25,8 +28,9 @@ async def health() -> Health:
     return Health(ok=True, service="pagecraft-api", version="1.0.0")
 
 
-@router.get("/public/sites/{slug}", response_model=PublishedSite)
-async def published_site(slug: str, response: Response, db: Db) -> PublishedSite:
+async def live_site(db: AsyncSession, slug: str) -> tuple[Site, Publication, str, bool] | None:
+    """The published site at `slug`: (site, its live publication, owner's plan, made in a
+    demo sandbox), or None while it isn't published."""
     creator = aliased(User)
     row = (
         await db.execute(
@@ -48,9 +52,18 @@ async def published_site(slug: str, response: Response, db: Db) -> PublishedSite
             )
         )
     ).first()
-    if row is None:
-        raise ApiError("not_published", "This site is not published", status=404)
-    site, pub, plan, demo = row
+    return None if row is None else (row[0], row[1], row[2], bool(row[3]))
+
+
+NOT_PUBLISHED = "This site is not published"
+
+
+@router.get("/public/sites/{slug}", response_model=PublishedSite)
+async def published_site(slug: str, response: Response, db: Db) -> PublishedSite:
+    found = await live_site(db, slug)
+    if found is None:
+        raise ApiError("not_published", NOT_PUBLISHED, status=404)
+    site, pub, plan, demo = found
     response.headers["Cache-Control"] = PUBLIC_CACHE
     return PublishedSite(
         slug=site.slug,
@@ -59,9 +72,45 @@ async def published_site(slug: str, response: Response, db: Db) -> PublishedSite
         seo=SeoIn(**pub.seo),
         plan="pro" if plan == "pro" else "free",
         template=site.template,
-        demo=bool(demo),
+        demo=demo,
         published_at=site.published_at,  # type: ignore[arg-type]
     )
+
+
+@router.post("/public/sites/{slug}/submissions", status_code=204)
+async def submit_message(
+    slug: str,
+    body: SubmissionIn,
+    request: Request,
+    db: Db,
+    settings: AppSettings,
+    later: BackgroundTasks,
+) -> Response:
+    """A2: the contact form. Lands in the site's inbox; the owner is emailed only when email
+    is on. A filled honeypot gets the same thanks and is dropped."""
+    ip = limits.client_ip(request)
+    await limits.hit(db, f"submit:{ip}", 5, limits.MINUTE)
+    found = await live_site(db, slug)
+    if found is None or not visitors.has_form(found[1].content):
+        raise ApiError("not_found", "This page doesn't take messages")
+    if body.website.strip():
+        return Response(status_code=204)
+    data = {"name": body.name.strip(), "email": body.email.strip(), "message": body.message}
+    owner = await visitors.submit(db, found[0], ip, data)
+    if owner and await visitors.may_mail_owner(db, settings, owner):
+        later.add_task(visitors.mail_owner, settings, found[0].name, owner, data)
+    return Response(status_code=204)
+
+
+@router.post("/public/sites/{slug}/views", status_code=204)
+async def count_view(slug: str, request: Request, db: Db) -> Response:
+    """A3: the published page's beacon; one visitor counts once per day."""
+    found = await live_site(db, slug)
+    if found is None:
+        raise ApiError("not_found", NOT_PUBLISHED)
+    agent = request.headers.get("user-agent", "")[:300]
+    await visitors.view(db, found[0].id, limits.client_ip(request), agent)
+    return Response(status_code=204)
 
 
 @router.get("/media/{name}", include_in_schema=False)

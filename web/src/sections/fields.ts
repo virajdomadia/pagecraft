@@ -84,7 +84,7 @@ function fieldSchema(f: Field): z.ZodTypeAny {
     case "enum":
       return z.enum(f.options.map((o) => o.value) as [string, ...string[]]);
     case "bool":
-      return z.boolean();
+      return z.boolean().optional(); // absent = false, like the API's default (older documents)
     case "list":
       return z.array(itemSchema(f.item)).max(f.max, `${f.label}: at most ${f.max}`);
   }

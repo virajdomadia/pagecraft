@@ -6,12 +6,13 @@ plus the `site_updates` tail above `snapshot_seq`; it is bytes, never JSON, unti
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Any
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    Date,
     DateTime,
     ForeignKey,
     Index,
@@ -28,7 +29,17 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.models.base import Base, CreatedMixin, TimestampsMixin, UuidMixin
 
 ROLES = ("owner", "editor")
-TEMPLATE_KEYS = ("cafe", "salon", "freelancer", "gym", "launch", "restaurant")
+TEMPLATE_KEYS = (
+    "cafe",
+    "salon",
+    "freelancer",
+    "gym",
+    "launch",
+    "restaurant",
+    "photographer",
+    "boutique",
+    "clinic",
+)
 
 
 class Template(Base):
@@ -181,3 +192,29 @@ class Upload(UuidMixin, CreatedMixin, Base):
     data: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
     width: Mapped[int] = mapped_column(Integer, nullable=False)
     height: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class Submission(UuidMixin, CreatedMixin, Base):
+    """A message sent through a published site's contact form (A2)."""
+
+    __tablename__ = "submissions"
+    __table_args__ = (Index("ix_submissions_site_id_created_at", "site_id", "created_at"),)
+
+    site_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sites.id", ondelete="CASCADE"), nullable=False
+    )
+    data: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)  # name, email, message
+    ip_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PageView(Base):
+    """One visitor on one day (A3): a hash of site, day, address and browser, never a cookie."""
+
+    __tablename__ = "page_views"
+
+    site_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sites.id", ondelete="CASCADE"), primary_key=True
+    )
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    visitor_hash: Mapped[str] = mapped_column(Text, primary_key=True)

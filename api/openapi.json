@@ -72,6 +72,63 @@
         "title": "AwarenessIn",
         "type": "object"
       },
+      "BillingOut": {
+        "properties": {
+          "current_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current End"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "plan": {
+            "enum": [
+              "free",
+              "pro"
+            ],
+            "title": "Plan",
+            "type": "string"
+          },
+          "price": {
+            "title": "Price",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "test_mode": {
+            "title": "Test Mode",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "plan",
+          "enabled",
+          "test_mode",
+          "price",
+          "status",
+          "current_end"
+        ],
+        "title": "BillingOut",
+        "type": "object"
+      },
       "Body_upload_image_uploads_post": {
         "properties": {
           "file": {
@@ -917,10 +974,21 @@
             "title": "Template",
             "type": "string"
           },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "views": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Views",
+            "type": "array"
           }
         },
         "required": [
@@ -934,7 +1002,9 @@
           "updated_at",
           "role",
           "protected",
-          "preview"
+          "preview",
+          "unread",
+          "views"
         ],
         "title": "SiteCard",
         "type": "object"
@@ -1046,10 +1116,21 @@
             "title": "Template",
             "type": "string"
           },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
             "type": "string"
+          },
+          "views": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Views",
+            "type": "array"
           }
         },
         "required": [
@@ -1064,6 +1145,8 @@
           "role",
           "protected",
           "preview",
+          "unread",
+          "views",
           "seo",
           "members",
           "published_at",
@@ -1208,6 +1291,99 @@
           "created_at"
         ],
         "title": "SnapshotOut",
+        "type": "object"
+      },
+      "SubmissionIn": {
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "pattern": "^\\s*[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\s*$",
+            "title": "Email",
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "website": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Website",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "message"
+        ],
+        "title": "SubmissionIn",
+        "type": "object"
+      },
+      "SubmissionOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "read": {
+            "title": "Read",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "message",
+          "read",
+          "created_at"
+        ],
+        "title": "SubmissionOut",
+        "type": "object"
+      },
+      "SubscribeOut": {
+        "properties": {
+          "short_url": {
+            "title": "Short Url",
+            "type": "string"
+          },
+          "subscription_id": {
+            "title": "Subscription Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subscription_id",
+          "short_url"
+        ],
+        "title": "SubscribeOut",
         "type": "object"
       },
       "TeammateOut": {
@@ -1753,6 +1929,69 @@
         ]
       }
     },
+    "/billing": {
+      "get": {
+        "operationId": "billing_state_billing_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Billing State",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/billing/subscribe": {
+      "post": {
+        "description": "Starts a Razorpay subscription; the browser opens `short_url` (Razorpay's checkout).\nThe plan flips when the webhook confirms it, never here.",
+        "operationId": "subscribe_billing_subscribe_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscribeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Subscribe",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",
@@ -1905,6 +2144,88 @@
           }
         },
         "summary": "Published Site",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/sites/{slug}/submissions": {
+      "post": {
+        "description": "A2: the contact form. Lands in the site's inbox; the owner is emailed only when email\nis on. A filled honeypot gets the same thanks and is dropped.",
+        "operationId": "submit_message_public_sites__slug__submissions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmissionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Submit Message",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/sites/{slug}/views": {
+      "post": {
+        "description": "A3: the published page's beacon; one visitor counts once per day.",
+        "operationId": "count_view_public_sites__slug__views_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Count View",
         "tags": [
           "public"
         ]
@@ -2771,6 +3092,90 @@
           }
         },
         "summary": "Stream Site",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/sites/{site_id}/submissions": {
+      "get": {
+        "description": "A2 (S14): the site's contact-form messages, newest first.",
+        "operationId": "list_submissions_sites__site_id__submissions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SubmissionOut"
+                  },
+                  "title": "Response List Submissions Sites  Site Id  Submissions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "List Submissions",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/sites/{site_id}/submissions/read": {
+      "post": {
+        "operationId": "read_submissions_sites__site_id__submissions_read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Read Submissions",
         "tags": [
           "sites"
         ]

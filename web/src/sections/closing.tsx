@@ -79,7 +79,42 @@ type ContactProps = Common & {
   email: string;
   cta: Link;
   image: ImageValue;
+  form?: boolean;
 };
+
+/**
+ * The message form (v3 A2). Plain markup: the published page's SiteScript posts it to the
+ * site's inbox; in the editor it is inert. `website` is a honeypot people never see.
+ */
+function ContactForm({ edit }: { edit: boolean }) {
+  return (
+    <form className="pc-form" data-pc-contact="">
+      <fieldset disabled={edit} className="pc-form__fields">
+        <label className="pc-form__field">
+          <span className="pc-contact__label">Your name</span>
+          <input name="name" required maxLength={80} autoComplete="name" />
+        </label>
+        <label className="pc-form__field">
+          <span className="pc-contact__label">Email</span>
+          <input name="email" type="email" required maxLength={254} autoComplete="email" />
+        </label>
+        <label className="pc-form__field pc-form__wide">
+          <span className="pc-contact__label">Message</span>
+          <textarea name="message" required maxLength={2000} rows={4} />
+        </label>
+        <label className="pc-form__trap" aria-hidden="true">
+          Leave this empty <input name="website" tabIndex={-1} autoComplete="off" />
+        </label>
+        <div className="pc-form__wide">
+          <button type="submit" className="pc-btn pc-btn--solid">
+            Send message
+          </button>
+        </div>
+      </fieldset>
+      <p className="pc-form__status" role="status" aria-live="polite" />
+    </form>
+  );
+}
 
 function Contact({ props, variant, edit }: SectionProps<ContactProps>) {
   const tel = props.phone ? `tel:${props.phone.replace(/[^+0-9]/g, "")}` : undefined;
@@ -112,6 +147,7 @@ function Contact({ props, variant, edit }: SectionProps<ContactProps>) {
         {block("email", "Email", "check", props.email ? `mailto:${props.email}` : undefined)}
       </div>
       <Btn link={props.cta} edit={edit} path={["cta"]} />
+      {props.form && <ContactForm edit={Boolean(edit)} />}
     </div>
   );
   return (
@@ -144,6 +180,7 @@ export const contact: SectionDef = {
     text("email", "Email", 80),
     link("cta", "Button"),
     image("image", "Photo (With photo layout)"),
+    { kind: "bool", key: "form", label: "Show a message form (messages go to your inbox)" },
   ],
   defaults: () => ({
     anchor: "contact",
@@ -157,6 +194,7 @@ export const contact: SectionDef = {
     email: "hello@example.com",
     cta: { label: "Get directions", href: "https://www.openstreetmap.org/" },
     image: { url: "", alt: "" },
+    form: true,
   }),
   Component: Contact,
 };

@@ -16,6 +16,27 @@ export function StatusPill({ status }: { status: "draft" | "published" }) {
   );
 }
 
+/** Visitors per day for the last 30 days (A3): a quiet line, the 7-day total in words. */
+export function Sparkline({ views }: { views: number[] }) {
+  const week = views.slice(-7).reduce((a, b) => a + b, 0);
+  const month = views.reduce((a, b) => a + b, 0);
+  const max = Math.max(1, ...views);
+  const w = 96;
+  const h = 24;
+  const points = views.map((v, i) => `${((i / Math.max(1, views.length - 1)) * w).toFixed(1)},${(h - 2 - (v / max) * (h - 4)).toFixed(1)}`).join(" ");
+  return (
+    <p className="flex items-center gap-2 text-xs text-ink-2">
+      <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true" className="shrink-0 overflow-visible">
+        <polyline points={`0,${h} ${points} ${w},${h}`} className="fill-guide-soft stroke-none" />
+        <polyline points={points} fill="none" className="stroke-guide" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      <span>
+        <b className="font-semibold text-ink">{week}</b> visitor{week === 1 ? "" : "s"} this week · {month} in 30 days
+      </span>
+    </p>
+  );
+}
+
 /** One dashboard card: the site's real nav + hero at 1280 px, scaled (R1 — no screenshots). */
 export function SiteCardView({ site }: { site: SiteCard }) {
   const content = site.preview as unknown as SiteContent;
@@ -46,12 +67,21 @@ export function SiteCardView({ site }: { site: SiteCard }) {
             <>{prettyHost(site.slug)} · not published</>
           )}
         </p>
-        <div className="flex items-center justify-between gap-2 text-xs text-ink-2">
+        {(site.status === "published" || site.views.some(Boolean)) && <Sparkline views={site.views} />}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-ink-2">
           <span>
             Edited {timeAgo(site.updated_at)}
             {site.role === "editor" && <span className="ml-2 rounded-full bg-guide-soft px-2 py-0.5 font-mono text-xs text-guide">Editor</span>}
           </span>
           <span className="flex gap-1">
+            <Link href={`/sites/${site.id}/inbox`} className="inline-flex items-center gap-1 rounded-[3px] px-2 py-1.5 font-semibold no-underline hover:bg-guide-soft">
+              Inbox
+              {site.unread > 0 && (
+                <span className="min-w-5 rounded-full bg-coral-ink px-1.5 text-center font-mono text-[11px] leading-5 text-white" aria-label={`${site.unread} new`}>
+                  {site.unread}
+                </span>
+              )}
+            </Link>
             <Link href={`/sites/${site.id}/settings`} className="rounded-[3px] px-2 py-1.5 font-semibold no-underline hover:bg-guide-soft">
               Settings
             </Link>

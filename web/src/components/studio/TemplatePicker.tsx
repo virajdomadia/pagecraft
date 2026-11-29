@@ -105,8 +105,13 @@ export function TemplatePicker({
                     <i className="h-8 w-3" style={{ background: p.accent }} />
                     <i className="h-8 w-3" style={{ background: p.ink }} />
                   </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-bold">{t.name}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2 text-sm font-bold">
+                      {t.name}
+                      {t.premium && (
+                        <span className="rounded-full bg-ink px-1.5 py-px font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-white">Pro</span>
+                      )}
+                    </span>
                     <span className="block truncate text-xs text-ink-2">{t.business}</span>
                   </span>
                 </button>
@@ -177,7 +182,15 @@ export function TemplatePicker({
               {error}
             </p>
           )}
-          {atLimit ? (
+          {tpl?.locked ? (
+            <p className="rounded-[3px] bg-guide-soft px-3 py-2 text-sm text-ink-2">
+              {tpl.name} is a Pro template. Preview it here or open the live example.{" "}
+              <Link href="/upgrade" className="font-semibold text-guide">
+                Upgrade to Pro
+              </Link>{" "}
+              to build on it.
+            </p>
+          ) : atLimit ? (
             <p className="rounded-[3px] bg-guide-soft px-3 py-2 text-sm text-ink-2">
               The free plan includes {limit} sites and you&apos;re using all of them.{" "}
               <Link href="/sites" className="font-semibold text-guide">

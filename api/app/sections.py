@@ -267,6 +267,7 @@ class ContactProps(Common):
     email: T80 = ""
     cta: Link = Field(default_factory=Link)
     image: Image = Field(default_factory=Image)
+    form: bool = False  # v3 A2: a message form posting to the site's inbox
 
 
 class CtaProps(Common):
