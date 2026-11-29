@@ -28,6 +28,7 @@ export function Layers({
   onDelete,
   onAdd,
   atMax,
+  comments,
 }: {
   sections: SectionJson[];
   selected: string | null;
@@ -37,6 +38,8 @@ export function Layers({
   onDelete: (id: string) => void;
   onAdd: () => void;
   atMax: boolean;
+  /** Open comments per section id (A5). */
+  comments: Record<string, number>;
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -67,6 +70,7 @@ export function Layers({
                 onDuplicate={onDuplicate}
                 onDelete={onDelete}
                 atMax={atMax}
+                comments={comments[s.id] ?? 0}
               />
             ))}
           </ol>
@@ -94,6 +98,7 @@ function Row({
   onDuplicate,
   onDelete,
   atMax,
+  comments,
 }: {
   section: SectionJson;
   selected: boolean;
@@ -101,6 +106,7 @@ function Row({
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   atMax: boolean;
+  comments: number;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: section.id });
   const def = REGISTRY[section.type as SectionType];
@@ -120,7 +126,14 @@ function Row({
         </svg>
       </button>
       <button type="button" onClick={() => onSelect(section.id)} className="min-w-0 flex-1 py-2 text-left" aria-current={selected || undefined}>
-        <span className="block truncate text-[13px] font-semibold">{name}</span>
+        <span className="flex items-center gap-1.5 text-[13px] font-semibold">
+          <span className="truncate">{name}</span>
+          {comments > 0 && (
+            <span className="shrink-0 rounded-full bg-coral-ink px-1.5 font-mono text-[10px] leading-4 text-white" aria-label={`${comments} open comment${comments === 1 ? "" : "s"}`}>
+              {comments}
+            </span>
+          )}
+        </span>
         <span className="block truncate text-xs text-muted">{variant}</span>
       </button>
       {/* Own column, never over the title: a click on the label always selects. */}

@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config import Settings
 from app.deps import Access
 from app.errors import ApiError
-from app.models import Publication, Site, SiteMember, Template, User
+from app.models import Comment, Publication, Site, SiteMember, Template, User
 from app.schemas.models import Member, SeoIn, SiteCard, SiteContentModel, SiteDetail
 from app.services import crdt, documents, uploads, visitors
 from app.services.publish import check_slug, site_url, slug_taken
@@ -56,8 +56,16 @@ def rename_in_doc(name: str, old_name: str | None = None) -> Any:
 
 
 async def create_site(
-    db: AsyncSession, user: User, *, name: str, template_key: str, slug: str | None
+    db: AsyncSession,
+    user: User,
+    *,
+    name: str,
+    template_key: str,
+    slug: str | None,
+    content: dict[str, Any] | None = None,
+    site_id: uuid.UUID | None = None,
 ) -> Site:
+    """From the template, or from `content` (a duplicate's current page, A6)."""
     tpl = await db.get(Template, template_key)
     if tpl is None:
         raise ApiError("validation", "Unknown template", details={"fields": {"template": "?"}})
@@ -82,10 +90,13 @@ async def create_site(
             details={"limit": limit},
         )
 
-    template_name = crdt.export(crdt.load(tpl.snapshot))["site"].get("name")
-    edit = crdt.server_edit(tpl.snapshot, [], rename_in_doc(name, template_name))
-    snapshot = crdt.compact(tpl.snapshot, [edit] if edit else [])
+    base = tpl.snapshot if content is None else crdt.build_update(content)
+    old_name = crdt.export(crdt.load(base))["site"].get("name")
+    edit = crdt.server_edit(base, [], rename_in_doc(name, old_name))
+    snapshot = crdt.compact(base, [edit] if edit else [])
     site = Site(name=name, template=tpl.key, slug=wanted, snapshot=snapshot, created_by=user.id)
+    if site_id is not None:
+        site.id = site_id
     db.add(site)
     await db.flush()
     db.add(SiteMember(site_id=site.id, user_id=user.id, role="owner"))
@@ -179,6 +190,7 @@ async def detail(db: AsyncSession, access: Access, settings: Settings) -> SiteDe
         ],
         published_at=site.published_at,
         site_host=settings.site_host,
+        ai_copy=bool(settings.anthropic_api_key),  # unset or blank: off
     )
 
 
@@ -219,8 +231,30 @@ async def open_demo(db: AsyncSession, persona: str, settings: Settings) -> User:
     )
     db.add(SiteMember(site_id=site.id, user_id=people["collaborator"].id, role="editor"))
     db.add_all(visitors.demo_extras(site.id))
+    db.add_all(demo_thread(site.id, people["collaborator"].id, people["creator"].id))
     await db.commit()
     return people[persona]
+
+
+def demo_thread(site_id: uuid.UUID, rohan: uuid.UUID, deepa: uuid.UUID) -> list[Comment]:
+    """A short review thread on the sandbox's hero, so comments show on first look (A5)."""
+    now = dt.datetime.now(dt.UTC)
+    said = [
+        (rohan, "s_hero01", "Can we mention we open at 7? Office crowd keeps asking.", 26),
+        (deepa, "s_hero01", "Good call. I'll add it to the eyebrow line.", 25),
+        (rohan, "s_menu01", "Cold coffee tonic is ₹180 now, not ₹160. Fixed it here.", 4),
+    ]
+    return [
+        Comment(
+            site_id=site_id,
+            section_id=section,
+            author_id=who,
+            body=body,
+            created_at=now - dt.timedelta(hours=hours),
+            resolved_at=now - dt.timedelta(hours=3) if hours == 4 else None,
+        )
+        for who, section, body, hours in said
+    ]
 
 
 async def demo_teammate(db: AsyncSession, user: User) -> User:

@@ -1,4 +1,4 @@
-# Pagecraft — Security & Performance (v1, v2)
+# Pagecraft — Security & Performance (v1, v2, v3)
 
 **Lifecycle step:** 12 of 17 · **Checked:** 2026-11-26 on the v1 branch (`feat/v1`), production build, local API + Postgres.
 
@@ -48,3 +48,13 @@ Open decisions: SMTP is off in production, so resets and invite mail don't go ou
 Performance was not scored in this pass (the audit tool used excludes it, and localhost numbers would not represent Vercel's edge). What the pages do for it: server-rendered from cached ISR HTML, one ~1 KB client script (lightbox), fonts self-hosted by `next/font` with `display: swap` and no preloading of unused pairs, the hero image `fetchpriority="high"` and everything below it lazy, template photos pre-sized to 1000–1600 px JPEGs. **To do on production:** run PageSpeed Insights (mobile) on the six URLs after the first deploy and record the numbers here.
 
 Layout: every template checked for horizontal overflow at 390 / 834 / 1280 px — none.
+
+## v3 additions (2026-11-29)
+| Area | v3 state |
+|---|---|
+| Billing webhook | `POST /webhooks/razorpay`: HMAC-SHA256 of the raw body against `RAZORPAY_WEBHOOK_SECRET`, constant-time compare; each delivery recorded once by the hash of the signed body (a replay, even under a new `x-razorpay-event-id`, does nothing); an event older than the last applied to that subscription is ignored. The plan changes only here, never in `POST /billing/subscribe`. Demo sandboxes can subscribe only with `rzp_test_` keys. Checkout is Razorpay's hosted page, so the CSP is unchanged |
+| Contact form | Only a published page with the form on takes messages; 5/min per address, 100/day per site; honeypot field; blank fields refused; the owner email (SMTP only, verified real owners only, 20/day) carries the message as plain text with a one-line subject |
+| Page views | No cookie: SHA-256 of site + India day + address + user agent; 60/min per address; rows older than 90 days deleted |
+| AI copy | Claude is asked for one field at a time with that field's limit; suggestions over the limit are dropped; nothing is written to the document by the API. Daily caps per user, per demo user and address, and for the whole site |
+| Comments | Members only (404 otherwise); 1–1000 characters; 60/h per user |
+| Email verification | See open decisions below |

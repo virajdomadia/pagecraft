@@ -23,7 +23,7 @@ from collections.abc import AsyncIterator
 from sqlalchemy import exists, func, select
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine
 
-from app.models import Session, Site, SiteAwareness, SiteMember, SiteUpdate, User
+from app.models import Comment, Session, Site, SiteAwareness, SiteMember, SiteUpdate, User
 from app.services.documents import b64
 from app.services.presence import LIVE
 
@@ -47,7 +47,8 @@ async def _tick(
     session: str,
     last: int,
     last_aw: int,
-) -> tuple[list[str], int, int, bool] | None:
+    last_cm: int,
+) -> tuple[list[str], int, int, int, bool] | None:
     """New events since `last` (updates) / `last_aw` (presence fingerprint), the new cursors
     and whether another user's tab is live; None once the user is no longer a member or the
     session that opened the stream has ended."""
@@ -58,6 +59,10 @@ async def _tick(
     others = exists().where(
         *on_site, SiteAwareness.user_id != user_id, SiteAwareness.state.is_not(None)
     )
+    # Comments are only ever added or resolved (A5), so this count grows by one per change.
+    cm_rev = select(func.count() + func.count(Comment.resolved_at)).where(
+        Comment.site_id == site_id
+    )
     live = exists().where(
         Session.token_hash == session, Session.user_id == user_id, Session.expires_at > func.now()
     )
@@ -66,20 +71,29 @@ async def _tick(
         async with conn.begin():
             row = (
                 await conn.execute(
-                    select(Site.seq, Site.snapshot_seq, aw_rev.scalar_subquery(), others)
+                    select(
+                        Site.seq,
+                        Site.snapshot_seq,
+                        aw_rev.scalar_subquery(),
+                        cm_rev.scalar_subquery(),
+                        others,
+                    )
                     .join(SiteMember, SiteMember.site_id == Site.id)
                     .where(Site.id == site_id, SiteMember.user_id == user_id, live)
                 )
             ).first()
             if row is None:
                 return None
-            seq, snapshot_seq, rev, company = row
+            seq, snapshot_seq, rev, cm, company = row
             out: list[str] = []
             if rev != last_aw:
                 out += await _presence(conn, site_id)
                 last_aw = rev
+            if cm != last_cm:
+                out.append(event("comments", {"n": cm}))
+                last_cm = cm
             if seq <= last:
-                return out, last, last_aw, company
+                return out, last, last_aw, last_cm, company
             if last < snapshot_seq:  # compacted past the reader: send the snapshot first
                 snapshot = (
                     await conn.execute(select(Site.snapshot).where(Site.id == site_id))
@@ -101,7 +115,7 @@ async def _tick(
                 out.append(
                     event("update", {"seq": r_seq, "author": author_id, "data": b64(update)}, r_seq)
                 )
-            return out, seq, last_aw, company
+            return out, seq, last_aw, last_cm, company
 
 
 async def _presence(conn: AsyncConnection, site_id: uuid.UUID) -> list[str]:
@@ -132,15 +146,15 @@ async def _presence(conn: AsyncConnection, site_id: uuid.UUID) -> list[str]:
 async def events(
     engine: AsyncEngine, site_id: uuid.UUID, user_id: uuid.UUID, session: str, since: int
 ) -> AsyncIterator[str]:
-    last, last_aw = since, 0
+    last, last_aw, last_cm = since, 0, -1  # -1: the first tick tells the tab the count
     started = pinged = changed = time.monotonic()
     yield event("hello", {"seq": last})
     while time.monotonic() - started < LIFETIME:
-        result = await _tick(engine, site_id, user_id, session, last, last_aw)
+        result = await _tick(engine, site_id, user_id, session, last, last_aw, last_cm)
         if result is None:
             yield event("gone", {})
             return
-        out, last, last_aw, company = result
+        out, last, last_aw, last_cm, company = result
         for item in out:
             yield item
         now = time.monotonic()

@@ -5,6 +5,7 @@ description = "Pagecraft API — FastAPI + pycrdt backend (see docs/04-technical
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.16",
+    "anthropic>=0.75",
     "argon2-cffi>=25.1.0",
     "asyncpg>=0.30",
     "fastapi>=0.115",

@@ -16,6 +16,8 @@ import { api, ApiError, errorMessage, type Me, type SiteDetail, type TeammateOut
 import { roots, type SiteContent } from "@/lib/doc/model";
 import { deleteSection, duplicateSection, insertSection, moveSection, replaceContent, sectionIndex, setSeo, setTheme } from "@/lib/doc/ops";
 import { useSiteDoc } from "@/lib/doc/useSiteDoc";
+import { useComments } from "@/lib/comments";
+import { Comments } from "@/components/editor/Comments";
 import { MAX_SECTIONS, newSection, REGISTRY } from "@/sections/registry";
 import type { SectionType } from "@/sections/types";
 import "./editor.css";
@@ -42,6 +44,7 @@ function isTyping(target: EventTarget | null): boolean {
 /** S5: the editor — layers · canvas · inspector over one Y.Doc. */
 export function Editor({ site, me, fresh, together = false }: { site: SiteDetail; me: Me; fresh: boolean; together?: boolean }) {
   const sd = useSiteDoc(site.id, me.id);
+  const notes = useComments(site.id, sd.commentsRev);
   const { content, doc, change } = sd;
   const wide = useWide();
   const [selected, setSelected] = useState<string | null>(null);
@@ -324,6 +327,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
               onDelete={remove}
               onAdd={() => setPanel("library")}
               atMax={count >= MAX_SECTIONS}
+              comments={notes.open}
             />
           )}
         </aside>
@@ -365,6 +369,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
             presence={sd.presence}
             peers={peers}
             labelFor={labelFor}
+            comments={notes.open}
           />
           )}
         </main>
@@ -372,7 +377,10 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
           {preview ? (
             <p className="p-4 text-sm text-ink-2">You&apos;re previewing an older version. Go back to editing to change the page.</p>
           ) : current ? (
-            <Inspector key={current.id} section={current} siteId={site.id} change={change} onDuplicate={() => duplicate(current.id)} onDelete={() => remove(current.id)} />
+            <>
+              <Inspector key={current.id} section={current} siteId={site.id} ai={site.ai_copy} change={change} onDuplicate={() => duplicate(current.id)} onDelete={() => remove(current.id)} />
+              <Comments key={`c-${current.id}`} sectionId={current.id} comments={notes.comments} onPost={notes.post} onResolve={notes.resolve} />
+            </>
           ) : (
             <ThemePanel theme={content.site.theme} onChange={(k, v) => change((r) => setTheme(r, k, v))} />
           )}

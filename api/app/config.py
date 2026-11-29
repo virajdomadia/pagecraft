@@ -46,6 +46,10 @@ class Settings(BaseSettings):
     razorpay_webhook_secret: SecretStr | None = None
     razorpay_plan_id: str | None = None
 
+    # --- AI copy (A4): Claude rewrites a text field on request. Unset → the editor hides
+    # "Rewrite with AI" and says why. ---
+    anthropic_api_key: SecretStr | None = None
+
     # --- Cross-service ---
     # Where the web app lives: the revalidate hook and the secure-cookie decision.
     web_url: str = "http://localhost:3000"

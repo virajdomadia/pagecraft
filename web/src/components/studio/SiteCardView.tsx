@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SiteRenderer } from "@/components/renderer/SiteRenderer";
+import { DuplicateButton } from "@/components/studio/DuplicateButton";
 import { Scaled } from "@/components/studio/Scaled";
 import type { SiteCard } from "@/lib/api";
 import type { SiteContent } from "@/lib/doc/model";
@@ -73,7 +74,7 @@ export function SiteCardView({ site }: { site: SiteCard }) {
             Edited {timeAgo(site.updated_at)}
             {site.role === "editor" && <span className="ml-2 rounded-full bg-guide-soft px-2 py-0.5 font-mono text-xs text-guide">Editor</span>}
           </span>
-          <span className="flex gap-1">
+          <span className="flex flex-wrap justify-end gap-1">
             <Link href={`/sites/${site.id}/inbox`} className="inline-flex items-center gap-1 rounded-[3px] px-2 py-1.5 font-semibold no-underline hover:bg-guide-soft">
               Inbox
               {site.unread > 0 && (
@@ -82,6 +83,7 @@ export function SiteCardView({ site }: { site: SiteCard }) {
                 </span>
               )}
             </Link>
+            <DuplicateButton siteId={site.id} name={site.name} />
             <Link href={`/sites/${site.id}/settings`} className="rounded-[3px] px-2 py-1.5 font-semibold no-underline hover:bg-guide-soft">
               Settings
             </Link>

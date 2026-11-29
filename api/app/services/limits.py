@@ -1,5 +1,6 @@
-"""Rate limits (M1) on a Postgres log — no extra service. Approximate under concurrency (two
-requests can both see `limit - 1`), which is fine for throttling abuse."""
+"""Rate limits (M1) on a Postgres log — no extra service. Each key is counted under a
+transaction-scoped advisory lock, so a burst of parallel requests can't all slip under a cap
+(that matters for the ones that cost money, like AI copy)."""
 
 import datetime as dt
 import hmac
@@ -34,6 +35,8 @@ def client_ip(request: Request) -> str:
 async def hit(db: AsyncSession, key: str, limit: int, per: dt.timedelta) -> None:
     """Count one `key` request; 429 once `limit` were counted in the last `per`."""
     now = dt.datetime.now(dt.UTC)
+    # Held until this transaction ends: the commit below, or the request's own end on a 429.
+    await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
     await db.execute(delete(RateHit).where(RateHit.at < now - KEEP))
     count = (
         await db.execute(select(func.count()).where(RateHit.key == key, RateHit.at > now - per))

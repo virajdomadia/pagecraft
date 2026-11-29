@@ -31,6 +31,7 @@ export function Canvas({
   presence,
   peers,
   labelFor,
+  comments,
 }: {
   content: SiteContent;
   sections: Y.Array<Y.Map<unknown>>;
@@ -43,6 +44,8 @@ export function Canvas({
   presence: Presence | null;
   peers: Peer[];
   labelFor: (sectionId: string) => string;
+  /** Open comments per section id (A5): a pin on the section. */
+  comments: Record<string, number>;
 }) {
   const outer = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -106,6 +109,7 @@ export function Canvas({
                 drawIn={drawIn === s.id}
                 onDrawn={onDrawn}
                 priority={i < 2}
+                comments={comments[s.id] ?? 0}
               />
             ))}
           </ThemeRoot>
@@ -124,6 +128,7 @@ function SectionFrame({
   drawIn,
   onDrawn,
   priority,
+  comments,
 }: {
   section: SectionJson;
   ymap: Y.Map<unknown> | undefined;
@@ -132,6 +137,7 @@ function SectionFrame({
   drawIn: boolean;
   onDrawn: () => void;
   priority: boolean;
+  comments: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const def = REGISTRY[section.type as SectionType];
@@ -175,6 +181,11 @@ function SectionFrame({
       <span className="pc-frame__label" aria-hidden="true">
         {def?.label ?? section.type} · {variantLabel}
       </span>
+      {comments > 0 && (
+        <span className="pc-frame__pin" title={`${comments} open comment${comments === 1 ? "" : "s"}`}>
+          {comments}
+        </span>
+      )}
       <div className={drawIn ? "pc-drawin-content" : undefined}>
         <SectionView section={section} edit={edit} priority={priority} />
       </div>

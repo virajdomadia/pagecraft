@@ -124,9 +124,9 @@ async def test_the_stream_knows_who_else_is_here_and_misses_no_late_row(
     ).scalar_one()
 
     async def tick(last_aw: int) -> tuple[list[str], int, bool]:
-        result = await stream._tick(db_engine, sid, ravi_id, session, 0, last_aw)
+        result = await stream._tick(db_engine, sid, ravi_id, session, 0, last_aw, 0)
         assert result is not None
-        out, _, aw_mark, company = result
+        out, _, aw_mark, _, company = result
         return [o for o in out if o.startswith("event: aw")], aw_mark, company
 
     out, mark, company = await tick(0)
