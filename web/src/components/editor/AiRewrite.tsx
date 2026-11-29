@@ -84,9 +84,14 @@ export function AiRewrite({ path, onPick }: { path: Path; onPick: (text: string)
           ))}
         </ul>
       )}
-      <button type="button" onClick={() => setOpen(false)} className="justify-self-start text-xs text-muted hover:text-ink">
-        Close
-      </button>
+      <div className="flex items-baseline justify-between gap-2">
+        <button type="button" onClick={() => setOpen(false)} className="text-xs text-muted hover:text-ink">
+          Close
+        </button>
+        <p className="text-[11px] text-muted">
+          Suggestions come from Google Gemini. This field&apos;s text and your site&apos;s business details are sent to it.
+        </p>
+      </div>
     </div>
   );
 }
