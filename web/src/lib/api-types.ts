@@ -398,6 +398,27 @@ export interface paths {
         patch: operations["patch_site_sites__site_id__patch"];
         trace?: never;
     };
+    "/sites/{site_id}/ai/rewrite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ai Rewrite
+         * @description A4: three rewrites of one text field. Changes nothing: the editor applies the one the
+         *     person picks as an ordinary edit.
+         */
+        post: operations["ai_rewrite_sites__site_id__ai_rewrite_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sites/{site_id}/awareness": {
         parameters: {
             query?: never;
@@ -419,6 +440,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sites/{site_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Comments
+         * @description A5: every comment on the site, oldest first (resolved ones too).
+         */
+        get: operations["list_comments_sites__site_id__comments_get"];
+        put?: never;
+        /**
+         * Post Comment
+         * @description A5. Open editors hear about it over the stream (`comments` event) and refetch.
+         */
+        post: operations["post_comment_sites__site_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sites/{site_id}/comments/{comment_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Comment */
+        post: operations["resolve_comment_sites__site_id__comments__comment_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sites/{site_id}/doc": {
         parameters: {
             query?: never;
@@ -434,6 +496,27 @@ export interface paths {
         get: operations["get_doc_sites__site_id__doc_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sites/{site_id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Duplicate Site
+         * @description A6: a draft copy of the site as it is now, owned by whoever asked (their plan's limit
+         *     applies). Members, history, comments and messages stay with the original.
+         */
+        post: operations["duplicate_site_sites__site_id__duplicate_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -628,7 +711,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Read Submissions */
+        /**
+         * Read Submissions
+         * @description Marks read every message up to `up_to` (the newest one the inbox showed).
+         */
         post: operations["read_submissions_sites__site_id__submissions_read_post"];
         delete?: never;
         options?: never;
@@ -769,6 +855,42 @@ export interface components {
         Caret: {
             anchor: components["schemas"]["RelPos"];
             head: components["schemas"]["RelPos"];
+        };
+        /** CommentAuthor */
+        CommentAuthor: {
+            /** Colour */
+            colour: string;
+            /** Id */
+            id: string | null;
+            /** Name */
+            name: string;
+        };
+        /** CommentIn */
+        CommentIn: {
+            /** Body */
+            body: string;
+            /** Section Id */
+            section_id: string;
+        };
+        /** CommentOut */
+        CommentOut: {
+            author: components["schemas"]["CommentAuthor"];
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Resolved */
+            resolved: boolean;
+            /** Section Id */
+            section_id: string;
         };
         /** CreateSite */
         CreateSite: {
@@ -978,6 +1100,14 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** ReadIn */
+        ReadIn: {
+            /**
+             * Up To
+             * Format: date-time
+             */
+            up_to: string;
+        };
         /**
          * RelPos
          * @description `Y.relativePositionToJSON` output: where a caret sits, stable under concurrent edits.
@@ -999,6 +1129,25 @@ export interface components {
             password: string;
             /** Token */
             token: string;
+        };
+        /** RewriteIn */
+        RewriteIn: {
+            /**
+             * Brief
+             * @default
+             */
+            brief: string;
+            /** Path */
+            path: (string | number)[];
+            /** Section Id */
+            section_id: string;
+        };
+        /** RewriteOut */
+        RewriteOut: {
+            /** Max */
+            max: number;
+            /** Suggestions */
+            suggestions: string[];
         };
         /** SectionChange */
         SectionChange: {
@@ -1107,6 +1256,8 @@ export interface components {
         };
         /** SiteDetail */
         SiteDetail: {
+            /** Ai Copy */
+            ai_copy: boolean;
             /**
              * Id
              * Format: uuid
@@ -2084,6 +2235,41 @@ export interface operations {
             };
         };
     };
+    ai_rewrite_sites__site_id__ai_rewrite_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewriteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RewriteOut"];
+                };
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
     post_awareness_sites__site_id__awareness_post: {
         parameters: {
             query?: never;
@@ -2098,6 +2284,102 @@ export interface operations {
                 "application/json": components["schemas"]["AwarenessIn"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    list_comments_sites__site_id__comments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentOut"][];
+                };
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    post_comment_sites__site_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentOut"];
+                };
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    resolve_comment_sites__site_id__comments__comment_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             204: {
@@ -2137,6 +2419,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocOut"];
+                };
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    duplicate_site_sites__site_id__duplicate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteCard"];
                 };
             };
             /** @description Error envelope (06 §C) */
@@ -2509,7 +2822,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

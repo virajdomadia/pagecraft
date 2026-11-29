@@ -120,6 +120,7 @@ class SiteDetail(SiteCard):
     members: list[Member]
     published_at: datetime | None
     site_host: str
+    ai_copy: bool  # "Rewrite with AI" is available (an Anthropic key is set) (A4)
 
 
 class SitesOut(ApiModel):
@@ -356,4 +357,44 @@ class SubmissionOut(ApiModel):
     email: str
     message: str
     read: bool
+    created_at: datetime
+
+
+# --- AI copy (A4) -------------------------------------------------------------------------------
+
+
+class RewriteIn(ApiModel):
+    section_id: str = Field(max_length=40)
+    # Into the section's props, e.g. ["headline"] or ["items", 2, "title"].
+    path: list[str | int] = Field(min_length=1, max_length=4)
+    brief: str = Field(default="", max_length=200)  # "for a bakery in Indiranagar"
+
+
+class RewriteOut(ApiModel):
+    suggestions: list[str]  # up to three, each within `max`
+    max: int
+
+
+# --- comments (A5) ------------------------------------------------------------------------------
+
+
+class CommentIn(ApiModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    section_id: str = Field(min_length=1, max_length=40)
+    body: str = Field(min_length=1, max_length=1000)
+
+
+class CommentAuthor(ApiModel):
+    id: uuid.UUID | None
+    name: str
+    colour: str
+
+
+class CommentOut(ApiModel):
+    id: uuid.UUID
+    section_id: str
+    body: str
+    author: CommentAuthor
+    resolved: bool
     created_at: datetime

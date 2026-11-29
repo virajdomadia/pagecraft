@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AiContext, AiRewrite } from "@/components/editor/AiRewrite";
 import { ImageField } from "@/components/editor/ImageField";
 import { Thumb } from "@/components/editor/Thumb";
 import type { Json, Path, roots, SectionJson } from "@/lib/doc/model";
@@ -20,12 +21,14 @@ const inp =
 export function Inspector({
   section,
   siteId,
+  ai,
   change,
   onDuplicate,
   onDelete,
 }: {
   section: SectionJson;
   siteId: string;
+  ai: boolean;
   change: Change;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -36,6 +39,7 @@ export function Inspector({
   const set = (path: Path, value: Json) => change((r) => setProp(r, section.id, path, value));
 
   return (
+    <AiContext.Provider value={{ on: ai, siteId, sectionId: section.id }}>
     <div className="grid gap-5 p-4">
       <header>
         <p className={lbl}>Section</p>
@@ -88,7 +92,9 @@ export function Inspector({
           Delete section
         </button>
       </div>
+      {!ai && <p className="text-xs text-muted">Rewrite with AI is off here: this Pagecraft has no Anthropic API key yet.</p>}
     </div>
+    </AiContext.Provider>
   );
 }
 
@@ -142,6 +148,7 @@ function FieldInput({
       const s = typeof v === "string" ? v : "";
       const Tag = f.multiline ? "textarea" : "input";
       return (
+        <div>
         <label className="block">
           <span className="flex justify-between">
             <span className={lbl}>{f.label}</span>
@@ -158,6 +165,8 @@ function FieldInput({
             onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => set(here, e.target.value)}
           />
         </label>
+        <AiRewrite path={here} onPick={(t) => set(here, t)} />
+        </div>
       );
     }
     case "href": {

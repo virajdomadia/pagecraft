@@ -47,6 +47,8 @@ export type SiteDoc = {
   flush: () => Promise<boolean>;
   /** A stable function for the undo manager to stop merging into the previous step. */
   stopCapturing: () => void;
+  /** Bumps whenever the stream says the site's comments changed (A5): refetch them. */
+  commentsRev: number;
 };
 
 async function send(siteId: string, b64: string): Promise<SendResult> {
@@ -81,6 +83,7 @@ export function useSiteDoc(siteId: string, userId: string): SiteDoc {
   const listeners = useRef(new Set<() => void>());
   const [save, setSave] = useState<SaveStatus>("saved");
   const [stacks, setStacks] = useState({ undo: 0, redo: 0 });
+  const [commentsRev, setCommentsRev] = useState(0);
 
   useEffect(() => {
     let disposed = false;
@@ -136,6 +139,7 @@ export function useSiteDoc(siteId: string, userId: string): SiteDoc {
         headers: tabHeaders,
         onEvent: (e) => {
           if (e.event === "aw" && presence.receive(e.data as AwarenessEvent)) active = Date.now();
+          if (e.event === "comments") setCommentsRev((n) => n + 1);
           if (e.event !== "update") return;
           active = Date.now();
           const { seq, data } = e.data as { seq: number; data: string };
@@ -259,5 +263,6 @@ export function useSiteDoc(siteId: string, userId: string): SiteDoc {
     change,
     flush: useCallback(async () => (loaded ? loaded.queue.drain() : true), [loaded]),
     stopCapturing: useCallback(() => loaded?.undo.stopCapturing(), [loaded]),
+    commentsRev,
   };
 }

@@ -2,6 +2,7 @@
 member row first; a non-member gets 404, never a hint that the site exists."""
 
 import asyncio
+import datetime as dt
 import uuid
 from typing import Annotated
 
@@ -13,9 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.deps import AppSettings, CurrentUser, Db, Member, Owner, load_access, session_token
 from app.errors import ApiError
-from app.models import SiteSnapshot, Template, User
+from app.models import Comment, SiteSnapshot, Template, User
 from app.schemas.models import (
     AwarenessIn,
+    CommentAuthor,
+    CommentIn,
+    CommentOut,
     CreateSite,
     DocOut,
     InviteCreated,
@@ -26,6 +30,8 @@ from app.schemas.models import (
     PublishIn,
     PublishOut,
     ReadIn,
+    RewriteIn,
+    RewriteOut,
     SectionChange,
     SeqOut,
     SiteCard,
@@ -41,6 +47,7 @@ from app.schemas.models import (
     UploadOut,
 )
 from app.services import (
+    copy_ai,
     crdt,
     documents,
     history,
@@ -288,6 +295,120 @@ async def read_submissions(body: ReadIn, access: Member, db: Db) -> Response:
     """Marks read every message up to `up_to` (the newest one the inbox showed)."""
     await visitors.mark_read(db, access.site.id, body.up_to)
     return Response(status_code=204)
+
+
+@router.post("/sites/{site_id}/ai/rewrite", response_model=RewriteOut)
+async def ai_rewrite(
+    body: RewriteIn, request: Request, access: Member, db: Db, settings: AppSettings
+) -> RewriteOut:
+    """A4: three rewrites of one text field. Changes nothing: the editor applies the one the
+    person picks as an ordinary edit."""
+    if settings.anthropic_api_key is None:
+        raise ApiError("unavailable", "Rewrite with AI is off on this Pagecraft")
+    content = await documents.current_content(db, access.site)
+    section = next((s for s in content["sections"] if s.get("id") == body.section_id), None)
+    if section is None:
+        raise ApiError("not_found", "That section is gone")
+    limit = copy_ai.field_limit(str(section.get("type")), body.path)
+    if limit is None:
+        raise ApiError("validation", "Only text fields can be rewritten")
+    user = access.user
+    if user.demo:
+        await limits.hit(db, f"ai:{user.id}", copy_ai.DEMO_PER_DAY, limits.DAY)
+        await limits.hit(
+            db, f"ai-ip:{limits.client_ip(request)}", copy_ai.DEMO_IP_PER_DAY, limits.DAY
+        )
+    else:
+        await limits.hit(db, f"ai:{user.id}", copy_ai.USER_PER_DAY, limits.DAY)
+    await limits.hit(db, "ai-all", copy_ai.ALL_PER_DAY, limits.DAY)
+    current = copy_ai.value_at(section.get("props", {}), body.path)
+    field = ".".join(str(p) for p in body.path)
+    prompt = copy_ai.build_prompt(
+        str(content["site"].get("name", "")),
+        str(section["type"]),
+        field,
+        current,
+        body.brief,
+        limit,
+    )
+    raw = await copy_ai.ask(settings, copy_ai.SYSTEM, prompt)
+    suggestions = copy_ai.keep(raw, current, limit)
+    if not suggestions:
+        raise ApiError("unavailable", "No suggestion fit this field. Try again or change the brief")
+    return RewriteOut(suggestions=suggestions, max=limit)
+
+
+def _comment_out(c: Comment, author: User | None) -> CommentOut:
+    return CommentOut(
+        id=c.id,
+        section_id=c.section_id,
+        body=c.body,
+        author=CommentAuthor(
+            id=author.id if author else None,
+            name=author.name if author else "Someone who left",
+            colour=author.avatar_colour if author else "#8A8AA0",
+        ),
+        resolved=c.resolved_at is not None,
+        created_at=c.created_at,
+    )
+
+
+@router.get("/sites/{site_id}/comments", response_model=list[CommentOut])
+async def list_comments(access: Member, db: Db) -> list[CommentOut]:
+    """A5: every comment on the site, oldest first (resolved ones too)."""
+    rows = await db.execute(
+        select(Comment, User)
+        .outerjoin(User, User.id == Comment.author_id)
+        .where(Comment.site_id == access.site.id)
+        .order_by(Comment.created_at)
+        .limit(500)
+    )
+    return [_comment_out(c, u) for c, u in rows]
+
+
+@router.post("/sites/{site_id}/comments", response_model=CommentOut, status_code=201)
+async def post_comment(body: CommentIn, access: Member, db: Db) -> CommentOut:
+    """A5. Open editors hear about it over the stream (`comments` event) and refetch."""
+    await limits.hit(db, f"comment:{access.user.id}", 60, limits.HOUR)
+    comment = Comment(
+        site_id=access.site.id,
+        section_id=body.section_id,
+        author_id=access.user.id,
+        body=body.body,
+    )
+    db.add(comment)
+    await db.commit()
+    return _comment_out(comment, access.user)
+
+
+@router.post("/sites/{site_id}/comments/{comment_id}/resolve", status_code=204)
+async def resolve_comment(comment_id: uuid.UUID, access: Member, db: Db) -> Response:
+    comment = await db.get(Comment, comment_id)
+    if comment is None or comment.site_id != access.site.id:
+        raise ApiError("not_found", "That comment is gone")
+    comment.resolved_at = comment.resolved_at or dt.datetime.now(dt.UTC)
+    await db.commit()
+    return Response(status_code=204)
+
+
+@router.post("/sites/{site_id}/duplicate", response_model=SiteCard, status_code=201)
+async def duplicate_site(access: Member, db: Db, settings: AppSettings) -> SiteCard:
+    """A6: a draft copy of the site as it is now, owned by whoever asked (their plan's limit
+    applies). Members, history, comments and messages stay with the original."""
+    await limits.hit(db, f"create-site:{access.user.id}", 20, limits.HOUR)
+    content = await documents.current_content(db, access.site)
+    name = f"{access.site.name[:55]} copy"
+    site = await sites.create_site(
+        db,
+        access.user,
+        name=name,
+        template_key=access.site.template,
+        slug=await sites.slug_suggestion(db, slugs.slugify(name), None),
+        content=content,
+    )
+    return sites.card(
+        site, "owner", await documents.current_content(db, site), settings, access.user
+    )
 
 
 @router.get("/sites/{site_id}/publish/diff", response_model=PublishDiff)

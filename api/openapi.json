@@ -166,6 +166,98 @@
         "title": "Caret",
         "type": "object"
       },
+      "CommentAuthor": {
+        "properties": {
+          "colour": {
+            "title": "Colour",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "colour"
+        ],
+        "title": "CommentAuthor",
+        "type": "object"
+      },
+      "CommentIn": {
+        "properties": {
+          "body": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Body",
+            "type": "string"
+          },
+          "section_id": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Section Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section_id",
+          "body"
+        ],
+        "title": "CommentIn",
+        "type": "object"
+      },
+      "CommentOut": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/CommentAuthor"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "resolved": {
+            "title": "Resolved",
+            "type": "boolean"
+          },
+          "section_id": {
+            "title": "Section Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "section_id",
+          "body",
+          "author",
+          "resolved",
+          "created_at"
+        ],
+        "title": "CommentOut",
+        "type": "object"
+      },
       "CreateSite": {
         "properties": {
           "name": {
@@ -732,6 +824,20 @@
         "title": "PublishedSite",
         "type": "object"
       },
+      "ReadIn": {
+        "properties": {
+          "up_to": {
+            "format": "date-time",
+            "title": "Up To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "up_to"
+        ],
+        "title": "ReadIn",
+        "type": "object"
+      },
       "RelPos": {
         "additionalProperties": false,
         "description": "`Y.relativePositionToJSON` output: where a caret sits, stable under concurrent edits.",
@@ -799,6 +905,64 @@
           "password"
         ],
         "title": "ResetIn",
+        "type": "object"
+      },
+      "RewriteIn": {
+        "properties": {
+          "brief": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Brief",
+            "type": "string"
+          },
+          "path": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "maxItems": 4,
+            "minItems": 1,
+            "title": "Path",
+            "type": "array"
+          },
+          "section_id": {
+            "maxLength": 40,
+            "title": "Section Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section_id",
+          "path"
+        ],
+        "title": "RewriteIn",
+        "type": "object"
+      },
+      "RewriteOut": {
+        "properties": {
+          "max": {
+            "title": "Max",
+            "type": "integer"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "suggestions",
+          "max"
+        ],
+        "title": "RewriteOut",
         "type": "object"
       },
       "SectionChange": {
@@ -1035,6 +1199,10 @@
       },
       "SiteDetail": {
         "properties": {
+          "ai_copy": {
+            "title": "Ai Copy",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1150,7 +1318,8 @@
           "seo",
           "members",
           "published_at",
-          "site_host"
+          "site_host",
+          "ai_copy"
         ],
         "title": "SiteDetail",
         "type": "object"
@@ -2489,6 +2658,60 @@
         ]
       }
     },
+    "/sites/{site_id}/ai/rewrite": {
+      "post": {
+        "description": "A4: three rewrites of one text field. Changes nothing: the editor applies the one the\nperson picks as an ordinary edit.",
+        "operationId": "ai_rewrite_sites__site_id__ai_rewrite_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RewriteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RewriteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Ai Rewrite",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
     "/sites/{site_id}/awareness": {
       "post": {
         "description": "Presence (L2): this tab's pointer / selected section / caret, or null when it leaves.\nNever stored past a minute; fanned out by the stream with the poster's name and colour.",
@@ -2531,6 +2754,152 @@
           }
         },
         "summary": "Post Awareness",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/sites/{site_id}/comments": {
+      "get": {
+        "description": "A5: every comment on the site, oldest first (resolved ones too).",
+        "operationId": "list_comments_sites__site_id__comments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CommentOut"
+                  },
+                  "title": "Response List Comments Sites  Site Id  Comments Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "List Comments",
+        "tags": [
+          "sites"
+        ]
+      },
+      "post": {
+        "description": "A5. Open editors hear about it over the stream (`comments` event) and refetch.",
+        "operationId": "post_comment_sites__site_id__comments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Post Comment",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/sites/{site_id}/comments/{comment_id}/resolve": {
+      "post": {
+        "operationId": "resolve_comment_sites__site_id__comments__comment_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Comment Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Resolve Comment",
         "tags": [
           "sites"
         ]
@@ -2591,6 +2960,50 @@
           }
         },
         "summary": "Get Doc",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/sites/{site_id}/duplicate": {
+      "post": {
+        "description": "A6: a draft copy of the site as it is now, owned by whoever asked (their plan's limit\napplies). Members, history, comments and messages stay with the original.",
+        "operationId": "duplicate_site_sites__site_id__duplicate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteCard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Duplicate Site",
         "tags": [
           "sites"
         ]
@@ -3147,6 +3560,7 @@
     },
     "/sites/{site_id}/submissions/read": {
       "post": {
+        "description": "Marks read every message up to `up_to` (the newest one the inbox showed).",
         "operationId": "read_submissions_sites__site_id__submissions_read_post",
         "parameters": [
           {
@@ -3160,6 +3574,16 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": "Successful Response"

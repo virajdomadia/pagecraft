@@ -45,6 +45,22 @@
   display: block;
   background: #4338ca;
 }
+/* A5: open comments on a section, a speech-bubble pin at its top-right corner. */
+.pc-frame__pin {
+  position: absolute;
+  right: calc(10px / var(--pc-scale, 1));
+  top: calc(10px / var(--pc-scale, 1));
+  z-index: 6;
+  min-width: 2em;
+  padding: 0.3em 0.6em;
+  border-radius: 1em 1em 1em 0.2em;
+  background: #b42323;
+  color: #fff;
+  font: 700 calc(12px / var(--pc-scale, 1)) / 1 var(--font-mono, ui-monospace, monospace);
+  text-align: center;
+  box-shadow: 0 2px 8px rgb(27 27 47 / 0.25);
+  pointer-events: none;
+}
 
 .pc-editable {
   outline: none;

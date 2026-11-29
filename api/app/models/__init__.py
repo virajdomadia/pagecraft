@@ -11,6 +11,7 @@ from app.models.base import Base
 from app.models.sites import (
     ROLES,
     TEMPLATE_KEYS,
+    Comment,
     Invite,
     PageView,
     Publication,
@@ -29,6 +30,7 @@ __all__ = [
     "ROLES",
     "TEMPLATE_KEYS",
     "Base",
+    "Comment",
     "Invite",
     "PageView",
     "PasswordReset",

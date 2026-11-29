@@ -217,3 +217,20 @@ class PageView(Base):
     )
     day: Mapped[date] = mapped_column(Date, primary_key=True)
     visitor_hash: Mapped[str] = mapped_column(Text, primary_key=True)
+
+
+class Comment(UuidMixin, CreatedMixin, Base):
+    """A comment pinned to one section of a site (A5). Resolving keeps it, greyed out."""
+
+    __tablename__ = "comments"
+    __table_args__ = (Index("ix_comments_site_id_section_id", "site_id", "section_id"),)
+
+    site_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sites.id", ondelete="CASCADE"), nullable=False
+    )
+    section_id: Mapped[str] = mapped_column(Text, nullable=False)
+    author_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

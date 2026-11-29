@@ -30,6 +30,8 @@ export type ForgotOut = Schemas["ForgotOut"];
 export type BillingOut = Schemas["BillingOut"];
 export type SubscribeOut = Schemas["SubscribeOut"];
 export type SubmissionOut = Schemas["SubmissionOut"];
+export type CommentOut = Schemas["CommentOut"];
+export type RewriteOut = Schemas["RewriteOut"];
 
 export class ApiError extends Error {
   constructor(
