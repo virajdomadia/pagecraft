@@ -12,7 +12,7 @@ import { PublishDialog } from "@/components/editor/PublishDialog";
 import { ThemePanel } from "@/components/editor/ThemePanel";
 import { TopBar } from "@/components/editor/TopBar";
 import { SiteRenderer } from "@/components/renderer/SiteRenderer";
-import { api, errorMessage, type Me, type SiteDetail, type TeammateOut } from "@/lib/api";
+import { api, ApiError, errorMessage, type Me, type SiteDetail, type TeammateOut } from "@/lib/api";
 import { roots, type SiteContent } from "@/lib/doc/model";
 import { deleteSection, duplicateSection, insertSection, moveSection, replaceContent, sectionIndex, setSeo, setTheme } from "@/lib/doc/ops";
 import { useSiteDoc } from "@/lib/doc/useSiteDoc";
@@ -41,7 +41,7 @@ function isTyping(target: EventTarget | null): boolean {
 
 /** S5: the editor — layers · canvas · inspector over one Y.Doc. */
 export function Editor({ site, me, fresh, together = false }: { site: SiteDetail; me: Me; fresh: boolean; together?: boolean }) {
-  const sd = useSiteDoc(site.id);
+  const sd = useSiteDoc(site.id, me.id);
   const { content, doc, change } = sd;
   const wide = useWide();
   const [selected, setSelected] = useState<string | null>(null);
@@ -161,6 +161,13 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
     return r.sections.get(last)?.get("type") === "footer" ? last : r.sections.length;
   }
 
+  useEffect(() => {
+    if (!invite) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setInvite(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [invite]);
+
   // Keyboard: ⌘Z / ⌘⇧Z / Ctrl+Y, Esc deselects, Delete removes the selected section.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -196,7 +203,10 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
     try {
       // Unsaved typing reaches the server first, so "Before restore" really is the page as it was.
       if (!(await sd.flush())) throw new Error("Your latest edits aren't saved yet. Try again in a moment.");
-      await api(`/sites/${site.id}/snapshots`, { method: "POST" });
+      // Out of "Before restore" snapshots this hour (429): restore anyway, it's still one undo step.
+      await api(`/sites/${site.id}/snapshots`, { method: "POST" }).catch((err: unknown) => {
+        if (!(err instanceof ApiError && err.status === 429)) throw err;
+      });
     } catch (err) {
       setToast({ message: err instanceof Error && !("code" in err) ? err.message : errorMessage(err), tone: "error" });
       setRestoring(false);
@@ -272,8 +282,8 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
         teammate={teammate ? { name: teammate.name, open: openTeammate } : undefined}
         protectedSite={site.protected}
         save={sd.save}
-        canUndo={sd.canUndo}
-        canRedo={sd.canRedo}
+        canUndo={sd.canUndo && !preview}
+        canRedo={sd.canRedo && !preview}
         onUndo={sd.undo}
         onRedo={sd.redo}
         historyOpen={panel === "history"}
@@ -284,6 +294,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
         width={width}
         onWidth={setWidth}
         onPublish={() => setPublishing(true)}
+        publishDisabled={!!preview}
         onUnpublish={unpublish}
       />
       <div className="grid min-h-0 flex-1 grid-cols-[236px_minmax(0,1fr)_300px]">
@@ -397,7 +408,8 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
       )}
 
       {invite && teammate && (
-        <aside className="pc-rise fixed bottom-5 right-5 z-40 w-[300px] rounded-[4px] border border-line bg-paper p-4 shadow-xl" aria-labelledby="together-h">
+        // Top right of the canvas, under the top bar: clear of the inspector and of the toasts.
+        <aside className="pc-rise fixed right-[316px] top-[64px] z-40 w-[300px] rounded-[4px] border border-line bg-paper p-4 shadow-xl" aria-labelledby="together-h">
           <h2 id="together-h" className="text-sm font-bold">
             Edit together, live
           </h2>

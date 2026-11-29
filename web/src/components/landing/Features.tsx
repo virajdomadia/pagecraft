@@ -12,15 +12,15 @@ export function Features() {
           <div className="viz urlbox"><span>/s/<b>kaapi-corner</b></span><span>Live</span></div>
         </div>
         <div className="b">
-          <div><h3>Undo anything</h3><p>Every edit autosaves and undoes with ⌘Z, so trying an idea costs nothing.</p></div>
-          <div className="viz urlbox"><span>⌘Z</span><span>Undone</span></div>
+          <div><h3>Undo anything, or go back</h3><p>Every edit autosaves and undoes with ⌘Z. Version history keeps earlier states; preview one and restore it in a click.</p></div>
+          <div className="viz urlbox"><span>⌘Z</span><span>Restored</span></div>
         </div>
         <div className="b wide">
           <div><h3>Start from a template, keep your own look</h3><p>Six templates (café, salon, freelancer, gym, product launch, restaurant) and ten section types. Pick one of eight palettes and six font pairs; every section follows.</p></div>
           <div className="viz tmpl"><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
-      <p className="roadmap"><span className="soon">Next</span> Real-time co-editing with presence, and version history with one-click restore. Not built yet.</p>
+      <p className="roadmap"><span className="soon">Live</span> Edit with a teammate in real time: see who&apos;s here, their cursor and their typing as it happens. <a href="#try">Try it with two tabs</a>.</p>
     </section>
   );
 }

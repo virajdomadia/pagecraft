@@ -24,6 +24,10 @@ from app.models import Invite, PasswordReset, Session, Site, SiteAwareness, Site
 from app.services import auth, email, limits
 from app.services.sites import DEMO_DOMAIN
 
+# Invite mail goes from the operator's own mailbox to any address, for accounts nobody verified
+# (29 Nov review, M3): a daily cap for the whole site keeps that mailbox in good standing; past
+# it the owner gets the link to share instead. shortcut: no email verification, see docs/12.
+INVITE_MAILS_PER_DAY = 50
 INVITE_TTL = dt.timedelta(days=7)
 RESET_TTL = dt.timedelta(hours=1)
 DEMO_INVITE_DOMAIN = "@example.com"
@@ -87,17 +91,32 @@ async def create_invite(
     await db.commit()
 
     link = f"{settings.web_url.rstrip('/')}/invites/{token}"
-    who, what = " ".join(access.user.name.split()), " ".join(access.site.name.split())
-    emailed = not demo and await email.send(
-        settings,
-        address,
-        f"{who} invited you to edit {what} on Pagecraft",
-        f"{who} invited you to edit the site “{what}” on Pagecraft.\n\n"
-        f"Open this link to join (it works for 7 days, for {address}):\n{link}\n\n"
-        "If you weren't expecting this, you can ignore it.\n",
+    # Fixed copy: no name or site name the sender typed (that would put their text in mail from
+    # our mailbox); the invite page shows those, on Pagecraft. Their account address is the only
+    # variable.
+    emailed = (
+        not demo
+        and email.enabled(settings)
+        and await _mail_allowance(db)
+        and await email.send(
+            settings,
+            address,
+            "You're invited to edit a site on Pagecraft",
+            f"{access.user.email} invited you to edit a site on Pagecraft.\n\n"
+            f"Open this link to see the invite and join (it works for 7 days):\n{link}\n\n"
+            "If you don't know who sent it, ignore this email.\n",
+        )
     )
-    # The inviting owner may always see their own invite link; it only works for `address`.
+    # The inviting owner may always see their own invite link; only `address` can accept it.
     return invite, None if emailed else link, emailed
+
+
+async def _mail_allowance(db: AsyncSession) -> bool:
+    try:
+        await limits.hit(db, "invite-mail", INVITE_MAILS_PER_DAY, limits.DAY)
+    except ApiError:
+        return False
+    return True
 
 
 async def pending(db: AsyncSession, site_id: uuid.UUID) -> list[Invite]:

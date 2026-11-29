@@ -3,8 +3,10 @@
 The design picked Upstash Redis (`XREAD BLOCK`) for this; it was never created. Postgres is
 already the durable log with a gap-free `seq` per site, so each open stream polls it instead:
 one indexed read per tick while nothing changes, the new rows when something does.
-shortcut: polling costs ~10 tiny queries/s per active editor (2/s once quiet); move to
-Redis/LISTEN when a site has more than a handful of simultaneous editors.
+shortcut: polling costs ~10 tiny queries/s per open stream while edits flow, 2/s while a
+teammate is here but quiet, and one every ALONE_POLL s when nobody else is on the site (the
+browser also drops the stream after 5 idle minutes, see useSiteDoc); move to Redis/LISTEN when a
+site has more than a handful of simultaneous editors.
 
 Each tick reads in one REPEATABLE READ transaction, so a compaction that lands mid-tick can't
 leave a gap: if the reader is behind the snapshot it gets the snapshot itself (Yjs replay is
@@ -28,7 +30,7 @@ from app.services.presence import LIVE
 POLL = 0.1  # seconds between reads: with the 100 ms autosave, edits show up in ~250 ms
 IDLE_POLL = 0.5  # once nothing has changed for IDLE_AFTER seconds
 IDLE_AFTER = 30.0
-OVERLAP = 20  # presence revs re-read each time, see _presence
+ALONE_POLL = 3.0  # no other user's tab is live on the site
 PING = 20.0  # keep proxies from closing an idle stream
 LIFETIME = 280.0  # under Vercel's 300 s maxDuration; the client reconnects with `from=`
 
@@ -45,10 +47,17 @@ async def _tick(
     session: str,
     last: int,
     last_aw: int,
-) -> tuple[list[str], int, int] | None:
-    """New events since `last` (updates) / `last_aw` (presence rev), and the new cursors; None
-    once the user is no longer a member or the session that opened the stream has ended."""
-    aw_rev = select(func.max(SiteAwareness.rev)).where(SiteAwareness.site_id == site_id)
+) -> tuple[list[str], int, int, bool] | None:
+    """New events since `last` (updates) / `last_aw` (presence fingerprint), the new cursors
+    and whether another user's tab is live; None once the user is no longer a member or the
+    session that opened the stream has ended."""
+    on_site = (SiteAwareness.site_id == site_id, SiteAwareness.updated_at > func.now() - LIVE)
+    # Sum of the live rows' revs: changes whenever any row is written, including one that took
+    # its rev before another row's but committed after it (a max would miss that one).
+    aw_rev = select(func.coalesce(func.sum(SiteAwareness.rev), 0)).where(*on_site)
+    others = exists().where(
+        *on_site, SiteAwareness.user_id != user_id, SiteAwareness.state.is_not(None)
+    )
     live = exists().where(
         Session.token_hash == session, Session.user_id == user_id, Session.expires_at > func.now()
     )
@@ -57,20 +66,20 @@ async def _tick(
         async with conn.begin():
             row = (
                 await conn.execute(
-                    select(Site.seq, Site.snapshot_seq, aw_rev.scalar_subquery())
+                    select(Site.seq, Site.snapshot_seq, aw_rev.scalar_subquery(), others)
                     .join(SiteMember, SiteMember.site_id == Site.id)
                     .where(Site.id == site_id, SiteMember.user_id == user_id, live)
                 )
             ).first()
             if row is None:
                 return None
-            seq, snapshot_seq, rev = row
+            seq, snapshot_seq, rev, company = row
             out: list[str] = []
-            if rev and rev > last_aw:
-                out += await _presence(conn, site_id, last_aw)
+            if rev != last_aw:
+                out += await _presence(conn, site_id)
                 last_aw = rev
             if seq <= last:
-                return out, last, last_aw
+                return out, last, last_aw, company
             if last < snapshot_seq:  # compacted past the reader: send the snapshot first
                 snapshot = (
                     await conn.execute(select(Site.snapshot).where(Site.id == site_id))
@@ -92,18 +101,17 @@ async def _tick(
                 out.append(
                     event("update", {"seq": r_seq, "author": author_id, "data": b64(update)}, r_seq)
                 )
-            return out, seq, last_aw
+            return out, seq, last_aw, company
 
 
-async def _presence(conn: AsyncConnection, site_id: uuid.UUID, after: int) -> list[str]:
+async def _presence(conn: AsyncConnection, site_id: uuid.UUID) -> list[str]:
+    """Every live tab of the site (a handful): re-sending a row is harmless, the client keeps
+    the latest per tab."""
     rows = await conn.execute(
         select(SiteAwareness.client_id, SiteAwareness.state, User.id, User.name, User.avatar_colour)
         .join(User, User.id == SiteAwareness.user_id)
         .where(
             SiteAwareness.site_id == site_id,
-            # Overlap: a write that took its rev earlier but committed later is not skipped
-            # (re-sending a row is harmless; the client keeps the latest per tab).
-            SiteAwareness.rev > after - OVERLAP,
             SiteAwareness.updated_at > func.now() - LIVE,
         )
         .order_by(SiteAwareness.rev)
@@ -132,7 +140,7 @@ async def events(
         if result is None:
             yield event("gone", {})
             return
-        out, last, last_aw = result
+        out, last, last_aw, company = result
         for item in out:
             yield item
         now = time.monotonic()
@@ -141,4 +149,7 @@ async def events(
         if now - pinged >= PING:
             pinged = now
             yield ": ping\n\n"
-        await asyncio.sleep(POLL if now - changed < IDLE_AFTER else IDLE_POLL)
+        if not company:  # nobody else to hear from: a joiner's first beat switches back
+            await asyncio.sleep(ALONE_POLL)
+        else:
+            await asyncio.sleep(POLL if now - changed < IDLE_AFTER else IDLE_POLL)

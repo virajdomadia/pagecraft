@@ -44,7 +44,7 @@ export function DemoButtons({
       : "inline-flex min-h-11 flex-1 flex-col items-start justify-center gap-0.5 rounded-[3px] border border-line bg-paper px-4 py-2.5 text-left transition hover:border-guide hover:bg-guide-soft disabled:opacity-60";
   return (
     <div className={className}>
-      <div className={tone === "landing" ? "demo-buttons" : "flex flex-col gap-2 sm:flex-row"}>
+      <div className={tone === "landing" ? `demo-buttons${together ? " together" : ""}` : "flex flex-col gap-2 sm:flex-row"}>
         {together && (
           <button type="button" className={btn} onClick={() => go("creator", true)} disabled={busy !== null}>
             {busy === "together" ? "Opening…" : "Edit together, live"}
@@ -71,6 +71,9 @@ export function DemoButtons({
           )}
         </button>
       </div>
+      <p role="status" className={tone === "landing" ? "demo-wait" : "mt-2 text-sm text-ink-2 empty:mt-0"}>
+        {busy ? "Making your private copy of the site. This can take a few seconds." : ""}
+      </p>
       {error && (
         <p role="alert" className={tone === "landing" ? "demo-error" : "mt-2 text-sm text-coral-ink"}>
           {error}

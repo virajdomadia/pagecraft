@@ -41,6 +41,7 @@ export function TryIt() {
             cursors type into one headline. Each click opens your own private copy of the site; it and anything you publish
             (marked as a visitor demo) are deleted after 24 hours.
           </p>
+          <p className="try-phone">The editor works on a screen at least 1024 px wide. On a phone or small tablet you get a read-only live preview.</p>
           <DemoButtons tone="landing" together />
           <p className="try-foot">
             A portfolio project by {site.author}. <a href={site.repo}>Read the code on GitHub</a>.

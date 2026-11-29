@@ -36,6 +36,7 @@ export function TopBar({
   width,
   onWidth,
   onPublish,
+  publishDisabled = false,
   onUnpublish,
 }: {
   name: string;
@@ -61,6 +62,8 @@ export function TopBar({
   width: Width;
   onWidth: (w: Width) => void;
   onPublish: () => void;
+  /** While an older version is previewed: publish what's in the editor only after going back. */
+  publishDisabled?: boolean;
   onUnpublish: () => void;
 }) {
   const [menu, setMenu] = useState(false);
@@ -213,7 +216,8 @@ export function TopBar({
       <button
         type="button"
         onClick={onPublish}
-        className={`min-h-9 rounded-[3px] px-4 text-sm font-bold ${
+        disabled={publishDisabled}
+        className={`min-h-9 rounded-[3px] px-4 text-sm font-bold disabled:opacity-50 ${
           published && !dirty ? "border border-line bg-paper text-ink-2 hover:border-guide" : "bg-guide text-white hover:bg-guide-hover"
         }`}
       >

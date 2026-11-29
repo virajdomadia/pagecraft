@@ -3,8 +3,10 @@ import * as Y from "yjs";
 /**
  * Autosave (R4, 04 §4). Local Yjs updates are queued, merged with `Y.mergeUpdates` and posted
  * every 100 ms (short, so a teammate sees typing within ~250 ms) as one blob to `POST /sites/{id}/updates`. While a batch is in flight or failing,
- * the pending update is mirrored to localStorage (`pc:queue:{siteId}:{tab}`: one key per tab, so
- * two tabs on one site never overwrite each other's copy), so a crash, a closed tab
+ * the pending update is mirrored to localStorage (`pc:queue:{siteId}:{userId}:{tab}`: one key per
+ * tab, so two tabs on one site never overwrite each other's copy, and per user, so a load only
+ * ever re-sends its own user's edits, never a teammate tab's or another account's on a shared
+ * browser), so a crash, a closed tab
  * or a dead connection loses nothing: the next load re-applies and re-sends it. Re-sending is
  * always safe — applying a Yjs update twice is a no-op.
  */
@@ -36,8 +38,8 @@ export function fromBase64(text: string): Uint8Array {
   return out;
 }
 
-export function storageKey(siteId: string): string {
-  return `pc:queue:${siteId}`;
+export function storageKey(siteId: string, userId: string): string {
+  return `pc:queue:${siteId}:${userId}`;
 }
 
 export class UpdateQueue {
@@ -55,13 +57,15 @@ export class UpdateQueue {
     private siteId: string,
     private send: Sender,
     private store: KeyValueStore | null,
+    private userId: string,
   ) {
-    this.key = `${storageKey(siteId)}:${Math.random().toString(36).slice(2, 10)}`;
+    this.key = `${storageKey(siteId, userId)}:${Math.random().toString(36).slice(2, 10)}`;
   }
 
   /**
-   * Whatever any tab of this site left behind (a crash, a closed tab, a tab still open): taken
-   * over and re-sent from here; re-sending what the server already has is a no-op.
+   * Whatever this user's tabs of this site left behind (a crash, a closed tab, a tab still
+   * open): taken over and re-sent from here; re-sending what the server already has is a no-op.
+   * Keys written before they carried the user (`pc:queue:{siteId}[:{tab}]`) are left alone.
    * Apply the result to the doc after loading.
    */
   restore(): Uint8Array | null {
@@ -85,12 +89,12 @@ export class UpdateQueue {
   }
 
   private savedKeys(): string[] {
-    const base = storageKey(this.siteId);
+    const base = `${storageKey(this.siteId, this.userId)}:`;
     const keys: string[] = [];
     try {
       for (let i = 0; i < (this.store?.length ?? 0); i++) {
         const k = this.store?.key(i);
-        if (k && (k === base || k.startsWith(`${base}:`))) keys.push(k);
+        if (k?.startsWith(base)) keys.push(k);
       }
     } catch {
       /* storage blocked */

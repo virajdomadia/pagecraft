@@ -65,6 +65,11 @@ export class Presence {
     if (this.left) return;
     this.left = true;
     this.stop();
+    // Nobody is heard from until start() again (the stream re-sends everyone then).
+    if (this.peers.size) {
+      this.peers.clear();
+      this.changed();
+    }
     void this.post({ client: this.client, n: ++this.n, state: null }, true);
   }
 
@@ -76,11 +81,18 @@ export class Presence {
     this.started = false;
   }
 
-  receive(e: AwarenessEvent): void {
-    if (e.client === this.client) return;
-    if (e.state === null) this.peers.delete(e.client);
-    else this.peers.set(e.client, { client: e.client, user: e.user, state: e.state, at: Date.now() });
+  /** True when a peer arrived or did something (not a repeat of what we already have). */
+  receive(e: AwarenessEvent): boolean {
+    if (e.client === this.client) return false;
+    const old = this.peers.get(e.client);
+    if (e.state === null) {
+      if (this.peers.delete(e.client)) this.changed();
+      return false;
+    }
+    this.peers.set(e.client, { client: e.client, user: e.user, state: e.state, at: Date.now() });
+    if (old && JSON.stringify(old.state) === JSON.stringify(e.state)) return false; // a heartbeat
     this.changed();
+    return true;
   }
 
   /** Every other tab, oldest first; stable between changes (for useSyncExternalStore). */

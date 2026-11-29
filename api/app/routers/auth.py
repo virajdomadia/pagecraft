@@ -71,6 +71,10 @@ async def demo(
     body: DemoSignIn, request: Request, response: Response, db: Db, settings: AppSettings
 ) -> Me:
     await limits.hit(db, f"demo:{limits.client_ip(request)}", 20, limits.HOUR)
+    # Every click makes a sandbox (2 users, a site, a snapshot), swept after 24 h: a ceiling for
+    # the whole demo bounds what a crowd of addresses can store. shortcut: one visitor group can
+    # use it up for a day; raise it, or cap per /24, if real traffic ever gets near.
+    await limits.hit(db, "demo-all", 500, limits.DAY)
     user = await sites.open_demo(db, body.as_, settings)
     session, token = await auth.open_session(db, user)
     auth.set_session_cookie(response, token, session.expires_at, settings)
@@ -88,6 +92,13 @@ async def demo_teammate(
     _, token = await auth.open_session(db, partner)
     response.headers["Cache-Control"] = "no-store"
     return TeammateOut(token=token, me=me(partner))
+
+
+@router.get("/forgot", response_model=ForgotOut)
+async def forgot_status(settings: AppSettings) -> ForgotOut:
+    """Whether reset links can be emailed at all, so the page can say so before anyone types
+    an address (it says nothing about any account)."""
+    return ForgotOut(email_on=email.enabled(settings))
 
 
 @router.post("/forgot", response_model=ForgotOut)

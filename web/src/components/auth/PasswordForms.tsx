@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import { api, errorMessage, type ForgotOut } from "@/lib/api";
+import { site } from "@/lib/site";
 
 /**
  * L4 forgot / reset. The reset link only ever arrives by email; with email off the screen says
@@ -21,6 +22,34 @@ export function ForgotForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<{ email: string; on: boolean } | null>(null);
+  // Email off: say so before anyone types an address (the flag says nothing about accounts).
+  const [emailOn, setEmailOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    api<ForgotOut>("/auth/forgot").then(
+      (r) => setEmailOn(r.email_on),
+      () => setEmailOn(null), // unknown: offer the form, the answer to it says the rest
+    );
+  }, []);
+
+  const emailOff = (
+    <div className="mt-3 rounded-[3px] border border-line bg-guide-soft p-3 text-sm text-ink-2" role="status">
+      <p>
+        <b className="text-ink">Email is off on this demo right now</b>, so reset links can&apos;t be sent. For your account&apos;s safety a link is never
+        shown on screen.
+      </p>
+      <p className="mt-2">
+        Locked out of a real account?{" "}
+        <a className={link} href={site.contactUrl}>
+          Get in touch
+        </a>
+        . Just looking around? Use a{" "}
+        <Link className={link} href="/#try">
+          demo login
+        </Link>
+        .
+      </p>
+    </div>
+  );
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -45,24 +74,10 @@ export function ForgotForm() {
             If there&apos;s a Pagecraft account for <b className="text-ink">{done.email}</b>, a reset link is on its way. It works once, for an hour.
           </p>
         ) : (
-          <div className="mt-3 rounded-[3px] border border-line bg-guide-soft p-3 text-sm text-ink-2" role="status">
-            <p>
-              <b className="text-ink">Email is off in this demo right now</b>, so reset links can&apos;t be sent. For your account&apos;s safety a link is never
-              shown on screen.
-            </p>
-            <p className="mt-2">
-              Locked out of a real account?{" "}
-              <a className={link} href="https://virajdomadia.com/#contact">
-                Get in touch
-              </a>
-              . Just looking around? Use a{" "}
-              <Link className={link} href="/#try">
-                demo login
-              </Link>
-              .
-            </p>
-          </div>
+          emailOff
         )
+      ) : emailOn === false ? (
+        emailOff
       ) : (
         <>
           <p className="mt-1 text-ink-2">We&apos;ll email you a link to choose a new one.</p>

@@ -202,9 +202,9 @@ async def create_invite(
     body: InviteIn, request: Request, access: Owner, db: Db, settings: AppSettings
 ) -> InviteCreated:
     """L4. Emails the link when email is on; otherwise (and always in the demo) returns it so the
-    owner can share it. It only works for the invited address."""
+    owner can share it. Only an account with the invited address can accept it."""
     await limits.hit(db, f"invite:{limits.client_ip(request)}", 30, limits.HOUR)
-    await limits.hit(db, f"invite-user:{access.user.id}", 30, limits.HOUR)
+    await limits.hit(db, f"invite-user:{access.user.id}", 20, limits.DAY)
     invite, link, emailed = await invites.create_invite(db, access, body.email, settings)
     return InviteCreated(invite=InviteOut.model_validate(invite), emailed=emailed, link=link)
 
@@ -279,6 +279,8 @@ async def publish_diff(access: Member, db: Db) -> PublishDiff:
 async def publish_site(
     body: PublishIn, access: Member, db: Db, settings: AppSettings
 ) -> PublishOut:
+    # Each publish keeps a "Published vN" version; this stops a burst from churning the history.
+    await limits.hit(db, f"publish:{access.user.id}", 30, limits.HOUR)
     if body.slug.strip().lower() != access.site.slug:
         if access.protected:
             raise ApiError("forbidden", PROTECTED)
