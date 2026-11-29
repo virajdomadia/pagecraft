@@ -80,7 +80,8 @@ export function PublishDialog({
     let live = true;
     void (async () => {
       try {
-        await onSaved();
+        // Unsaved edits would be missing from the server's draft: never claim "Nothing changed".
+        if (!(await onSaved())) throw new Error("not saved");
         const res = await api<PublishDiff>(`/sites/${siteId}/publish/diff`);
         if (live) setDiff(res);
       } catch {
