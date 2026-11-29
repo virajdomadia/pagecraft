@@ -22,8 +22,10 @@ from app.schemas.models import (
     InviteIn,
     InviteOut,
     PatchSite,
+    PublishDiff,
     PublishIn,
     PublishOut,
+    SectionChange,
     SeqOut,
     SiteCard,
     SiteContentModel,
@@ -260,6 +262,17 @@ async def save_snapshot(access: Member, db: Db) -> Response:
     await history.take(db, site.id, content, "Before restore", access.user.id)
     await db.commit()
     return Response(status_code=204)
+
+
+@router.get("/sites/{site_id}/publish/diff", response_model=PublishDiff)
+async def publish_diff(access: Member, db: Db) -> PublishDiff:
+    """L6: what publishing now would change, per section (S8)."""
+    version, changed, site_changed = await publish.publish_diff(db, access.site)
+    return PublishDiff(
+        version=version,
+        changed=[SectionChange.model_validate(c) for c in changed],
+        site_changed=site_changed,
+    )
 
 
 @router.post("/sites/{site_id}/publish", response_model=PublishOut)

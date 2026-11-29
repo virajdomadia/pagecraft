@@ -156,7 +156,7 @@
 /* Live presence (L2), direction C "comet cursors": a teammate's pointer glides with a short
    fading trail, their selected section breathes in their colour, their caret is labelled.
    Everything sits in one overlay inside the scaled sheet; tags are counter-scaled so they read
-   at 12 px at any zoom. Reduced motion: static cursor + outline, no trail. */
+   at 12 px at any zoom. Reduced motion: static cursor + outline, no trail, no fades or glides. */
 .pc-peers {
   position: absolute;
   inset: 0;
@@ -210,7 +210,15 @@
   position: absolute;
   outline: 2px solid var(--peer);
   outline-offset: -2px;
-  animation: pc-peer-breathe 2.4s ease-in-out infinite;
+  /* L6: fades in, then glides to the next section the teammate picks (one overlay box). */
+  transition:
+    left 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    top 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    width 220ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    height 220ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  animation:
+    pc-peer-in 200ms ease-out,
+    pc-peer-breathe 2.4s ease-in-out 200ms infinite;
 }
 .pc-peer-tag--section {
   left: auto;
@@ -219,6 +227,25 @@
   border-radius: 0 0 0 3px;
   font-size: calc(11px / var(--pc-scale, 1));
 }
+/* L6: a teammate's cursor, caret and outline fade in instead of popping; avatars pop in. */
+.pc-peer-cursor,
+.pc-peer-caret {
+  animation: pc-peer-in 200ms ease-out;
+}
+@keyframes pc-peer-in {
+  from {
+    opacity: 0;
+  }
+}
+.pc-avatar {
+  animation: pc-avatar-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes pc-avatar-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
 @keyframes pc-peer-breathe {
   50% {
     outline-color: color-mix(in srgb, var(--peer) 45%, transparent);
@@ -226,6 +253,9 @@
 }
 .pc-peer-caret {
   position: absolute;
+  transition:
+    left 90ms linear,
+    top 90ms linear; /* follows their typing instead of jumping a character at a time */
   width: calc(2px / var(--pc-scale, 1));
   margin-left: calc(-1px / var(--pc-scale, 1));
   background: var(--peer);
@@ -238,13 +268,14 @@
   font-size: calc(10px / var(--pc-scale, 1));
 }
 @media (prefers-reduced-motion: reduce) {
-  .pc-peer-cursor {
-    transition: none;
-  }
   .pc-peer-trail {
     display: none;
   }
-  .pc-peer-section {
+  .pc-peer-cursor,
+  .pc-peer-section,
+  .pc-peer-caret,
+  .pc-avatar {
     animation: none;
+    transition: none;
   }
 }

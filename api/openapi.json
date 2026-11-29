@@ -539,6 +539,40 @@
         "title": "PresenceState",
         "type": "object"
       },
+      "PublishDiff": {
+        "description": "L6: the draft against the last publication. `version` is null before the first publish;\n`site_changed` means the name, theme or section order changed.",
+        "properties": {
+          "changed": {
+            "items": {
+              "$ref": "#/components/schemas/SectionChange"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "site_changed": {
+            "title": "Site Changed",
+            "type": "boolean"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "version",
+          "changed",
+          "site_changed"
+        ],
+        "title": "PublishDiff",
+        "type": "object"
+      },
       "PublishIn": {
         "properties": {
           "seo": {
@@ -703,6 +737,34 @@
           "password"
         ],
         "title": "ResetIn",
+        "type": "object"
+      },
+      "SectionChange": {
+        "properties": {
+          "change": {
+            "enum": [
+              "added",
+              "edited",
+              "removed"
+            ],
+            "title": "Change",
+            "type": "string"
+          },
+          "section_id": {
+            "title": "Section Id",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "section_id",
+          "type",
+          "change"
+        ],
+        "title": "SectionChange",
         "type": "object"
       },
       "SeoIn": {
@@ -2337,6 +2399,50 @@
           }
         },
         "summary": "Publish Site",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/sites/{site_id}/publish/diff": {
+      "get": {
+        "description": "L6: what publishing now would change, per section (S8).",
+        "operationId": "publish_diff_sites__site_id__publish_diff_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishDiff"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Publish Diff",
         "tags": [
           "sites"
         ]

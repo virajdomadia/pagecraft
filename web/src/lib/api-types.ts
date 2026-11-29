@@ -395,6 +395,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sites/{site_id}/publish/diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Publish Diff
+         * @description L6: what publishing now would change, per section (S8).
+         */
+        get: operations["publish_diff_sites__site_id__publish_diff_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sites/{site_id}/snapshots": {
         parameters: {
             query?: never;
@@ -727,6 +747,19 @@ export interface components {
             /** Section */
             section?: string | null;
         };
+        /**
+         * PublishDiff
+         * @description L6: the draft against the last publication. `version` is null before the first publish;
+         *     `site_changed` means the name, theme or section order changed.
+         */
+        PublishDiff: {
+            /** Changed */
+            changed: components["schemas"]["SectionChange"][];
+            /** Site Changed */
+            site_changed: boolean;
+            /** Version */
+            version: number | null;
+        };
         /** PublishIn */
         PublishIn: {
             seo: components["schemas"]["SeoIn"];
@@ -788,6 +821,18 @@ export interface components {
             password: string;
             /** Token */
             token: string;
+        };
+        /** SectionChange */
+        SectionChange: {
+            /**
+             * Change
+             * @enum {string}
+             */
+            change: "added" | "edited" | "removed";
+            /** Section Id */
+            section_id: string;
+            /** Type */
+            type: string;
         };
         /** SeoIn */
         SeoIn: {
@@ -1811,6 +1856,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublishOut"];
+                };
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    publish_diff_sites__site_id__publish_diff_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishDiff"];
                 };
             };
             /** @description Error envelope (06 §C) */

@@ -376,6 +376,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
           protectedSite={site.protected}
           content={content}
           onClose={() => setPublishing(false)}
+          onSaved={sd.flush}
           onPublish={async (seo) => {
             sd.stopCapturing();
             change((r) => setSeo(r, seo));

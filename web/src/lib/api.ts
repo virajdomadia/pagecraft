@@ -17,6 +17,7 @@ export type SitesOut = Schemas["SitesOut"];
 export type TemplateOut = Schemas["TemplateOut"];
 export type SlugCheck = Schemas["SlugCheck"];
 export type PublishOut = Schemas["PublishOut"];
+export type PublishDiff = Schemas["PublishDiff"];
 export type PublishedSite = Schemas["PublishedSite"];
 export type DocOut = Schemas["DocOut"];
 export type UploadOut = Schemas["UploadOut"];

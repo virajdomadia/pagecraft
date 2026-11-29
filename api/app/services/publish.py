@@ -9,14 +9,15 @@ import datetime as dt
 import uuid
 from typing import Any
 
+from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.errors import ApiError
 from app.models import Publication, Site
-from app.sections import ContentError, Seo, validate_content
-from app.services import crdt, history, slugs
+from app.sections import PROPS, ContentError, Seo, validate_content
+from app.services import crdt, documents, history, slugs
 from app.services.documents import compact_locked, lock_site
 from app.services.revalidate import revalidate, site_tag
 
@@ -54,8 +55,6 @@ async def check_slug(db: AsyncSession, slug: str, exclude: uuid.UUID | None = No
 
 
 def validate_seo(seo: dict[str, Any]) -> dict[str, Any]:
-    from pydantic import ValidationError
-
     try:
         return Seo.model_validate(seo).model_dump()
     except ValidationError as exc:
@@ -115,6 +114,59 @@ async def publish_site(
         tags.add(site_tag(old_slug))
     await revalidate(sorted(tags), settings)
     return publication
+
+
+def _same(section: dict[str, Any]) -> tuple[Any, ...]:
+    """What a reader would see: props normalised as publish does, so defaults aren't a change."""
+    props = section.get("props")
+    try:
+        props = PROPS[section["type"]].model_validate(props).model_dump()
+    except (KeyError, ValidationError):
+        pass  # mid-edit / invalid: compared raw (publish would refuse it anyway)
+    return section.get("type"), section.get("variant"), props
+
+
+def section_diff(old: dict[str, Any], new: dict[str, Any]) -> tuple[list[dict[str, str]], bool]:
+    """Per section: added / edited / removed (draft order, then removed ones). The bool is
+    "the site name, theme or section order changed", which changes the page but no section."""
+    before = {s["id"]: s for s in old["sections"]}
+    now = {s["id"]: s for s in new["sections"]}
+    changed = [
+        {"section_id": i, "type": s["type"], "change": "added" if i not in before else "edited"}
+        for i, s in now.items()
+        if i not in before or _same(s) != _same(before[i])
+    ] + [
+        {"section_id": i, "type": s["type"], "change": "removed"}
+        for i, s in before.items()
+        if i not in now
+    ]
+    kept = [i for i in now if i in before]
+    site_changed = (
+        [i for i in before if i in now] != kept
+        or old["site"].get("name") != new["site"].get("name")
+        or old["site"].get("theme") != new["site"].get("theme")
+    )
+    return changed, site_changed
+
+
+async def publish_diff(
+    db: AsyncSession, site: Site
+) -> tuple[int | None, list[dict[str, str]], bool]:
+    """The draft against the last publication (L6). Never published: nothing to compare."""
+    last = (
+        await db.execute(
+            select(Publication)
+            .where(Publication.site_id == site.id)
+            .order_by(Publication.version.desc())
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    if last is None:
+        return None, [], False
+    # shortcut: read without the row lock, like GET /doc; a compaction landing mid-read can
+    # show a stale list until the dialog is reopened. Lock it if that is ever seen.
+    draft = await documents.current_content(db, site)
+    return last.version, *section_diff(last.content, draft)
 
 
 async def unpublish_site(db: AsyncSession, site: Site, settings: Settings) -> None:
