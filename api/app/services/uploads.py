@@ -13,6 +13,7 @@ import re
 import uuid
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 from PIL import Image, UnidentifiedImageError
@@ -46,7 +47,7 @@ class Processed:
 
 
 def too_large_message(size: int) -> str:
-    return f"That image is {size / 1024 / 1024:.1f} MB — the limit is 4 MB"
+    return f"That image is {size / 1024 / 1024:.1f} MB: the limit is 4 MB"
 
 
 def process(data: bytes) -> Processed:
@@ -59,7 +60,7 @@ def process(data: bytes) -> Processed:
         if width * height > MAX_PIXELS:
             raise ApiError(
                 "file_too_large",
-                f"That image is {width}×{height} — the limit is 25 megapixels",
+                f"That image is {width}×{height}: the limit is 25 megapixels",
                 status=413,
             )
         img = Image.open(io.BytesIO(data))
@@ -101,7 +102,7 @@ async def store(
         async with httpx.AsyncClient(transport=transport, timeout=TIMEOUT) as client:
             res = await client.put(f"{BLOB_API}/{pathname}", content=image.data, headers=headers)
         if not res.is_success:
-            raise ApiError("unavailable", "Image storage is unavailable — try again")
+            raise ApiError("unavailable", "Image storage is unavailable. Try again")
         return str(res.json()["url"])
 
     row = Upload(
@@ -144,6 +145,31 @@ async def delete_prefix(
 
 
 MEDIA_URL = re.compile(r"^/api/media/([0-9a-f-]{36})(\.[a-z]+)?$")
+IMAGE_KEYS = {"url", "og_image"}  # every ImageUrl field in app.sections
+
+
+def blob_host(settings: Settings) -> str | None:
+    """Our own store's public host, from the token (`vercel_blob_rw_<store id>_<secret>`)."""
+    if settings.blob_read_write_token is None:
+        return None
+    parts = settings.blob_read_write_token.get_secret_value().split("_")
+    return f"{parts[3].lower()}.public.blob.vercel-storage.com" if len(parts) >= 4 else None
+
+
+async def fetch_image(client: httpx.AsyncClient, url: str) -> Processed | None:
+    """At most MAX_BYTES, then the same Pillow sniff and re-encode as an upload."""
+    data = bytearray()
+    async with client.stream("GET", url) as res:
+        if not res.is_success:
+            return None
+        async for chunk in res.aiter_bytes():
+            data += chunk
+            if len(data) > MAX_BYTES:
+                return None
+    try:
+        return process(bytes(data))
+    except ApiError:
+        return None
 
 
 async def copy_images(
@@ -156,11 +182,29 @@ async def copy_images(
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> tuple[dict[str, Any], list[Upload]]:
     """A duplicate's own copies of the source site's uploads (A6) → (content with the new URLs,
-    Upload rows to add once the new site exists). Template photos are shared files and stay."""
-    blob_part = f"/sites/{src}/"
+    Upload rows to add once the new site exists). Template photos are shared files and stay.
+    Only image fields are copied, and a Blob image only from our own store under the source
+    site (never any other URL: this runs server-side)."""
+    host = blob_host(settings)
     rows: list[Upload] = []
     copied: dict[str, str] = {}
     client = httpx.AsyncClient(transport=transport, timeout=TIMEOUT)
+
+    def ours(url: str) -> bool:
+        try:
+            parts = urlsplit(url)
+            port = parts.port
+        except ValueError:
+            return False
+        return (
+            host is not None
+            and parts.scheme == "https"
+            and parts.hostname == host
+            and parts.netloc == host
+            and port is None
+            and parts.path.startswith(f"/sites/{src}/")
+            and ".." not in parts.path
+        )
 
     async def copy(url: str) -> str:
         if url in copied:
@@ -180,32 +224,24 @@ async def copy_images(
                 )
                 rows.append(clone)
                 new = f"/api/media/{clone.id}{media.group(2) or ''}"
-        elif blob_part in url and settings.blob_read_write_token is not None:
-            res = await client.get(url)
-            if res.is_success:
-                ext = url.rsplit(".", 1)[-1]
-                pathname = f"sites/{dst}/{uuid.uuid4().hex}.{ext}"
-                headers = {
-                    "Authorization": f"Bearer {settings.blob_read_write_token.get_secret_value()}",
-                    "x-api-version": "7",
-                    "x-content-type": res.headers.get("content-type", "image/jpeg"),
-                    "x-add-random-suffix": "0",
-                }
-                put = await client.put(
-                    f"{BLOB_API}/{pathname}", content=res.content, headers=headers
-                )
-                if put.is_success:
-                    new = str(put.json()["url"])
+        elif ours(url):
+            image = await fetch_image(client, url)
+            if image is not None:
+                try:
+                    new = await store(db, dst, image, settings, transport=transport)
+                except ApiError:
+                    pass  # the copy keeps pointing at the original's image
         copied[url] = new
         return new
 
     async def walk(value: Any) -> Any:
         if isinstance(value, dict):
-            return {k: await walk(v) for k, v in value.items()}
+            return {
+                k: await copy(v) if k in IMAGE_KEYS and isinstance(v, str) else await walk(v)
+                for k, v in value.items()
+            }
         if isinstance(value, list):
             return [await walk(v) for v in value]
-        if isinstance(value, str) and (value.startswith("/api/media/") or blob_part in value):
-            return await copy(value)
         return value
 
     try:

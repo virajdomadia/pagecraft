@@ -48,6 +48,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
   const { content, doc, change } = sd;
   const wide = useWide();
   const [selected, setSelected] = useState<string | null>(null);
+  const [thread, setThread] = useState<{ id: string; n: number } | null>(null); // pin → thread
   const [width, setWidth] = useState<Width>("desktop");
   const [panel, setPanel] = useState<"layers" | "library" | "history">("layers");
   const [preview, setPreview] = useState<SnapshotContent | null>(null);
@@ -370,6 +371,10 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
             peers={peers}
             labelFor={labelFor}
             comments={notes.open}
+            onComments={(id) => {
+              setSelected(id);
+              setThread((t) => ({ id, n: (t?.n ?? 0) + 1 }));
+            }}
           />
           )}
         </main>
@@ -378,8 +383,25 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
             <p className="p-4 text-sm text-ink-2">You&apos;re previewing an older version. Go back to editing to change the page.</p>
           ) : current ? (
             <>
-              <Inspector key={current.id} section={current} siteId={site.id} ai={site.ai_copy} change={change} onDuplicate={() => duplicate(current.id)} onDelete={() => remove(current.id)} />
-              <Comments key={`c-${current.id}`} sectionId={current.id} comments={notes.comments} onPost={notes.post} onResolve={notes.resolve} />
+              <Inspector
+                key={current.id}
+                section={current}
+                siteId={site.id}
+                ai={site.ai_copy}
+                change={change}
+                onDuplicate={() => duplicate(current.id)}
+                onDelete={() => remove(current.id)}
+                comments={
+                  <Comments
+                    key={`c-${current.id}`}
+                    sectionId={current.id}
+                    comments={notes.comments}
+                    onPost={notes.post}
+                    onResolve={notes.resolve}
+                    open={thread?.id === current.id ? thread.n : 0}
+                  />
+                }
+              />
             </>
           ) : (
             <ThemePanel theme={content.site.theme} onChange={(k, v) => change((r) => setTheme(r, k, v))} />

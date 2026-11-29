@@ -17,6 +17,7 @@ DAY = dt.timedelta(days=1)
 HOUR = dt.timedelta(hours=1)
 QUARTER = dt.timedelta(minutes=15)
 MINUTE = dt.timedelta(minutes=1)
+TOO_MANY = "Too many attempts. Wait a few minutes and try again"
 
 
 def client_ip(request: Request) -> str:
@@ -32,8 +33,10 @@ def client_ip(request: Request) -> str:
     return forwarded or (request.client.host if request.client else "unknown")
 
 
-async def hit(db: AsyncSession, key: str, limit: int, per: dt.timedelta) -> None:
-    """Count one `key` request; 429 once `limit` were counted in the last `per`."""
+async def hit(
+    db: AsyncSession, key: str, limit: int, per: dt.timedelta, message: str = TOO_MANY
+) -> None:
+    """Count one `key` request; 429 (`message`) once `limit` were counted in the last `per`."""
     now = dt.datetime.now(dt.UTC)
     # Held until this transaction ends: the commit below, or the request's own end on a 429.
     await db.execute(select(func.pg_advisory_xact_lock(func.hashtextextended(key, 0))))
@@ -42,6 +45,6 @@ async def hit(db: AsyncSession, key: str, limit: int, per: dt.timedelta) -> None
         await db.execute(select(func.count()).where(RateHit.key == key, RateHit.at > now - per))
     ).scalar_one()
     if count >= limit:
-        raise ApiError("rate_limited", "Too many attempts — wait a few minutes and try again")
+        raise ApiError("rate_limited", message)
     db.add(RateHit(key=key, at=now))
     await db.commit()

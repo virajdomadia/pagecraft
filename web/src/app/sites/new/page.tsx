@@ -5,7 +5,7 @@ import type { SitesOut, TemplateOut } from "@/lib/api";
 import { requireMe, serverApi } from "@/lib/server-api";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "New site — Pagecraft" };
+export const metadata: Metadata = { title: "New site · Pagecraft" };
 
 /** S4: six templates, the chosen one rendered live, name + address. */
 export default async function NewSite() {
@@ -14,7 +14,7 @@ export default async function NewSite() {
   return (
     <>
       <AppBar me={me} crumbs={[{ href: "/sites", label: "Sites" }, { label: "New site" }]} />
-      <TemplatePicker templates={templates} atLimit={sites.owned >= sites.limit} limit={sites.limit} demo={me.demo} />
+      <TemplatePicker templates={templates} atLimit={sites.owned >= sites.limit} limit={sites.limit} demo={me.demo} billing={me.billing} />
     </>
   );
 }

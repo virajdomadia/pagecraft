@@ -100,9 +100,13 @@ export function SiteSettings({ initial, me }: { initial: SiteDetail; me: Me }) {
                 <p className="text-sm text-ink-2">
                   <b className="text-ink">Free</b>: up to 3 sites, a Pagecraft address and a small “Made with Pagecraft” badge on the published page.
                 </p>
-                <Link href="/upgrade" className="rounded-[3px] border border-guide/60 px-3 py-1.5 text-sm font-semibold text-guide no-underline hover:border-guide">
-                  See Pro
-                </Link>
+                {me.billing ? (
+                  <Link href="/upgrade" className="rounded-[3px] border border-guide/60 px-3 py-1.5 text-sm font-semibold text-guide no-underline hover:border-guide">
+                    See Pro
+                  </Link>
+                ) : (
+                  <span className="font-mono text-xs text-muted">Pro: coming soon</span>
+                )}
               </>
             )}
           </div>

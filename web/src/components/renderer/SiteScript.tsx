@@ -32,10 +32,15 @@ export function SiteScript({ slug }: { slug: string }) {
         });
         if (res.ok) {
           form.setAttribute("data-sent", "");
-          return void say(`Thanks, ${body.name.split(" ")[0] || "friend"}. Your message was sent.`);
+          say(`Thanks, ${body.name.split(" ")[0] || "friend"}. Your message was sent.`);
+          status?.setAttribute("tabindex", "-1");
+          return void (status as HTMLElement | null)?.focus(); // the fields are gone: keep focus here
         }
-        const err = (await res.json().catch(() => null)) as { error?: { code?: string } } | null;
-        say(err?.error?.code === "rate_limited" ? "That's a few messages in a row. Wait a minute and try again." : "That didn't send. Check the fields and try again.");
+        const err = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+        // Rate limits and "doesn't take messages" carry their own plain reason from the API.
+        if (res.status === 429 || res.status === 404) say(err?.error?.message ? `${err.error.message}.` : "That didn't send. Try again later.");
+        else if (res.status >= 500) say("Something went wrong on our side. Try again in a minute.");
+        else say("That didn't send. Check the fields and try again.");
       } catch {
         say("You seem to be offline. Try again in a moment.");
       }

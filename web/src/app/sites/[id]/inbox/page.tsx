@@ -5,7 +5,7 @@ import type { SiteDetail, SubmissionOut } from "@/lib/api";
 import { loadOr404, requireMe } from "@/lib/server-api";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Inbox — Pagecraft" };
+export const metadata: Metadata = { title: "Inbox · Pagecraft" };
 
 /** S14: messages sent through the published site's contact form. */
 export default async function InboxPage({ params }: { params: Promise<{ id: string }> }) {

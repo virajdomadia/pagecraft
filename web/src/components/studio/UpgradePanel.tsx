@@ -33,6 +33,7 @@ export function UpgradePanel({ initial, demo }: { initial: BillingOut; demo: boo
     setBusy(true);
     setError(null);
     const tab = window.open("", "_blank"); // opened inside the click, so no popup blocker
+    if (tab) tab.opener = null; // Razorpay's page gets no handle on this one
     try {
       const sub = await api<SubscribeOut>("/billing/subscribe", { method: "POST" });
       if (tab) tab.location.href = sub.short_url;
@@ -73,7 +74,9 @@ export function UpgradePanel({ initial, demo }: { initial: BillingOut; demo: boo
         {pro ? (
           <>
             <p className="mt-3 text-sm text-ink-2" role="status">
-              Active{billing.current_end ? `, renews ${new Date(billing.current_end).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : ""}.
+              {demo
+                ? "Active until your demo sandbox resets."
+                : `Active${billing.current_end ? `, renews ${new Date(billing.current_end).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}` : ""}.`}
             </p>
             <Link href="/sites/new" className="mt-4 flex min-h-11 items-center justify-center rounded-[3px] bg-guide px-4 font-bold text-white no-underline hover:bg-guide-hover">
               Try a premium template
@@ -81,7 +84,7 @@ export function UpgradePanel({ initial, demo }: { initial: BillingOut; demo: boo
           </>
         ) : !billing.enabled ? (
           <p className="mt-3 rounded-[3px] bg-guide-soft px-3 py-2 text-sm text-ink-2" role="status">
-            Pro isn&apos;t on sale yet: billing hasn&apos;t been switched on for this Pagecraft. Everything on the free plan keeps working.
+            Pro is coming soon. Until then, premium templates are open to preview and everything on the free plan keeps working.
           </p>
         ) : waiting ? (
           <div className="mt-3 grid gap-3" role="status" aria-live="polite">

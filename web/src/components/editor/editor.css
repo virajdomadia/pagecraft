@@ -59,7 +59,15 @@
   font: 700 calc(12px / var(--pc-scale, 1)) / 1 var(--font-mono, ui-monospace, monospace);
   text-align: center;
   box-shadow: 0 2px 8px rgb(27 27 47 / 0.25);
-  pointer-events: none;
+  border: 0;
+  cursor: pointer;
+}
+.pc-frame__pin:hover {
+  background: #8f1b1b;
+}
+.pc-frame__pin:focus-visible {
+  outline: calc(2px / var(--pc-scale, 1)) solid #1b1b2f;
+  outline-offset: calc(2px / var(--pc-scale, 1));
 }
 
 .pc-editable {

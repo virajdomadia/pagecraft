@@ -799,6 +799,12 @@ a.pc-contact__value {
 .pc-form {
   margin-top: 8px;
 }
+.pc-form__title {
+  margin: 16px 0 12px;
+  font-size: 1.1em;
+  font-weight: 700;
+  color: var(--pc-ink);
+}
 .pc-form__fields {
   display: grid;
   gap: 16px;

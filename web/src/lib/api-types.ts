@@ -930,6 +930,11 @@ export interface components {
         };
         /** Health */
         Health: {
+            /**
+             * Billing
+             * @default false
+             */
+            billing: boolean;
             /** Ok */
             ok: boolean;
             /** Service */
@@ -985,6 +990,8 @@ export interface components {
         Me: {
             /** Avatar Colour */
             avatar_colour: string;
+            /** Billing */
+            billing: boolean;
             /** Demo */
             demo: boolean;
             /** Email */

@@ -83,7 +83,12 @@ async def templates(db: AsyncSession) -> AsyncSession:
 
 async def test_health(client: AsyncClient) -> None:
     res = await client.get("/health")
-    assert res.json() == {"ok": True, "service": "pagecraft-api", "version": "1.0.0"}
+    assert res.json() == {
+        "ok": True,
+        "service": "pagecraft-api",
+        "version": "1.0.0",
+        "billing": False,
+    }
 
 
 async def test_sign_up_sign_in_me_sign_out(db_client: AsyncClient) -> None:

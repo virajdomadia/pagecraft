@@ -9,7 +9,7 @@ const SHRINK_OVER = 4 * 1024 * 1024;
 
 export function uploadProblem(file: File): string | null {
   if (!TYPES.includes(file.type)) return "Upload a JPEG, PNG or WebP image";
-  if (file.size > MAX_UPLOAD) return `That image is ${(file.size / 1024 / 1024).toFixed(1)} MB — the limit is 5 MB`;
+  if (file.size > MAX_UPLOAD) return `That image is ${(file.size / 1024 / 1024).toFixed(1)} MB: the limit is 5 MB`;
   return null;
 }
 

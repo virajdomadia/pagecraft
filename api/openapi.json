@@ -363,6 +363,11 @@
       },
       "Health": {
         "properties": {
+          "billing": {
+            "default": false,
+            "title": "Billing",
+            "type": "boolean"
+          },
           "ok": {
             "title": "Ok",
             "type": "boolean"
@@ -504,6 +509,10 @@
             "title": "Avatar Colour",
             "type": "string"
           },
+          "billing": {
+            "title": "Billing",
+            "type": "boolean"
+          },
           "demo": {
             "title": "Demo",
             "type": "boolean"
@@ -541,7 +550,8 @@
           "plan",
           "avatar_colour",
           "demo",
-          "verified"
+          "verified",
+          "billing"
         ],
         "title": "Me",
         "type": "object"

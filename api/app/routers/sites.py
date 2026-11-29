@@ -313,15 +313,18 @@ async def ai_rewrite(
     if limit is None:
         raise ApiError("validation", "Only text fields can be rewritten")
     user = access.user
+    ip = limits.client_ip(request)
     if user.demo:
-        await limits.hit(db, f"ai:{user.id}", copy_ai.DEMO_PER_DAY, limits.DAY)
-        await limits.hit(
-            db, f"ai-ip:{limits.client_ip(request)}", copy_ai.DEMO_IP_PER_DAY, limits.DAY
-        )
-        await limits.hit(db, "ai-demo-all", copy_ai.DEMO_ALL_PER_DAY, limits.DAY)
+        mine = f"You've used the demo's {copy_ai.DEMO_PER_DAY} rewrites for today. {copy_ai.LATER}"
+        await limits.hit(db, f"ai:{user.id}", copy_ai.DEMO_PER_DAY, limits.DAY, mine)
+        await limits.hit(db, f"ai-ip:{ip}", copy_ai.DEMO_IP_PER_DAY, limits.DAY, mine)
+        await limits.hit(db, "ai-demo-all", copy_ai.DEMO_ALL_PER_DAY, limits.DAY, copy_ai.ALL_USED)
     else:
-        await limits.hit(db, f"ai:{user.id}", copy_ai.USER_PER_DAY, limits.DAY)
-        await limits.hit(db, "ai-all", copy_ai.ALL_PER_DAY, limits.DAY)
+        mine = f"You've used your {copy_ai.USER_PER_DAY} rewrites for today. {copy_ai.LATER}"
+        await limits.hit(db, f"ai:{user.id}", copy_ai.USER_PER_DAY, limits.DAY, mine)
+        # Per address too, so a handful of fresh accounts can't use up everyone's ceiling.
+        await limits.hit(db, f"ai-user-ip:{ip}", copy_ai.USER_IP_PER_DAY, limits.DAY, mine)
+        await limits.hit(db, "ai-all", copy_ai.ALL_PER_DAY, limits.DAY, copy_ai.ALL_USED)
     current = copy_ai.value_at(section.get("props", {}), body.path)
     field = ".".join(str(p) for p in body.path)
     prompt = copy_ai.build_prompt(

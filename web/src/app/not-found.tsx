@@ -4,7 +4,7 @@ import { Header } from "@/components/landing/Header";
 import { Footer } from "@/components/landing/Footer";
 import "./landing.css";
 
-export const metadata: Metadata = { title: "Page not found — Pagecraft" };
+export const metadata: Metadata = { title: "Page not found · Pagecraft" };
 
 export default function NotFound() {
   return (

@@ -85,7 +85,7 @@ async def create_site(
         plan = "Pro" if user.plan == "pro" else "free"
         raise ApiError(
             "plan_limit",
-            f"The {plan} plan includes {limit} sites — delete one to make another",
+            f"The {plan} plan includes {limit} sites. Delete one to make another",
             status=402,
             details={"limit": limit},
         )

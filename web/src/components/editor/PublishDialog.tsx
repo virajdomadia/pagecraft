@@ -61,6 +61,7 @@ export function PublishDialog({
   const [og, setOg] = useState(String(seo.og_image ?? ""));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unverified, setUnverified] = useState(false);
   const [done, setDone] = useState<PublishOut | null>(null);
   const [copied, setCopied] = useState(false);
   const [diff, setDiff] = useState<PublishDiff | "error" | null>(null);
@@ -119,6 +120,17 @@ export function PublishDialog({
         setSlug(err.details.suggestion);
         return;
       }
+      setUnverified(err instanceof ApiError && err.code === "unverified");
+      setError(errorMessage(err));
+    }
+  }
+
+  async function resend() {
+    setUnverified(false);
+    try {
+      await api("/auth/verify/resend", { method: "POST" });
+      setError("Sent a new link. Check your inbox (and spam), then publish again.");
+    } catch (err) {
       setError(errorMessage(err));
     }
   }
@@ -281,6 +293,14 @@ export function PublishDialog({
           {error && (
             <p role="alert" className="rounded-[3px] border border-coral/40 bg-coral/10 px-3 py-2 text-sm text-coral-ink">
               {error}
+              {unverified && (
+                <>
+                  {" "}
+                  <button type="button" onClick={resend} className="font-semibold underline underline-offset-2">
+                    Send a new link
+                  </button>
+                </>
+              )}
             </p>
           )}
 

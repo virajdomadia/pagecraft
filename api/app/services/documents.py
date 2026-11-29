@@ -91,7 +91,7 @@ async def append(
     rows = await tail(db, site)
     doc = crdt.load(site.snapshot, [r.update for r in rows] + [update])
     if crdt.missing_dependencies(doc, update):
-        raise ApiError("conflict", "This site changed since you opened it — reload to keep editing")
+        raise ApiError("conflict", "This site changed since you opened it. Reload to keep editing")
     if len(doc.get_update()) > MAX_DOC_BYTES:
         raise ApiError("too_large", "This site is too large to save", status=413)
     content = crdt.export(doc)

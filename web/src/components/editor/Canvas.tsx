@@ -32,6 +32,7 @@ export function Canvas({
   peers,
   labelFor,
   comments,
+  onComments,
 }: {
   content: SiteContent;
   sections: Y.Array<Y.Map<unknown>>;
@@ -46,6 +47,8 @@ export function Canvas({
   labelFor: (sectionId: string) => string;
   /** Open comments per section id (A5): a pin on the section. */
   comments: Record<string, number>;
+  /** The pin was clicked: select the section and open its thread. */
+  onComments: (id: string) => void;
 }) {
   const outer = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
@@ -110,6 +113,7 @@ export function Canvas({
                 onDrawn={onDrawn}
                 priority={i < 2}
                 comments={comments[s.id] ?? 0}
+                onComments={onComments}
               />
             ))}
           </ThemeRoot>
@@ -129,6 +133,7 @@ function SectionFrame({
   onDrawn,
   priority,
   comments,
+  onComments,
 }: {
   section: SectionJson;
   ymap: Y.Map<unknown> | undefined;
@@ -138,6 +143,7 @@ function SectionFrame({
   onDrawn: () => void;
   priority: boolean;
   comments: number;
+  onComments: (id: string) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const def = REGISTRY[section.type as SectionType];
@@ -182,9 +188,17 @@ function SectionFrame({
         {def?.label ?? section.type} · {variantLabel}
       </span>
       {comments > 0 && (
-        <span className="pc-frame__pin" title={`${comments} open comment${comments === 1 ? "" : "s"}`}>
+        <button
+          type="button"
+          className="pc-frame__pin"
+          aria-label={`${comments} open comment${comments === 1 ? "" : "s"} on ${def?.label ?? "this section"}. Show the thread`}
+          onClick={(e) => {
+            e.stopPropagation();
+            onComments(section.id);
+          }}
+        >
           {comments}
-        </span>
+        </button>
       )}
       <div className={drawIn ? "pc-drawin-content" : undefined}>
         <SectionView section={section} edit={edit} priority={priority} />

@@ -151,6 +151,8 @@ async def test_already_pro_cant_subscribe_twice(
     db_client: AsyncClient, seeded: AsyncSession, razorpay: list
 ) -> None:
     await sign_up(db_client, "asha@example.in")
+    assert (await db_client.get("/auth/me")).json()["billing"] is True
+    assert (await db_client.get("/health")).json()["billing"] is True
     sid = await subscribe(db_client)
     await hook(db_client, event("subscription.activated", sid, 1_000, "active"), "e1")
     assert (await db_client.post("/billing/subscribe")).status_code == 409
@@ -200,3 +202,33 @@ async def test_billing_off_says_so(db_client: AsyncClient, seeded: AsyncSession)
     await sign_up(db_client, "asha@example.in")
     assert (await db_client.get("/billing")).json()["enabled"] is False
     assert (await db_client.post("/billing/subscribe")).status_code == 503
+    # The same flag hides "Upgrade" in the studio and on the landing page.
+    assert (await db_client.get("/auth/me")).json()["billing"] is False
+    assert (await db_client.get("/health")).json()["billing"] is False
+
+
+async def test_an_old_unpaid_checkout_is_reused_not_doubled(
+    db_client: AsyncClient, seeded: AsyncSession, db: AsyncSession, razorpay: list
+) -> None:
+    """M3 (rv3 probe): a checkout left open for hours is still the one handed back."""
+    from sqlalchemy import text, update
+
+    from app.models import Subscription
+
+    await sign_up(db_client, "asha@example.in")
+    first = await subscribe(db_client)
+    await db.execute(update(Subscription).values(created_at=text("now() - interval '3 days'")))
+    await db.commit()
+    assert await subscribe(db_client) == first and len(razorpay) == 1
+
+
+async def test_a_same_second_cancel_beats_a_late_activation(
+    db_client: AsyncClient, seeded: AsyncSession, razorpay: list
+) -> None:
+    """L1: events in the same second, arriving reversed, don't leave a cancelled user on Pro."""
+    await sign_up(db_client, "asha@example.in")
+    sid = await subscribe(db_client)
+    await hook(db_client, event("subscription.activated", sid, 1_000, "active"), "a")
+    await hook(db_client, event("subscription.cancelled", sid, 2_000, "cancelled"), "c")
+    await hook(db_client, event("subscription.charged", sid, 2_000, "active"), "d")
+    assert await plan(db_client) == "free"

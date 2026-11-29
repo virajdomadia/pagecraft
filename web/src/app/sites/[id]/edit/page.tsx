@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   try {
     const site = await loadOr404<SiteDetail>(`/sites/${id}`);
-    return { title: `${site.name} — editor · Pagecraft` };
+    return { title: `${site.name}: editor · Pagecraft` };
   } catch {
     return { title: "Editor · Pagecraft" };
   }
