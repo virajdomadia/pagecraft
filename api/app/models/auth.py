@@ -71,3 +71,32 @@ class PasswordReset(CreatedMixin, Base):
     )
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Subscription(UuidMixin, CreatedMixin, Base):
+    """One Razorpay subscription (A1). Never overwritten, so a late webhook finds its row."""
+
+    __tablename__ = "subscriptions"
+    __table_args__ = (Index("ix_subscriptions_user_id", "user_id"),)
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    razorpay_subscription_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    short_url: Mapped[str] = mapped_column(Text, nullable=False)  # Razorpay's hosted checkout
+    current_end: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # `created_at` of the newest webhook event applied: an older one arriving late is ignored.
+    event_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class WebhookEvent(Base):
+    """Razorpay deliveries already handled (`sha256:` of the signed body): a replay does
+    nothing."""
+
+    __tablename__ = "webhook_events"
+
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    received_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )

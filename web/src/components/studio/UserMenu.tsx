@@ -73,6 +73,11 @@ export function UserMenu({ me }: { me: Me }) {
               {me.demo ? "Demo sandbox · resets after 24 hours" : `${me.plan === "pro" ? "Pro" : "Free"} plan`}
             </p>
           </div>
+          {me.plan !== "pro" && (
+            <Link href="/upgrade" className="mt-1 block rounded-[3px] px-2 py-2 text-sm font-semibold text-guide no-underline hover:bg-guide-soft">
+              Upgrade to Pro
+            </Link>
+          )}
           <Link href="/" className="mt-1 block rounded-[3px] px-2 py-2 text-sm no-underline hover:bg-guide-soft">
             Pagecraft home
           </Link>

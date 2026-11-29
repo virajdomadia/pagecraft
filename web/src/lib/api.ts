@@ -27,6 +27,9 @@ export type InviteOut = Schemas["InviteOut"];
 export type InviteCreated = Schemas["InviteCreated"];
 export type InvitePreview = Schemas["InvitePreview"];
 export type ForgotOut = Schemas["ForgotOut"];
+export type BillingOut = Schemas["BillingOut"];
+export type SubscribeOut = Schemas["SubscribeOut"];
+export type SubmissionOut = Schemas["SubmissionOut"];
 
 export class ApiError extends Error {
   constructor(

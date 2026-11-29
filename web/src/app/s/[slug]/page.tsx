@@ -78,7 +78,7 @@ export default async function PublishedPage({ params }: Props) {
         {site.plan !== "pro" && <Badge />}
       </SiteRenderer>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(site, `${pagecraft.url}/s/${slug}`) }} />
-      <SiteScript />
+      <SiteScript slug={site.slug} />
     </>
   );
 }

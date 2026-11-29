@@ -795,6 +795,73 @@ a.pc-contact__value {
   display: grid;
   gap: 40px;
 }
+/* the message form (v3 A2) */
+.pc-form {
+  margin-top: 8px;
+}
+.pc-form__fields {
+  display: grid;
+  gap: 16px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.pc-form__field {
+  display: grid;
+  gap: 6px;
+}
+.pc-form__field input,
+.pc-form__field textarea {
+  font: inherit;
+  color: var(--pc-ink);
+  background: var(--pc-bg);
+  border: 1.5px solid var(--pc-line);
+  border-radius: var(--pc-btn-radius);
+  padding: 10px 12px;
+  min-height: 44px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.pc-form__field textarea {
+  resize: vertical;
+  border-radius: min(var(--pc-btn-radius), 12px);
+}
+.pc-form__field input:focus-visible,
+.pc-form__field textarea:focus-visible {
+  outline: 2px solid var(--pc-accent);
+  outline-offset: 1px;
+}
+.pc-form__trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.pc-form__status {
+  margin: 12px 0 0;
+  color: var(--pc-muted);
+}
+.pc-form__status:empty {
+  display: none;
+}
+.pc-form[data-sent] .pc-form__status {
+  color: var(--pc-ink);
+  font-weight: 600;
+}
+.pc-form[data-sent] .pc-form__fields {
+  display: none;
+}
+@container pc-site (min-width: 600px) {
+  .pc-form__fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pc-form__wide {
+    grid-column: 1 / -1;
+  }
+}
+
 @container pc-site (min-width: 600px) {
   .pc-contact--details .pc-contact__grid {
     grid-template-columns: repeat(2, 1fr);

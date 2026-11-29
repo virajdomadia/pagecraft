@@ -97,6 +97,8 @@ class SiteCard(ApiModel):
     protected: bool
     # Theme + the first sections (nav, hero) — the dashboard renders a live mini hero (R1).
     preview: SiteContentModel
+    unread: int  # contact-form messages nobody opened yet (A2)
+    views: list[int]  # visitors per day, last 30 days (A3)
 
 
 class Member(ApiModel):
@@ -313,3 +315,45 @@ class SnapshotContent(ApiModel):
     label: str
     created_at: datetime
     content: SiteContentModel
+
+
+# --- billing (A1) -------------------------------------------------------------------------------
+
+
+class BillingOut(ApiModel):
+    plan: Literal["free", "pro"]
+    enabled: bool  # false: Pro isn't on sale yet (no Razorpay keys)
+    test_mode: bool
+    price: str
+    status: str | None  # the subscription's Razorpay status, if one was started
+    current_end: datetime | None
+
+
+class SubscribeOut(ApiModel):
+    subscription_id: str
+    short_url: str  # Razorpay's hosted checkout
+
+
+# --- contact form + inbox (A2) ------------------------------------------------------------------
+
+
+class SubmissionIn(ApiModel):
+    model_config = ConfigDict(str_strip_whitespace=True)  # a blank name or message is refused
+
+    name: str = Field(min_length=1, max_length=80)
+    email: str = Field(max_length=254, pattern=r"^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$")
+    message: str = Field(min_length=1, max_length=2000)
+    website: str = Field(default="", max_length=300)  # honeypot: people never see it
+
+
+class ReadIn(ApiModel):
+    up_to: datetime
+
+
+class SubmissionOut(ApiModel):
+    id: uuid.UUID
+    name: str
+    email: str
+    message: str
+    read: bool
+    created_at: datetime

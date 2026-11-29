@@ -38,6 +38,14 @@ class Settings(BaseSettings):
     smtp_password: SecretStr | None = None
     mail_from: str | None = None  # e.g. "Pagecraft <hello@…>"; defaults to smtp_user
 
+    # --- Billing (A1): Razorpay subscriptions. Unset → the upgrade page says Pro isn't on sale
+    # yet. `rzp_test_` keys are test mode; demo sandboxes may only ever use those. The plan id
+    # comes from `scripts/razorpay_plan.py`. ---
+    razorpay_key_id: str | None = None
+    razorpay_key_secret: SecretStr | None = None
+    razorpay_webhook_secret: SecretStr | None = None
+    razorpay_plan_id: str | None = None
+
     # --- Cross-service ---
     # Where the web app lives: the revalidate hook and the secure-cookie decision.
     web_url: str = "http://localhost:3000"

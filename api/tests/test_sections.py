@@ -16,10 +16,11 @@ SNAPSHOT = Path(__file__).with_name("catalog.snapshot.json")
 WEB_PUBLIC = Path(__file__).resolve().parents[2] / "web" / "public"
 
 
-def test_six_templates_in_order() -> None:
+def test_nine_templates_in_order_three_premium() -> None:
     specs = load_templates()
     assert [s.key for s in specs] == list(TEMPLATE_KEYS)
-    assert len({s.showcase_slug for s in specs}) == 6
+    assert len({s.showcase_slug for s in specs}) == 9
+    assert [s.key for s in specs if s.premium] == ["photographer", "boutique", "clinic"]
 
 
 @pytest.mark.parametrize("spec", load_templates(), ids=lambda s: s.key)

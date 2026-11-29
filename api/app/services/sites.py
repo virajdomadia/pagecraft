@@ -14,7 +14,7 @@ from app.deps import Access
 from app.errors import ApiError
 from app.models import Publication, Site, SiteMember, Template, User
 from app.schemas.models import Member, SeoIn, SiteCard, SiteContentModel, SiteDetail
-from app.services import crdt, documents, uploads
+from app.services import crdt, documents, uploads, visitors
 from app.services.publish import check_slug, site_url, slug_taken
 from app.services.slugs import slugify, suggest
 
@@ -73,11 +73,13 @@ async def create_site(
     # Serialise one user's creates, so parallel requests can't each pass the limit (L1).
     await db.execute(select(User.id).where(User.id == user.id).with_for_update())
     if await owned_count(db, user) >= site_limit(user):
+        limit = site_limit(user)
+        plan = "Pro" if user.plan == "pro" else "free"
         raise ApiError(
             "plan_limit",
-            f"The free plan includes {FREE_SITE_LIMIT} sites — delete one to make another",
+            f"The {plan} plan includes {limit} sites — delete one to make another",
             status=402,
-            details={"limit": FREE_SITE_LIMIT},
+            details={"limit": limit},
         )
 
     template_name = crdt.export(crdt.load(tpl.snapshot))["site"].get("name")
@@ -97,7 +99,14 @@ def _preview(content: dict[str, Any]) -> SiteContentModel:
 
 
 def card(
-    site: Site, role: str, content: dict[str, Any], settings: Settings, user: User
+    site: Site,
+    role: str,
+    content: dict[str, Any],
+    settings: Settings,
+    user: User,
+    *,
+    unread: int = 0,
+    views: list[int] | None = None,
 ) -> SiteCard:
     published = site.published_at is not None
     return SiteCard(
@@ -112,6 +121,8 @@ def card(
         role=role,  # type: ignore[arg-type]
         protected=user.demo,
         preview=_preview(content),
+        unread=unread,
+        views=views if views is not None else [0] * visitors.WINDOW,
     )
 
 
@@ -124,10 +135,12 @@ async def list_cards(db: AsyncSession, user: User, settings: Settings) -> list[S
             .order_by(Site.updated_at.desc())
         )
     ).all()
+    numbers = await visitors.stats(db, [site.id for site, _ in rows])
     cards = []
     for site, role in rows:
         content = await documents.current_content(db, site)
-        cards.append(card(site, role, content, settings, user))
+        unread, views = numbers[site.id]
+        cards.append(card(site, role, content, settings, user, unread=unread, views=views))
     return cards
 
 
@@ -205,6 +218,7 @@ async def open_demo(db: AsyncSession, persona: str, settings: Settings) -> User:
         db, people["creator"], name="Kaapi Corner", template_key="cafe", slug=None
     )
     db.add(SiteMember(site_id=site.id, user_id=people["collaborator"].id, role="editor"))
+    db.add_all(visitors.demo_extras(site.id))
     await db.commit()
     return people[persona]
 

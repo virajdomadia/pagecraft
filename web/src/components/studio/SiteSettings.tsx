@@ -91,10 +91,20 @@ export function SiteSettings({ initial, me }: { initial: SiteDetail; me: Me }) {
         <People site={site} me={me} owner={owner} onChange={setSite} />
         <Card id="plan" title="Plan">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-ink-2">
-              <b className="text-ink">Free</b>: up to 3 sites, a Pagecraft address and a small “Made with Pagecraft” badge on the published page.
-            </p>
-            <span className="rounded-full border border-line px-2.5 py-1 font-mono text-xs text-muted">Pro coming soon</span>
+            {me.plan === "pro" ? (
+              <p className="text-sm text-ink-2">
+                <b className="text-ink">Pro</b>: up to 20 sites, the premium templates and no badge on the published page.
+              </p>
+            ) : (
+              <>
+                <p className="text-sm text-ink-2">
+                  <b className="text-ink">Free</b>: up to 3 sites, a Pagecraft address and a small “Made with Pagecraft” badge on the published page.
+                </p>
+                <Link href="/upgrade" className="rounded-[3px] border border-guide/60 px-3 py-1.5 text-sm font-semibold text-guide no-underline hover:border-guide">
+                  See Pro
+                </Link>
+              </>
+            )}
           </div>
         </Card>
         <Danger site={site} owner={owner && !locked} onDeleted={() => router.push("/sites")} />
