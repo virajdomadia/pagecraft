@@ -33,7 +33,7 @@ Known gaps (by plan, not oversight): published sites share the studio's origin (
 | Rate limits (new) | forgot 10/h per IP and 3/h per email (silent), reset 20/h per IP, teammate 30/h per IP, "Before restore" snapshot 10/h per user (a restore past it goes ahead without the extra snapshot), publish 30/h per user |
 | Autosave queue | Unsent edits are kept in `localStorage` per site, per user and per tab; a reload only re-sends its own user's edits |
 
-Open decisions: SMTP is off in production, so resets and invite mail don't go out; accounts are not email-verified (an address can be claimed by whoever signs up first, and anyone holding an invite link can sign up as its address). Turning email on should come with sign-up verification.
+Open decisions: SMTP is off in production, so resets and invite mail don't go out. Email verification exists but is enforced only while email is on (29 Nov): a new account gets a one-time link (`/verify#token=…`, only the hash is stored, a resend replaces it, 3 resends/h) and can edit drafts but not publish or invite until it uses it; demo sandboxes are exempt and accounts from before migration 0006 count as verified. While email stays off, an address can still be claimed by whoever signs up first.
 
 ## Lighthouse — published templates (mobile, production build)
 | Site | Accessibility | Best practices | SEO |

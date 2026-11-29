@@ -379,6 +379,10 @@
             ],
             "title": "Plan",
             "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
           }
         },
         "required": [
@@ -387,7 +391,8 @@
           "email",
           "plan",
           "avatar_colour",
-          "demo"
+          "demo",
+          "verified"
         ],
         "title": "Me",
         "type": "object"
@@ -1311,6 +1316,21 @@
         "title": "UploadOut",
         "type": "object"
       },
+      "VerifyIn": {
+        "properties": {
+          "token": {
+            "maxLength": 100,
+            "minLength": 10,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "VerifyIn",
+        "type": "object"
+      },
       "YId": {
         "additionalProperties": false,
         "properties": {
@@ -1662,6 +1682,72 @@
           }
         },
         "summary": "Sign Up",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/verify": {
+      "post": {
+        "description": "Confirms the address from the emailed link (it works once; a newer link replaces it).",
+        "operationId": "verify_auth_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Verify",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/verify/resend": {
+      "post": {
+        "operationId": "resend_verify_auth_verify_resend_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Resend Verify",
         "tags": [
           "auth"
         ]

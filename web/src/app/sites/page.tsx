@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteCardView } from "@/components/studio/SiteCardView";
 import { AppBar } from "@/components/studio/AppBar";
+import { VerifyBanner } from "@/components/studio/VerifyBanner";
 import type { SitesOut } from "@/lib/api";
 import { requireMe, serverApi } from "@/lib/server-api";
 
@@ -40,6 +41,8 @@ export default async function Dashboard() {
             </p>
           )}
         </div>
+
+        {!me.verified && <VerifyBanner email={me.email} />}
 
         {sites.length === 0 ? (
           <div className="bp-grid bp-corners mt-10 grid place-items-center rounded-[4px] border border-dashed border-guide/50 px-6 py-16 text-center">

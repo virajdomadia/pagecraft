@@ -5,6 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from sqlalchemy.exc import IntegrityError
 
+from app.config import Settings
 from app.deps import AppSettings, CurrentUser, Db, current_user
 from app.errors import ApiError
 from app.models import User
@@ -17,19 +18,33 @@ from app.schemas.models import (
     SignIn,
     SignUp,
     TeammateOut,
+    VerifyIn,
 )
 from app.services import auth, email, invites, limits, sites
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
-def me(user: User) -> Me:
-    return Me.model_validate(user)
+def me(user: User, settings: Settings) -> Me:
+    return Me(
+        id=user.id,
+        name=user.name,
+        email=user.email,
+        plan=user.plan,  # type: ignore[arg-type]
+        avatar_colour=user.avatar_colour,
+        demo=user.demo,
+        verified=invites.is_verified(user, settings),
+    )
 
 
 @router.post("/sign-up", response_model=Me, status_code=201)
 async def sign_up(
-    body: SignUp, request: Request, response: Response, db: Db, settings: AppSettings
+    body: SignUp,
+    request: Request,
+    response: Response,
+    db: Db,
+    settings: AppSettings,
+    later: BackgroundTasks,
 ) -> Me:
     await limits.hit(db, f"sign-up:{limits.client_ip(request)}", 10, limits.HOUR)
     email = auth.normalise_email(body.email)
@@ -47,9 +62,12 @@ async def sign_up(
         raise ApiError(
             "email_taken", "There is already an account with that email — sign in", status=409
         ) from exc
-    session, token = await auth.open_session(db, user)
+    link = invites.start_verify(user, settings)
+    session, token = await auth.open_session(db, user)  # commits
+    if link:
+        later.add_task(invites.send_verify, settings, user.email, link)
     auth.set_session_cookie(response, token, session.expires_at, settings)
-    return me(user)
+    return me(user, settings)
 
 
 @router.post("/sign-in", response_model=Me)
@@ -63,7 +81,7 @@ async def sign_in(
         raise ApiError("unauthorized", "That email and password don't match")
     user, session, token = result
     auth.set_session_cookie(response, token, session.expires_at, settings)
-    return me(user)
+    return me(user, settings)
 
 
 @router.post("/demo", response_model=Me)
@@ -78,12 +96,12 @@ async def demo(
     user = await sites.open_demo(db, body.as_, settings)
     session, token = await auth.open_session(db, user)
     auth.set_session_cookie(response, token, session.expires_at, settings)
-    return me(user)
+    return me(user, settings)
 
 
 @router.post("/demo/teammate", response_model=TeammateOut)
 async def demo_teammate(
-    request: Request, response: Response, db: Db, user: CurrentUser
+    request: Request, response: Response, db: Db, user: CurrentUser, settings: AppSettings
 ) -> TeammateOut:
     """L3 "Open as your teammate": a session for the other demo user of this sandbox, returned
     in the body (not as a cookie) so this tab stays signed in as itself."""
@@ -91,7 +109,7 @@ async def demo_teammate(
     partner = await sites.demo_teammate(db, user)
     _, token = await auth.open_session(db, partner)
     response.headers["Cache-Control"] = "no-store"
-    return TeammateOut(token=token, me=me(partner))
+    return TeammateOut(token=token, me=me(partner, settings))
 
 
 @router.get("/forgot", response_model=ForgotOut)
@@ -129,7 +147,28 @@ async def reset(
     user = await invites.finish_reset(db, body.token, body.password)
     session, token = await auth.open_session(db, user)
     auth.set_session_cookie(response, token, session.expires_at, settings)
-    return me(user)
+    return me(user, settings)
+
+
+@router.post("/verify", response_model=Me)
+async def verify(body: VerifyIn, request: Request, db: Db, settings: AppSettings) -> Me:
+    """Confirms the address from the emailed link (it works once; a newer link replaces it)."""
+    await limits.hit(db, f"verify:{limits.client_ip(request)}", 20, limits.HOUR)
+    return me(await invites.finish_verify(db, body.token), settings)
+
+
+@router.post("/verify/resend", status_code=204)
+async def resend_verify(
+    db: Db, user: CurrentUser, settings: AppSettings, later: BackgroundTasks
+) -> Response:
+    if invites.is_verified(user, settings):
+        return Response(status_code=204)
+    await limits.hit(db, f"verify-mail:{user.id}", 3, limits.HOUR)
+    link = invites.start_verify(user, settings)
+    await db.commit()
+    if link:
+        later.add_task(invites.send_verify, settings, user.email, link)
+    return Response(status_code=204)
 
 
 @router.post("/sign-out", status_code=204)
@@ -143,7 +182,7 @@ async def sign_out(request: Request, db: Db, settings: AppSettings) -> Response:
 
 
 @router.get("/me", response_model=Me)
-async def get_me(user: Annotated[User | None, Depends(current_user)]) -> Me:
+async def get_me(user: Annotated[User | None, Depends(current_user)], settings: AppSettings) -> Me:
     if user is None:
         raise ApiError("unauthorized", "Not signed in")
-    return me(user)
+    return me(user, settings)

@@ -25,6 +25,10 @@ class User(UuidMixin, CreatedMixin, Base):
     avatar_colour: Mapped[str] = mapped_column(Text, nullable=False, server_default="#4338CA")
     # The landing page's demo logins and the platform user: shared by every visitor.
     demo: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    # Email verification, only enforced while email is on (services/invites.py). Accounts from
+    # before it existed were backfilled as verified.
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verify_token_hash: Mapped[str | None] = mapped_column(Text, unique=True)  # newest link only
 
     sessions: Mapped[list["Session"]] = relationship(back_populates="user")
 

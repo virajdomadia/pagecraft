@@ -25,6 +25,8 @@ class Me(ApiModel):
     plan: Literal["free", "pro"]
     avatar_colour: str
     demo: bool
+    # False only while email is on and the address isn't confirmed: publish and invites wait.
+    verified: bool
 
 
 class SignUp(ApiModel):
@@ -276,6 +278,10 @@ class InvitePreview(ApiModel):
     email: str
     status: Literal["pending", "used", "expired"]
     demo: bool
+
+
+class VerifyIn(ApiModel):
+    token: str = Field(min_length=10, max_length=100)
 
 
 class ForgotIn(ApiModel):
