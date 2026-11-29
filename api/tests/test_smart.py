@@ -101,8 +101,8 @@ async def test_daily_caps_per_user_and_tighter_in_the_demo(
         assert (await db_client.post(f"/sites/{sid}/ai/rewrite", json=REWRITE)).status_code == 200
     assert (await db_client.post(f"/sites/{sid}/ai/rewrite", json=REWRITE)).status_code == 429
 
-    # And one ceiling for everyone, whoever asks.
-    monkeypatch.setattr(copy_ai, "ALL_PER_DAY", copy_ai.DEMO_PER_DAY + 1)
+    # Real accounts share their own ceiling: the demo's calls didn't use it up.
+    monkeypatch.setattr(copy_ai, "ALL_PER_DAY", 1)
     real = await cafe(db_client)
     assert (await db_client.post(f"/sites/{real}/ai/rewrite", json=REWRITE)).status_code == 200
     assert (await db_client.post(f"/sites/{real}/ai/rewrite", json=REWRITE)).status_code == 429
@@ -198,3 +198,25 @@ async def test_duplicate_copies_the_current_page_within_the_plan(
     # The free plan's three sites: the third duplicate is refused.
     assert (await db_client.post(f"/sites/{sid}/duplicate")).status_code == 201
     assert (await db_client.post(f"/sites/{sid}/duplicate")).status_code == 402
+
+
+async def test_a_duplicate_gets_its_own_copies_of_uploaded_images(
+    db_client: AsyncClient, seeded: AsyncSession, db: AsyncSession
+) -> None:
+    import uuid
+
+    from app.models import Upload
+    from app.services import uploads
+    from tests.settings import make_settings
+
+    sid = uuid.UUID(await cafe(db_client))
+    row = Upload(site_id=sid, content_type="image/png", data=b"png", width=1, height=1)
+    db.add(row)
+    await db.commit()
+    url = f"/api/media/{row.id}.png"
+    content = {"sections": [{"props": {"image": {"url": url}, "bg": "/templates/cafe/hero.jpg"}}]}
+    copied, rows = await uploads.copy_images(db, content, sid, uuid.uuid4(), make_settings())
+    new_url = copied["sections"][0]["props"]["image"]["url"]
+    assert new_url == f"/api/media/{rows[0].id}.png" and new_url != url
+    assert copied["sections"][0]["props"]["bg"] == "/templates/cafe/hero.jpg"  # shared files stay
+    assert rows[0].data == b"png"

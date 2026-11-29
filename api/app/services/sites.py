@@ -63,6 +63,7 @@ async def create_site(
     template_key: str,
     slug: str | None,
     content: dict[str, Any] | None = None,
+    site_id: uuid.UUID | None = None,
 ) -> Site:
     """From the template, or from `content` (a duplicate's current page, A6)."""
     tpl = await db.get(Template, template_key)
@@ -94,6 +95,8 @@ async def create_site(
     edit = crdt.server_edit(base, [], rename_in_doc(name, old_name))
     snapshot = crdt.compact(base, [edit] if edit else [])
     site = Site(name=name, template=tpl.key, slug=wanted, snapshot=snapshot, created_by=user.id)
+    if site_id is not None:
+        site.id = site_id
     db.add(site)
     await db.flush()
     db.add(SiteMember(site_id=site.id, user_id=user.id, role="owner"))

@@ -11,7 +11,7 @@ import logging
 from typing import Any, get_args, get_origin
 
 import anthropic
-from pydantic import AfterValidator, BaseModel
+from pydantic import AfterValidator, BaseModel, ValidationError
 
 from app.config import Settings
 from app.errors import ApiError
@@ -24,6 +24,7 @@ USER_PER_DAY = 40
 DEMO_PER_DAY = 5
 DEMO_IP_PER_DAY = 15
 ALL_PER_DAY = 400  # Haiku at ~1k tokens a call: well under a dollar a day at the ceiling
+DEMO_ALL_PER_DAY = 100  # every demo sandbox together, so the demo can't use up real users' calls
 
 SYSTEM = (
     "You write website copy for small Indian businesses. You are given one field of a page "
@@ -103,7 +104,7 @@ async def ask(settings: Settings, system: str, prompt: str) -> list[str]:
         )
     except anthropic.RateLimitError as exc:
         raise ApiError("unavailable", "The AI is busy right now. Try again in a minute") from exc
-    except (anthropic.APIStatusError, anthropic.APIConnectionError) as exc:
+    except (anthropic.APIStatusError, anthropic.APIConnectionError, ValidationError) as exc:
         log.warning("Claude call failed: %s", type(exc).__name__)
         raise ApiError("unavailable", "The AI couldn't answer just now. Try again") from exc
     finally:

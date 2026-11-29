@@ -9,8 +9,10 @@ otherwise the bytes go to the `uploads` table and are served at `/media/{id}` (t
 
 import io
 import logging
+import re
 import uuid
 from dataclasses import dataclass
+from typing import Any
 
 import httpx
 from PIL import Image, UnidentifiedImageError
@@ -139,3 +141,74 @@ async def delete_prefix(
                 params["cursor"] = body["cursor"]
     except Exception:  # orphaned images are harmless; the site row is already gone
         log.warning("Blob cleanup failed for site %s", site_id, exc_info=True)
+
+
+MEDIA_URL = re.compile(r"^/api/media/([0-9a-f-]{36})(\.[a-z]+)?$")
+
+
+async def copy_images(
+    db: AsyncSession,
+    content: dict[str, Any],
+    src: uuid.UUID,
+    dst: uuid.UUID,
+    settings: Settings,
+    *,
+    transport: httpx.AsyncBaseTransport | None = None,
+) -> tuple[dict[str, Any], list[Upload]]:
+    """A duplicate's own copies of the source site's uploads (A6) → (content with the new URLs,
+    Upload rows to add once the new site exists). Template photos are shared files and stay."""
+    blob_part = f"/sites/{src}/"
+    rows: list[Upload] = []
+    copied: dict[str, str] = {}
+    client = httpx.AsyncClient(transport=transport, timeout=TIMEOUT)
+
+    async def copy(url: str) -> str:
+        if url in copied:
+            return copied[url]
+        new = url
+        media = MEDIA_URL.match(url)
+        if media:
+            row = await db.get(Upload, uuid.UUID(media.group(1)))
+            if row is not None and row.site_id == src:
+                clone = Upload(
+                    id=uuid.uuid4(),
+                    site_id=dst,
+                    content_type=row.content_type,
+                    data=row.data,
+                    width=row.width,
+                    height=row.height,
+                )
+                rows.append(clone)
+                new = f"/api/media/{clone.id}{media.group(2) or ''}"
+        elif blob_part in url and settings.blob_read_write_token is not None:
+            res = await client.get(url)
+            if res.is_success:
+                ext = url.rsplit(".", 1)[-1]
+                pathname = f"sites/{dst}/{uuid.uuid4().hex}.{ext}"
+                headers = {
+                    "Authorization": f"Bearer {settings.blob_read_write_token.get_secret_value()}",
+                    "x-api-version": "7",
+                    "x-content-type": res.headers.get("content-type", "image/jpeg"),
+                    "x-add-random-suffix": "0",
+                }
+                put = await client.put(
+                    f"{BLOB_API}/{pathname}", content=res.content, headers=headers
+                )
+                if put.is_success:
+                    new = str(put.json()["url"])
+        copied[url] = new
+        return new
+
+    async def walk(value: Any) -> Any:
+        if isinstance(value, dict):
+            return {k: await walk(v) for k, v in value.items()}
+        if isinstance(value, list):
+            return [await walk(v) for v in value]
+        if isinstance(value, str) and (value.startswith("/api/media/") or blob_part in value):
+            return await copy(value)
+        return value
+
+    try:
+        return await walk(content), rows
+    finally:
+        await client.aclose()

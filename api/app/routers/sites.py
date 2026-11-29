@@ -318,9 +318,10 @@ async def ai_rewrite(
         await limits.hit(
             db, f"ai-ip:{limits.client_ip(request)}", copy_ai.DEMO_IP_PER_DAY, limits.DAY
         )
+        await limits.hit(db, "ai-demo-all", copy_ai.DEMO_ALL_PER_DAY, limits.DAY)
     else:
         await limits.hit(db, f"ai:{user.id}", copy_ai.USER_PER_DAY, limits.DAY)
-    await limits.hit(db, "ai-all", copy_ai.ALL_PER_DAY, limits.DAY)
+        await limits.hit(db, "ai-all", copy_ai.ALL_PER_DAY, limits.DAY)
     current = copy_ai.value_at(section.get("props", {}), body.path)
     field = ".".join(str(p) for p in body.path)
     prompt = copy_ai.build_prompt(
@@ -360,10 +361,10 @@ async def list_comments(access: Member, db: Db) -> list[CommentOut]:
         select(Comment, User)
         .outerjoin(User, User.id == Comment.author_id)
         .where(Comment.site_id == access.site.id)
-        .order_by(Comment.created_at)
+        .order_by(Comment.created_at.desc())
         .limit(500)
     )
-    return [_comment_out(c, u) for c, u in rows]
+    return [_comment_out(c, u) for c, u in reversed(rows.all())]
 
 
 @router.post("/sites/{site_id}/comments", response_model=CommentOut, status_code=201)
@@ -398,6 +399,9 @@ async def duplicate_site(access: Member, db: Db, settings: AppSettings) -> SiteC
     await limits.hit(db, f"create-site:{access.user.id}", 20, limits.HOUR)
     content = await documents.current_content(db, access.site)
     name = f"{access.site.name[:55]} copy"
+    new_id = uuid.uuid4()
+    # Its own copies of uploaded images: deleting the original deletes the original's images.
+    content, rows = await uploads.copy_images(db, content, access.site.id, new_id, settings)
     site = await sites.create_site(
         db,
         access.user,
@@ -405,7 +409,11 @@ async def duplicate_site(access: Member, db: Db, settings: AppSettings) -> SiteC
         template_key=access.site.template,
         slug=await sites.slug_suggestion(db, slugs.slugify(name), None),
         content=content,
+        site_id=new_id,
     )
+    if rows:
+        db.add_all(rows)
+        await db.commit()
     return sites.card(
         site, "owner", await documents.current_content(db, site), settings, access.user
     )

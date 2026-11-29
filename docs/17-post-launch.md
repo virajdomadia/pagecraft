@@ -12,7 +12,7 @@
 |---|---|---|
 | Webhook failures | Razorpay dashboard → Webhooks → delivery log | Any non-2xx: check `RAZORPAY_WEBHOOK_SECRET` matches |
 | Plan out of sync | `subscriptions.status` vs `users.plan` | A user paid but is Free: replay the event from Razorpay (dedupe makes it safe) |
-| AI spend | Anthropic console, usage | Daily spend near the cap: `ai-all` (400/day) is the ceiling; lower `USER_PER_DAY` first |
+| AI spend | Anthropic console, usage | Daily spend near the cap: `ai-all` (400/day, real accounts) and `ai-demo-all` (100/day, demo) are the ceilings; lower `USER_PER_DAY` first |
 | Rate limits | `rate_hits` keys `submit:*`, `view:*`, `ai:*` | One key at its cap every day: a bot; block at the edge |
 | Stream load | Neon compute hours | Climbing with few users: tabs not going idle (see 12 §v2) |
 
