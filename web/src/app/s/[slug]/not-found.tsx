@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/studio/Logo";
+import { site as pagecraft } from "@/lib/site";
 
-/** S11 — what a visitor sees at an unpublished or unknown address: honest, small, one way out. */
+/** S11: what a visitor sees (also on a custom domain, so the links are absolute) at an unpublished or unknown address: honest, small, one way out. */
 export default function NotPublished() {
   return (
     <main className="bp-grid grid min-h-dvh place-items-center px-5 py-16 text-ink">
@@ -13,10 +14,10 @@ export default function NotPublished() {
           Its owner may have taken it down or moved it to a new address. If it&apos;s yours, sign in to publish it again.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          <Link href="/" className="inline-flex min-h-11 items-center rounded-[3px] bg-guide px-4 font-bold text-white no-underline hover:bg-guide-hover">
+          <Link href={`${pagecraft.url}/`} className="inline-flex min-h-11 items-center rounded-[3px] bg-guide px-4 font-bold text-white no-underline hover:bg-guide-hover">
             Make a site with Pagecraft
           </Link>
-          <a href="/sites" className="inline-flex min-h-11 items-center rounded-[3px] border border-line px-4 font-semibold no-underline hover:border-ink">
+          <a href={`${pagecraft.url}/sites`} className="inline-flex min-h-11 items-center rounded-[3px] border border-line px-4 font-semibold no-underline hover:border-ink">
             Your sites
           </a>
         </div>

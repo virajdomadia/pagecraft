@@ -13,8 +13,8 @@ from sqlalchemy.orm import aliased
 from app.deps import AppSettings, Db
 from app.errors import ApiError
 from app.models import Publication, Site, SiteMember, Upload, User
-from app.schemas.models import Health, PublishedSite, SeoIn, SiteContentModel, SubmissionIn
-from app.services import billing, limits, visitors
+from app.schemas.models import Health, HostOut, PublishedSite, SeoIn, SiteContentModel, SubmissionIn
+from app.services import billing, domains, limits, visitors
 from app.services.sites import DEMO_TTL
 
 router = APIRouter(tags=["public"])
@@ -26,7 +26,11 @@ MEDIA_RE = re.compile(r"^([0-9a-f-]{36})(?:\.(?:jpg|png))?$")
 @router.get("/health", response_model=Health)
 async def health(settings: AppSettings) -> Health:
     return Health(
-        ok=True, service="pagecraft-api", version="1.0.0", billing=billing.enabled(settings)
+        ok=True,
+        service="pagecraft-api",
+        version="1.0.0",
+        billing=billing.enabled(settings),
+        domains=domains.enabled(settings),
     )
 
 
@@ -76,7 +80,16 @@ async def published_site(slug: str, response: Response, db: Db) -> PublishedSite
         template=site.template,
         demo=demo,
         published_at=site.published_at,  # type: ignore[arg-type]
+        custom_domain=site.custom_domain if site.domain_status == "live" else None,
     )
+
+
+@router.get("/public/hosts/{host}", response_model=HostOut)
+async def host_site(host: str, response: Response, db: Db) -> HostOut:
+    """D2: web's middleware sends any host that isn't Pagecraft's own here. Unknown hosts get a
+    200 with no slug, so the answer is cached the same way (web drops it on a change)."""
+    response.headers["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=60"
+    return HostOut(slug=await domains.resolve(db, host))
 
 
 @router.post("/public/sites/{slug}/submissions", status_code=204)

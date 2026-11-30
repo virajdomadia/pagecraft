@@ -88,6 +88,7 @@ async def test_health(client: AsyncClient) -> None:
         "service": "pagecraft-api",
         "version": "1.0.0",
         "billing": False,
+        "domains": False,
     }
 
 

@@ -237,6 +237,9 @@ async def test_a_domain_goes_pending_verified_live(
     # www redirects to the apex, set up in Vercel alongside it.
     assert vercel.domains["www.kaapicorner.in"]["redirect"] == "kaapicorner.in"
 
+    # The host doesn't resolve while pending: nobody gets the page before it's verified.
+    assert (await db_client.get("/public/hosts/kaapicorner.in")).json() == {"slug": None}
+
     vercel.txt_ok.add("kaapicorner.in")  # verified, but DNS doesn't point at Vercel yet
     out = (await db_client.get(f"/sites/{sid}/domain")).json()
     assert out["status"] == "pending" and "DNS" in out["problem"]
@@ -246,6 +249,13 @@ async def test_a_domain_goes_pending_verified_live(
     out = (await db_client.get(f"/sites/{sid}/domain")).json()
     assert out["status"] == "live" and out["problem"] is None
     assert "host:kaapicorner.in" in revalidated and any(t.startswith("site:") for t in revalidated)
+
+    res = await db_client.get("/public/hosts/KaapiCorner.in:443")
+    assert res.json() == {"slug": "chai-asha"}
+    # Canonical + OG prefer the domain once it's live.
+    assert (await db_client.get("/public/sites/chai-asha")).json()[
+        "custom_domain"
+    ] == "kaapicorner.in"
 
 
 async def test_a_subdomain_gets_a_cname_and_no_www(
@@ -258,6 +268,35 @@ async def test_a_subdomain_gets_a_cname_and_no_www(
     assert out["status"] == "pending" and out["redirect"] is None
     assert out["records"] == [{"type": "CNAME", "name": "menu", "value": "cname.vercel-dns.com"}]
     assert "www.menu.kaapicorner.in" not in vercel.domains
+
+
+# --- D2: host resolution -----------------------------------------------------------------------
+
+
+async def test_host_resolution(
+    db_client: AsyncClient, seeded: AsyncSession, vercel: FakeVercel, revalidated: list[str]
+) -> None:
+    res = await db_client.get("/public/hosts/nobody-has-this.in")
+    assert res.status_code == 200 and res.json() == {"slug": None}
+    assert "s-maxage=300" in res.headers["cache-control"]  # unknown hosts are cached too
+    assert (await db_client.get("/public/hosts/not a host")).json() == {"slug": None}
+
+    sid = await published_cafe(db_client)
+    vercel.dns_ok.add("kaapicorner.in")
+    out = (await db_client.post(f"/sites/{sid}/domain", json={"domain": "kaapicorner.in"})).json()
+    assert out["status"] == "live"  # nothing to prove and DNS already right
+    res = await db_client.get("/public/hosts/kaapicorner.in")
+    assert res.json() == {"slug": "chai-asha"} and "s-maxage=300" in res.headers["cache-control"]
+    assert (await db_client.get("/public/hosts/www.kaapicorner.in")).json() == {"slug": None}
+
+    # A new address: the host now maps to it, and its cached answer is dropped.
+    revalidated.clear()
+    res = await db_client.patch(f"/sites/{sid}", json={"slug": "chai-corner-in"})
+    assert res.status_code == 200, res.text
+    assert "host:kaapicorner.in" in revalidated
+    assert (await db_client.get("/public/hosts/kaapicorner.in")).json() == {
+        "slug": "chai-corner-in"
+    }
 
 
 # --- removal and errors ------------------------------------------------------------------------
@@ -274,8 +313,10 @@ async def test_removing_a_domain(
     assert (await db_client.delete(f"/sites/{sid}/domain")).status_code == 204
     assert vercel.domains == {}  # the domain and its www redirect
     assert "host:kaapicorner.in" in revalidated
+    assert (await db_client.get("/public/hosts/kaapicorner.in")).json() == {"slug": None}
     out = (await db_client.get(f"/sites/{sid}/domain")).json()
     assert out["domain"] is None and out["status"] == "none"
+    assert (await db_client.get("/public/sites/chai-asha")).json()["custom_domain"] is None
 
     # Already gone from Vercel (removed by hand): removing still works.
     await db_client.post(f"/sites/{sid}/domain", json={"domain": "kaapicorner.in"})
@@ -307,6 +348,7 @@ async def test_vercel_errors(
     vercel.fail = True
     out = (await db_client.get(f"/sites/{sid}/domain")).json()
     assert out["status"] == "live" and "Vercel" in out["problem"]
+    assert (await db_client.get("/public/hosts/kaapicorner.in")).json() == {"slug": "chai-asha"}
 
     # …and while removing: nothing changes, try again.
     res = await db_client.delete(f"/sites/{sid}/domain")
@@ -314,10 +356,11 @@ async def test_vercel_errors(
     vercel.fail = False
     assert (await db_client.get(f"/sites/{sid}/domain")).json()["domain"] == "kaapicorner.in"
 
-    # Removed in Vercel by hand: the panel says so.
+    # Removed in Vercel by hand: the panel says so and the host stops resolving.
     vercel.domains.clear()
     out = (await db_client.get(f"/sites/{sid}/domain")).json()
     assert out["status"] == "pending" and "Remove it and add it again" in out["problem"]
+    assert (await db_client.get("/public/hosts/kaapicorner.in")).json() == {"slug": None}
 
 
 # --- takeover and abuse ------------------------------------------------------------------------

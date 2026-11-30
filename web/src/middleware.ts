@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { slugForHost } from "@/lib/hosts";
+import { customHost, slugForHost } from "@/lib/hosts";
 
 /**
  * Two jobs (04 §7, R1):
@@ -7,13 +7,28 @@ import { slugForHost } from "@/lib/hosts";
  * 2. The studio (`/sites/*`) needs a session: with no `pc_session` cookie, go to sign-in and come
  *    back. A present-but-expired cookie is caught by the page itself (the API answers 401), so
  *    this check needs no network.
+ * 2b. Any other host (D2) is a custom domain: rewrite to `/h/{host}/…`, which looks the host up
+ *    (cached, dropped on a change) and renders that site or a 404. Pagecraft's own hosts never
+ *    reach the lookup, and the middleware itself never waits on the network.
  * 3. `/api/*` is rewritten to the API, which then sees this proxy's address, not the visitor's.
  *    Pass the visitor's `x-real-ip` (Vercel sets it at its edge; a client can't) proven with
  *    PROXY_SECRET, so the API's per-IP rate limits see real visitors (the Frontrow recipe).
  */
 export function middleware(request: NextRequest) {
-  const slug = slugForHost(request.headers.get("host"), process.env.NEXT_PUBLIC_SITE_HOST || undefined);
+  const siteHost = process.env.NEXT_PUBLIC_SITE_HOST || undefined;
+  const host = request.headers.get("host");
+  const slug = slugForHost(host, siteHost);
+  const custom = slug ? null : customHost(host, siteHost);
   const { pathname, search } = request.nextUrl;
+
+  // A custom domain serves its published page only: the studio, sign-in and the rest stay on
+  // Pagecraft's own host (their cookies belong there). `/api/*` goes on as below.
+  if (custom && !pathname.startsWith("/api/")) {
+    if (pathname.startsWith("/_next") || pathname.startsWith("/templates/")) return NextResponse.next();
+    const url = request.nextUrl.clone();
+    url.pathname = `/h/${custom}${pathname === "/" ? "" : pathname}`;
+    return NextResponse.rewrite(url);
+  }
 
   // `/api/*` from a published subdomain (images, the contact form, the view beacon) goes on to
   // the API like any other, below.
