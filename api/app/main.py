@@ -16,7 +16,7 @@ from app.middleware import (
     RequestIdMiddleware,
     SameOriginWritesMiddleware,
 )
-from app.routers import auth, billing, github, invites, public, sites
+from app.routers import auth, billing, domains, github, invites, public, sites
 
 # Swagger UI from jsdelivr at an exact version, not FastAPI's floating `@5`.
 SWAGGER_UI = "https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.34.1"
@@ -56,6 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(invites.router)
     app.include_router(billing.router)
     app.include_router(github.router)
+    app.include_router(domains.router)
 
     @app.get("/docs", include_in_schema=False)
     async def docs() -> HTMLResponse:

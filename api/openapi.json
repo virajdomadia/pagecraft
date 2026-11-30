@@ -338,6 +338,29 @@
         "title": "DemoSignIn",
         "type": "object"
       },
+      "DnsRecord": {
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "value"
+        ],
+        "title": "DnsRecord",
+        "type": "object"
+      },
       "DocOut": {
         "properties": {
           "seq": {
@@ -362,6 +385,105 @@
           "seq"
         ],
         "title": "DocOut",
+        "type": "object"
+      },
+      "DomainIn": {
+        "properties": {
+          "domain": {
+            "maxLength": 300,
+            "title": "Domain",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain"
+        ],
+        "title": "DomainIn",
+        "type": "object"
+      },
+      "DomainStatus": {
+        "description": "S16 Settings → Domain (D1).",
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/DnsRecord"
+            },
+            "title": "Records",
+            "type": "array"
+          },
+          "redirect": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redirect"
+          },
+          "status": {
+            "enum": [
+              "none",
+              "pending",
+              "live"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "available",
+          "allowed",
+          "reason",
+          "domain",
+          "status",
+          "records",
+          "problem",
+          "redirect"
+        ],
+        "title": "DomainStatus",
         "type": "object"
       },
       "ForgotIn": {
@@ -3384,6 +3506,135 @@
         "summary": "Get Doc",
         "tags": [
           "sites"
+        ]
+      }
+    },
+    "/sites/{site_id}/domain": {
+      "delete": {
+        "operationId": "remove_domain_sites__site_id__domain_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Remove Domain",
+        "tags": [
+          "domains"
+        ]
+      },
+      "get": {
+        "description": "The panel polls this while the domain is pending; it's where pending → live happens.",
+        "operationId": "domain_status_sites__site_id__domain_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Domain Status",
+        "tags": [
+          "domains"
+        ]
+      },
+      "post": {
+        "operationId": "add_domain_sites__site_id__domain_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DomainStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Add Domain",
+        "tags": [
+          "domains"
         ]
       }
     },

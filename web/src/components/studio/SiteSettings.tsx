@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Avatar } from "@/components/studio/UserMenu";
 import { StatusPill } from "@/components/studio/SiteCardView";
-import { api, ApiError, errorMessage, toApiError, type GithubStatus, type InviteCreated, type InviteOut, type Me, type SiteDetail } from "@/lib/api";
+import { api, ApiError, errorMessage, toApiError, type DomainStatus, type GithubStatus, type InviteCreated, type InviteOut, type Me, type SiteDetail } from "@/lib/api";
 import type { Json } from "@/lib/doc/model";
 import { prettyHost } from "@/lib/hosts";
 import { tabHeaders } from "@/lib/tab-session";
@@ -52,6 +52,7 @@ export function SiteSettings({ initial, me }: { initial: SiteDetail; me: Me }) {
           {[
             ["general", "General"],
             ["address", "Address"],
+            ...(owner ? [["domain", "Domain"]] : []),
             ["publishing", "Publishing"],
             ["seo", "Search & sharing"],
             ["people", "People"],
@@ -88,6 +89,7 @@ export function SiteSettings({ initial, me }: { initial: SiteDetail; me: Me }) {
         )}
         <General site={site} owner={owner} onSaved={setSite} />
         <Address site={site} owner={owner && !locked} onSaved={setSite} />
+        {owner && <Domain site={site} />}
         <Publishing site={site} locked={locked} onChange={setSite} />
         <Seo site={site} owner={owner} onSaved={setSite} />
         <People site={site} me={me} owner={owner} onChange={setSite} />
@@ -720,6 +722,225 @@ function Github({ site }: { site: SiteDetail }) {
           )}
         </p>
       )}
+    </div>
+  );
+}
+
+const POLL_MS = 8000;
+const POLL_TRIES = 45; // about six minutes of "checking…", then a button
+
+/** Strip what people paste from the address bar: "https://www.kaapi.in/menu" → "www.kaapi.in". */
+function hostOnly(raw: string): string {
+  return raw.trim().replace(/^[a-z]+:\/\//i, "").split(/[/?#]/)[0];
+}
+
+/**
+ * S16 (D1): attach the site's own domain. Owner only. Vercel verifies it and checks DNS; this
+ * polls `GET /sites/{id}/domain` while it's pending, so pending → live shows without a reload.
+ */
+function Domain({ site }: { site: SiteDetail }) {
+  const [d, setD] = useState<DomainStatus | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [value, setValue] = useState("");
+  const [state, setState] = useState<{ busy?: string; error?: string }>({});
+  const [tries, setTries] = useState(0);
+  const [confirm, setConfirm] = useState(false);
+
+  useEffect(() => {
+    api<DomainStatus>(`/sites/${site.id}/domain`).then(setD, () => setLoadError(true));
+  }, [site.id]);
+
+  const pending = d?.status === "pending";
+  useEffect(() => {
+    if (!pending || tries >= POLL_TRIES) return;
+    const t = setTimeout(() => {
+      api<DomainStatus>(`/sites/${site.id}/domain`).then(
+        (s) => {
+          setD(s);
+          setTries((n) => n + 1);
+        },
+        () => setTries((n) => n + 1),
+      );
+    }, POLL_MS);
+    return () => clearTimeout(t);
+  }, [pending, tries, site.id]);
+
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    setState({ busy: "add" });
+    try {
+      setD(await api<DomainStatus>(`/sites/${site.id}/domain`, { method: "POST", json: { domain: hostOnly(value) } }));
+      setTries(0);
+      setState({});
+    } catch (err) {
+      setState({ error: errorMessage(err) });
+    }
+  }
+
+  async function remove() {
+    setState({ busy: "remove" });
+    try {
+      await api(`/sites/${site.id}/domain`, { method: "DELETE" });
+      setD((cur) => (cur ? { ...cur, domain: null, status: "none", records: [], problem: null, redirect: null } : cur));
+      setConfirm(false);
+      setState({});
+    } catch (err) {
+      setState({ error: errorMessage(err) });
+    }
+  }
+
+  const intro = (
+    <>
+      Serve this site at an address you own, like <span className="font-mono text-[13px]">kaapicorner.in</span>, with HTTPS. The Pagecraft address keeps working.
+    </>
+  );
+  if (loadError)
+    return (
+      <Card id="domain" title="Domain" intro={intro}>
+        <Notice>The domain status didn&apos;t load. Reload the page to try again.</Notice>
+      </Card>
+    );
+  if (!d)
+    return (
+      <Card id="domain" title="Domain" intro={intro}>
+        <div aria-busy="true" aria-label="Loading the domain" className="h-10 w-full max-w-md animate-pulse rounded-[3px] bg-desk motion-reduce:animate-none" />
+      </Card>
+    );
+  if (!d.available)
+    return (
+      <Card id="domain" title="Domain" intro={intro}>
+        <p className="text-sm text-ink-2">Custom domains aren&apos;t switched on for this Pagecraft yet. Your site stays at {prettyHost(site.slug)}.</p>
+      </Card>
+    );
+  if (!d.domain)
+    return (
+      <Card id="domain" title="Domain" intro={intro}>
+        {d.allowed ? (
+          <form onSubmit={add} className="grid max-w-md gap-2">
+            <label className="block">
+              <span className={lbl}>Your domain</span>
+              <input
+                className={`${inp} font-mono text-sm`}
+                value={value}
+                onChange={(e) => setValue(e.target.value)}
+                placeholder="kaapicorner.in"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                inputMode="url"
+                maxLength={260}
+                aria-describedby="domain-help"
+                required
+              />
+            </label>
+            <p id="domain-help" className="text-xs text-muted">
+              A domain you&apos;ve bought (www is redirected to it) or a subdomain like menu.kaapicorner.in.
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="submit" className={primary} disabled={Boolean(state.busy) || !value.trim()}>
+                {state.busy === "add" ? "Adding…" : "Add domain"}
+              </button>
+              {state.error && <Notice>{state.error}</Notice>}
+            </div>
+          </form>
+        ) : (
+          <p className="text-sm text-ink-2">
+            {d.reason}.{" "}
+            <Link href="/sign-up" className="font-semibold text-guide">
+              Create an account
+            </Link>
+          </p>
+        )}
+      </Card>
+    );
+
+  const live = d.status === "live";
+  return (
+    <Card id="domain" title="Domain" intro={intro}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-0 break-all font-mono text-[15px] font-semibold">
+          {live ? (
+            <a href={`https://${d.domain}`} target="_blank" rel="noopener noreferrer" className="text-ink">
+              {d.domain} ↗
+            </a>
+          ) : (
+            d.domain
+          )}
+        </p>
+        <span role="status" className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold ${live ? "bg-mint/15 text-mint-ink" : "bg-guide-soft text-guide"}`}>
+          {live ? "Live" : tries < POLL_TRIES ? "Checking…" : "Not connected yet"}
+        </span>
+      </div>
+      {live && (
+        <p className="mt-2 text-sm text-ink-2">
+          Your site is live here with HTTPS{d.redirect ? `, and ${d.redirect} redirects to it` : ""}. Search engines and link previews now use this address.
+        </p>
+      )}
+      {d.problem && (
+        <p className={`mt-2 text-sm ${live ? "text-muted" : "text-ink-2"}`} aria-live="polite">
+          {d.problem}.
+        </p>
+      )}
+      {!live && d.records.length > 0 && <DnsRecords records={d.records} />}
+      {!live && tries >= POLL_TRIES && (
+        <button type="button" className="mt-3 text-sm font-semibold text-guide underline" onClick={() => setTries(0)}>
+          Check again
+        </button>
+      )}
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
+        {confirm ? (
+          <>
+            <span className="text-sm text-ink-2">Stop serving the site at {d.domain}?</span>
+            <button type="button" onClick={remove} disabled={state.busy === "remove"} className="min-h-10 rounded-[3px] bg-coral-ink px-4 text-sm font-bold text-white disabled:opacity-60">
+              {state.busy === "remove" ? "Removing…" : "Remove"}
+            </button>
+            <button type="button" onClick={() => setConfirm(false)} className="min-h-10 rounded-[3px] border border-line px-4 text-sm font-semibold hover:border-ink">
+              Keep it
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={() => setConfirm(true)} className="min-h-10 rounded-[3px] border border-line px-4 text-sm font-semibold hover:border-ink">
+            Remove domain
+          </button>
+        )}
+        {state.error && <Notice>{state.error}</Notice>}
+      </div>
+    </Card>
+  );
+}
+
+/** The records to add where the domain was bought, each value one click to copy. */
+function DnsRecords({ records }: { records: DomainStatus["records"] }) {
+  const [copied, setCopied] = useState<number | null>(null);
+  const row = "sm:grid-cols-[64px_96px_minmax(0,1fr)_auto]";
+  return (
+    <div className="mt-3 rounded-[3px] border border-line">
+      <div className={`hidden gap-3 bg-desk px-3 py-2 sm:grid ${row}`}>
+        <span className={lbl}>Type</span>
+        <span className={lbl}>Name</span>
+        <span className={lbl}>Value</span>
+        <span className="sr-only">Copy</span>
+      </div>
+      <ul>
+        {records.map((r, i) => (
+          <li key={`${r.type}-${r.name}`} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-line px-3 py-2.5 first:border-t-0 sm:first:border-t ${row}`}>
+            <span className="font-mono text-sm font-semibold">
+              {r.type}
+              <span className="font-normal text-ink-2 sm:hidden"> · {r.name}</span>
+            </span>
+            <span className="hidden break-all font-mono text-sm sm:block">{r.name}</span>
+            <span className="col-span-2 row-start-2 break-all font-mono text-sm text-ink-2 sm:col-span-1 sm:col-start-3 sm:row-start-1">{r.value}</span>
+            <button
+              type="button"
+              className="col-start-2 row-start-1 rounded-[3px] border border-line px-2.5 py-1 text-xs font-semibold hover:border-ink sm:col-start-4"
+              onClick={() => navigator.clipboard?.writeText(r.value).then(() => setCopied(i), () => {})}
+              aria-label={`Copy the ${r.type} record's value`}
+            >
+              {copied === i ? "Copied" : "Copy"}
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

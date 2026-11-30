@@ -116,6 +116,8 @@ async def _integrity_error(request: Request, exc: Exception) -> JSONResponse:
     # Check-then-act on a slug (create, publish, move) can lose a race to the unique index.
     if "uq_sites_slug" in str(exc):
         return envelope("slug_taken", "That address was just taken — pick another", status=409)
+    if "uq_sites_custom_domain" in str(exc):
+        return envelope("domain_taken", "Another Pagecraft site just took that domain", status=409)
     return await _unhandled(request, exc)
 
 

@@ -195,6 +195,29 @@ class GithubIn(ApiModel):
     push_on_publish: bool = False
 
 
+class DnsRecord(ApiModel):
+    type: str  # A, CNAME or TXT
+    name: str  # as a registrar's DNS form wants it: "@", "www", "_vercel"…
+    value: str
+
+
+class DomainStatus(ApiModel):
+    """S16 Settings → Domain (D1)."""
+
+    available: bool  # a Vercel token is set; false → "custom domains aren't switched on"
+    allowed: bool  # this account may attach one (not a demo sandbox)
+    reason: str | None  # why not, when `allowed` is false
+    domain: str | None
+    status: Literal["none", "pending", "live"]
+    records: list[DnsRecord]  # what to add at the registrar while pending
+    problem: str | None  # what's in the way (or that Vercel couldn't be reached)
+    redirect: str | None  # `www.` + an apex domain, redirected to it
+
+
+class DomainIn(ApiModel):
+    domain: str = Field(max_length=300)
+
+
 class ImportPreview(ApiModel):
     """S18 dry run: what the dropped file would become, before anything is stored."""
 

@@ -58,6 +58,16 @@ class Settings(BaseSettings):
     github_client_id: str | None = None
     github_client_secret: SecretStr | None = None
 
+    # --- Custom domains (D1): the Vercel Domains API adds each domain to the *web* project.
+    # A token scoped to the account/team that owns that project. Unset → Settings → Domain
+    # says custom domains aren't switched on. Not `VERCEL_TOKEN`/`VERCEL_PROJECT_ID`: those
+    # names belong to Vercel's own CLI and system variables. ---
+    vercel_domains_token: SecretStr | None = None
+    vercel_domains_project: str = "pagecraft"  # the web project's name or id
+    vercel_domains_team_id: str | None = None  # set when the project lives under a team
+    # One hostname exempt from the own-domain block, to try the flow on virajdomadia.com.
+    domain_test_host: str | None = None
+
     # --- Cross-service ---
     # Where the web app lives: the revalidate hook and the secure-cookie decision.
     web_url: str = "http://localhost:3000"
