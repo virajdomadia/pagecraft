@@ -1,5 +1,4 @@
 import localFont from "next/font/local";
-import type { FontPairKey } from "@/lib/themes";
 
 /*
  * The six font pairs a site can use (R3), self-hosted from src/assets/fonts (Latin woff2, OFL —
@@ -34,19 +33,4 @@ export const siteFontVariables = [
   .map((f) => f.variable)
   .join(" ");
 
-const PAIR_VARS: Record<FontPairKey, { head: string; body: string }> = {
-  "fraunces-inter": { head: "--pcf-fraunces", body: "--pcf-inter" },
-  "playfair-karla": { head: "--pcf-playfair", body: "--pcf-karla" },
-  "dmserif-dmsans": { head: "--pcf-dmserif", body: "--pcf-dmsans" },
-  "oswald-inter": { head: "--pcf-oswald", body: "--pcf-inter" },
-  "spacegrotesk-inter": { head: "--pcf-grotesk", body: "--pcf-inter" },
-  "cormorant-manrope": { head: "--pcf-cormorant", body: "--pcf-manrope" },
-};
-
-export function fontVars(pair: FontPairKey): Record<string, string> {
-  const v = PAIR_VARS[pair];
-  return {
-    "--pc-font-head": `var(${v.head}), Georgia, serif`,
-    "--pc-font-body": `var(${v.body}), system-ui, sans-serif`,
-  };
-}
+export { fontVars } from "@/lib/font-pairs";

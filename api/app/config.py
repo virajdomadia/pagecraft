@@ -52,6 +52,12 @@ class Settings(BaseSettings):
     ai_model: str = "gemini-3.5-flash-lite"
     ai_model_fallback: str = "gemini-3.1-flash-lite"  # the one retry; its own daily quota
 
+    # --- GitHub push (D3): an OAuth app, scope `repo`. Unset → Settings → Export offers the
+    # Download only and says GitHub isn't switched on. Tokens are encrypted with a key derived
+    # from the client secret, so rotating the secret means everyone reconnects. ---
+    github_client_id: str | None = None
+    github_client_secret: SecretStr | None = None
+
     # --- Cross-service ---
     # Where the web app lives: the revalidate hook and the secure-cookie decision.
     web_url: str = "http://localhost:3000"

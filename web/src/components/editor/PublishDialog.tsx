@@ -171,6 +171,11 @@ export function PublishDialog({
           <p className="mt-2 font-mono text-xs text-muted">
             Also at {prettyHost(done.slug)} once Pagecraft&apos;s wildcard domain is switched on.
           </p>
+          {done.github && (
+            <p className={`mt-2 text-sm ${done.github.ok ? "text-ink-2" : "text-coral-ink"}`} role="status">
+              GitHub: {done.github.message}
+            </p>
+          )}
           <div className="mt-6 flex justify-end gap-2">
             <button type="button" onClick={onClose} className="rounded-[3px] border border-line px-4 py-2 text-sm font-semibold hover:border-ink">
               Keep editing

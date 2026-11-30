@@ -4,7 +4,17 @@ constraints (see the migration), so v3's plan change needs no `ALTER TYPE`."""
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Identity, Index, Text, func
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    LargeBinary,
+    Text,
+    func,
+)
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -100,3 +110,16 @@ class WebhookEvent(Base):
     received_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class GithubConnection(CreatedMixin, Base):
+    """A user's GitHub OAuth token (D3), AES-GCM encrypted (services/github.py). Disconnecting
+    deletes the row."""
+
+    __tablename__ = "github_connections"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    login: Mapped[str] = mapped_column(Text, nullable=False)
+    token_enc: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)

@@ -1,5 +1,6 @@
 from app.models.auth import (
     PLANS,
+    GithubConnection,
     PasswordReset,
     RateHit,
     Session,
@@ -31,6 +32,7 @@ __all__ = [
     "TEMPLATE_KEYS",
     "Base",
     "Comment",
+    "GithubConnection",
     "Invite",
     "PageView",
     "PasswordReset",

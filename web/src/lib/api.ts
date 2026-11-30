@@ -32,6 +32,7 @@ export type SubscribeOut = Schemas["SubscribeOut"];
 export type SubmissionOut = Schemas["SubmissionOut"];
 export type CommentOut = Schemas["CommentOut"];
 export type RewriteOut = Schemas["RewriteOut"];
+export type GithubStatus = Schemas["GithubStatus"];
 
 export class ApiError extends Error {
   constructor(
