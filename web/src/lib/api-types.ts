@@ -397,6 +397,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sites/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import Site
+         * @description D4 (S18): an export zip or its `pagecraft.json` → a new draft site with its own copies
+         *     of the images. `dry_run` only checks it and suggests a free address (200).
+         */
+        post: operations["import_site_sites_import_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sites/slug-check": {
         parameters: {
             query?: never;
@@ -938,6 +959,18 @@ export interface components {
             /** Test Mode */
             test_mode: boolean;
         };
+        /** Body_import_site_sites_import_post */
+        Body_import_site_sites_import_post: {
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /** File */
+            file: string;
+            /** Slug */
+            slug?: string | null;
+        };
         /** Body_upload_image_uploads_post */
         Body_upload_image_uploads_post: {
             /** File */
@@ -1083,6 +1116,26 @@ export interface components {
             service: string;
             /** Version */
             version: string;
+        };
+        /**
+         * ImportPreview
+         * @description S18 dry run: what the dropped file would become, before anything is stored.
+         */
+        ImportPreview: {
+            /** Available */
+            available: boolean;
+            /** Images */
+            images: number;
+            /** Name */
+            name: string;
+            /** Sections */
+            sections: number;
+            /** Slug */
+            slug: string;
+            /** Suggestion */
+            suggestion: string | null;
+            /** Template */
+            template: string;
         };
         /** InviteCreated */
         InviteCreated: {
@@ -2335,6 +2388,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteCard"];
+                };
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    import_site_sites_import_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_import_site_sites_import_post"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreview"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteCard"] | components["schemas"]["ImportPreview"];
                 };
             };
             /** @description Error envelope (06 §C) */

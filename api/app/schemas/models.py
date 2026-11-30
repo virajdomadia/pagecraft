@@ -195,6 +195,18 @@ class GithubIn(ApiModel):
     push_on_publish: bool = False
 
 
+class ImportPreview(ApiModel):
+    """S18 dry run: what the dropped file would become, before anything is stored."""
+
+    name: str
+    slug: str  # the export's address
+    available: bool
+    suggestion: str | None  # a free address when `slug` is taken
+    sections: int
+    images: int
+    template: str
+
+
 class PublishOut(ApiModel):
     version: int
     slug: str

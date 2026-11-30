@@ -64,8 +64,10 @@ async def create_site(
     slug: str | None,
     content: dict[str, Any] | None = None,
     site_id: uuid.UUID | None = None,
+    rename: bool = True,
 ) -> Site:
-    """From the template, or from `content` (a duplicate's current page, A6)."""
+    """From the template, or from `content` (a duplicate's current page, A6; an import, D4,
+    keeps it exactly: `rename=False`)."""
     tpl = await db.get(Template, template_key)
     if tpl is None:
         raise ApiError("validation", "Unknown template", details={"fields": {"template": "?"}})
@@ -92,7 +94,7 @@ async def create_site(
 
     base = tpl.snapshot if content is None else crdt.build_update(content)
     old_name = crdt.export(crdt.load(base))["site"].get("name")
-    edit = crdt.server_edit(base, [], rename_in_doc(name, old_name))
+    edit = crdt.server_edit(base, [], rename_in_doc(name, old_name)) if rename else None
     snapshot = crdt.compact(base, [edit] if edit else [])
     site = Site(name=name, template=tpl.key, slug=wanted, snapshot=snapshot, created_by=user.id)
     if site_id is not None:

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { SiteCardView } from "@/components/studio/SiteCardView";
 import { AppBar } from "@/components/studio/AppBar";
+import { ImportDialog } from "@/components/studio/ImportDialog";
 import { VerifyBanner } from "@/components/studio/VerifyBanner";
 import type { SitesOut } from "@/lib/api";
 import { requireMe, serverApi } from "@/lib/server-api";
@@ -35,6 +36,8 @@ export default async function Dashboard() {
               </p>
             )}
           </div>
+          <div className="flex flex-col items-end gap-2">
+          <ImportDialog demo={me.demo} />
           {full && (
             <p className="max-w-xs text-right text-sm text-ink-2">
               You&apos;ve used all {limit} sites on your plan. Delete one in its settings to make room
@@ -50,6 +53,7 @@ export default async function Dashboard() {
               .
             </p>
           )}
+          </div>
         </div>
 
         {!me.verified && <VerifyBanner email={me.email} />}
