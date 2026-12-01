@@ -2,19 +2,21 @@
 httpx.MockTransport (no token or real call ever leaves a test): pending → verified → live,
 misconfigured DNS, removal, API errors, the takeover and abuse rules, and host resolution."""
 
+import asyncio
 import json
 from typing import Any
 
 import httpx
 import pytest
 from httpx import AsyncClient
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import ApiError
 from app.routers import sites as sites_router
 from app.services import domains
 from tests.settings import make_settings
-from tests.test_invites import sign_up
+from tests.test_invites import PW, sign_up
 
 pytestmark = pytest.mark.db
 
@@ -40,6 +42,7 @@ class FakeVercel:
         self.other_project: set[str] = set()
         self.fail = False
         self.calls: list[tuple[str, str]] = []
+        self.txt: dict[str, str] = {}  # public DNS: `_pagecraft.<domain>` → its TXT value
 
     @staticmethod
     def apex(name: str) -> str:
@@ -61,6 +64,10 @@ class FakeVercel:
         return out
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
+        if req.url.host == "cloudflare-dns.com":  # DNS over HTTPS, for the ownership TXT
+            name = req.url.params["name"]
+            answer = [{"name": name, "type": 16, "data": f'"{self.txt.get(name)}"'}]
+            return httpx.Response(200, json={"Answer": answer if name in self.txt else []})
         self.calls.append((req.method, req.url.path))
         assert req.url.host == "api.vercel.com"
         assert req.headers["authorization"] == f"Bearer {TOKEN}"
@@ -134,6 +141,22 @@ def revalidated(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     monkeypatch.setattr(domains, "revalidate", record)
     monkeypatch.setattr(sites_router, "revalidate", record)
     return seen
+
+
+def prove(vercel: FakeVercel, domain: str, out: dict[str, Any]) -> None:
+    """The owner adds the Pagecraft TXT record the panel shows."""
+    rec = next(r for r in out["records"] if r["name"].startswith("_pagecraft"))
+    vercel.txt[f"_pagecraft.{domain}"] = rec["value"]
+
+
+async def live(client: AsyncClient, vercel: FakeVercel, sid: str, domain: str) -> dict[str, Any]:
+    vercel.dns_ok.add(domain)
+    res = await client.post(f"/sites/{sid}/domain", json={"domain": domain})
+    assert res.status_code == 200, res.text
+    prove(vercel, domain, res.json())
+    out = (await client.get(f"/sites/{sid}/domain")).json()
+    assert out["status"] == "live", out
+    return out
 
 
 async def cafe(client: AsyncClient, address: str = "asha@example.in") -> str:
@@ -230,6 +253,7 @@ async def test_a_domain_goes_pending_verified_live(
     assert out["available"] and out["allowed"] and out["domain"] == "kaapicorner.in"
     assert out["status"] == "pending" and out["redirect"] == "www.kaapicorner.in"
     kinds = {(r["type"], r["name"]) for r in out["records"]}
+    assert ("TXT", "_pagecraft") in kinds  # H1: proof for Pagecraft, per site
     assert ("TXT", "_vercel") in kinds  # prove it's yours (name relative to the domain)
     assert ("A", "@") in kinds and ("CNAME", "www") in kinds
     assert {"type": "A", "name": "@", "value": "76.76.21.21"} in out["records"]
@@ -243,9 +267,16 @@ async def test_a_domain_goes_pending_verified_live(
     vercel.txt_ok.add("kaapicorner.in")  # verified, but DNS doesn't point at Vercel yet
     out = (await db_client.get(f"/sites/{sid}/domain")).json()
     assert out["status"] == "pending" and "DNS" in out["problem"]
-    assert all(r["type"] != "TXT" for r in out["records"])
+    assert all(r["name"] != "_vercel" for r in out["records"])
 
-    vercel.dns_ok.add("kaapicorner.in")
+    vercel.dns_ok.add("kaapicorner.in")  # pointed at us, but not proven to Pagecraft yet
+    out = (await db_client.get(f"/sites/{sid}/domain")).json()
+    assert out["status"] == "pending" and "_pagecraft" in out["problem"]
+    assert (await db_client.get("/public/hosts/kaapicorner.in")).json() == {"slug": None}
+
+    vercel.txt["_pagecraft.kaapicorner.in"] = "pagecraft-verify=wrong"
+    assert (await db_client.get(f"/sites/{sid}/domain")).json()["status"] == "pending"
+    prove(vercel, "kaapicorner.in", out)
     out = (await db_client.get(f"/sites/{sid}/domain")).json()
     assert out["status"] == "live" and out["problem"] is None
     assert "host:kaapicorner.in" in revalidated and any(t.startswith("site:") for t in revalidated)
@@ -266,7 +297,10 @@ async def test_a_subdomain_gets_a_cname_and_no_www(
         await db_client.post(f"/sites/{sid}/domain", json={"domain": "menu.kaapicorner.in"})
     ).json()
     assert out["status"] == "pending" and out["redirect"] is None
-    assert out["records"] == [{"type": "CNAME", "name": "menu", "value": "cname.vercel-dns.com"}]
+    assert out["records"][1:] == [
+        {"type": "CNAME", "name": "menu", "value": "cname.vercel-dns.com"}
+    ]
+    assert out["records"][0]["type"] == "TXT" and out["records"][0]["name"] == "_pagecraft.menu"
     assert "www.menu.kaapicorner.in" not in vercel.domains
 
 
@@ -278,15 +312,14 @@ async def test_host_resolution(
 ) -> None:
     res = await db_client.get("/public/hosts/nobody-has-this.in")
     assert res.status_code == 200 and res.json() == {"slug": None}
-    assert "s-maxage=300" in res.headers["cache-control"]  # unknown hosts are cached too
+    # M5: never cached at the API's edge (web's tagged cache is the one a change can drop).
+    assert res.headers["cache-control"] == "no-store"
     assert (await db_client.get("/public/hosts/not a host")).json() == {"slug": None}
 
     sid = await published_cafe(db_client)
-    vercel.dns_ok.add("kaapicorner.in")
-    out = (await db_client.post(f"/sites/{sid}/domain", json={"domain": "kaapicorner.in"})).json()
-    assert out["status"] == "live"  # nothing to prove and DNS already right
+    await live(db_client, vercel, sid, "kaapicorner.in")
     res = await db_client.get("/public/hosts/kaapicorner.in")
-    assert res.json() == {"slug": "chai-asha"} and "s-maxage=300" in res.headers["cache-control"]
+    assert res.json() == {"slug": "chai-asha"} and res.headers["cache-control"] == "no-store"
     assert (await db_client.get("/public/hosts/www.kaapicorner.in")).json() == {"slug": None}
 
     # A new address: the host now maps to it, and its cached answer is dropped.
@@ -306,8 +339,7 @@ async def test_removing_a_domain(
     db_client: AsyncClient, seeded: AsyncSession, vercel: FakeVercel, revalidated: list[str]
 ) -> None:
     sid = await published_cafe(db_client)
-    vercel.dns_ok.add("kaapicorner.in")
-    await db_client.post(f"/sites/{sid}/domain", json={"domain": "kaapicorner.in"})
+    await live(db_client, vercel, sid, "kaapicorner.in")
     revalidated.clear()
 
     assert (await db_client.delete(f"/sites/{sid}/domain")).status_code == 204
@@ -340,9 +372,7 @@ async def test_vercel_errors(
     assert res.status_code == 409 and "another Vercel project" in res.json()["error"]["message"]
     assert (await db_client.get(f"/sites/{sid}/domain")).json()["domain"] is None
 
-    await db_client.post(f"/sites/{sid}/domain", json={"domain": "kaapicorner.in"})
-    vercel.dns_ok.add("kaapicorner.in")
-    assert (await db_client.get(f"/sites/{sid}/domain")).json()["status"] == "live"
+    await live(db_client, vercel, sid, "kaapicorner.in")
 
     # Vercel down while checking: keep the last known state and say so.
     vercel.fail = True
@@ -426,8 +456,7 @@ async def test_deleting_a_site_releases_its_domain(
     db_client: AsyncClient, seeded: AsyncSession, vercel: FakeVercel, revalidated: list[str]
 ) -> None:
     sid = await published_cafe(db_client)
-    vercel.dns_ok.add("kaapicorner.in")
-    await db_client.post(f"/sites/{sid}/domain", json={"domain": "kaapicorner.in"})
+    await live(db_client, vercel, sid, "kaapicorner.in")
     assert (await db_client.delete(f"/sites/{sid}")).status_code == 204
     assert vercel.domains == {}
     assert "host:kaapicorner.in" in revalidated
@@ -436,3 +465,69 @@ async def test_deleting_a_site_releases_its_domain(
     assert (
         await db_client.post(f"/sites/{other}/domain", json={"domain": "kaapicorner.in"})
     ).status_code == 200
+
+
+async def test_a_released_domain_needs_pagecraft_proof_from_the_next_claimant(
+    db_client: AsyncClient, seeded: AsyncSession, vercel: FakeVercel, revalidated: list[str]
+) -> None:
+    """H1: Vercel's `verified` is no proof inside our own team, and a removed domain's DNS
+    still points at us. The next claimant needs their own `_pagecraft` TXT record."""
+    sid = await published_cafe(db_client, "asha@example.in")
+    asha = await live(db_client, vercel, sid, "kaapicorner.in")
+    assert (await db_client.delete(f"/sites/{sid}/domain")).status_code == 204
+
+    other = await published_cafe(db_client, "mallory@example.in")
+    res = await db_client.post(f"/sites/{other}/domain", json={"domain": "kaapicorner.in"})
+    assert res.status_code == 200, res.text
+    out = res.json()
+    assert out["status"] == "pending" and "_pagecraft" in out["problem"]
+    mine = next(r for r in out["records"] if r["name"] == "_pagecraft")
+    theirs = next(r for r in asha["records"] if r["name"] == "_pagecraft")
+    assert mine["value"] != theirs["value"]  # Asha's old record proves nothing for Mallory
+    assert (await db_client.get(f"/sites/{other}/domain")).json()["status"] == "pending"
+    assert (await db_client.get("/public/hosts/kaapicorner.in")).json() == {"slug": None}
+
+
+async def test_a_stale_pending_claim_expires(
+    db_client: AsyncClient,
+    seeded: AsyncSession,
+    db: AsyncSession,
+    vercel: FakeVercel,
+    revalidated: list[str],
+) -> None:
+    """M1: a claim that never went live is released (here and on Vercel) after a few days."""
+    squat = await cafe(db_client, "mallory@example.in")
+    res = await db_client.post(f"/sites/{squat}/domain", json={"domain": "kaapicorner.in"})
+    assert res.json()["status"] == "pending"
+    real = await cafe(db_client, "asha@example.in")
+    res = await db_client.post(f"/sites/{real}/domain", json={"domain": "kaapicorner.in"})
+    assert res.status_code == 409  # still fresh
+
+    await db.execute(
+        text("update sites set domain_claimed_at = now() - interval '4 days' where id = :id"),
+        {"id": squat},
+    )
+    await db.commit()
+    vercel.calls.clear()
+    res = await db_client.post(f"/sites/{real}/domain", json={"domain": "www.kaapicorner.in"})
+    assert res.status_code == 200, res.text
+    assert ("DELETE", "/v9/projects/pagecraft/domains/kaapicorner.in") in vercel.calls
+    assert "kaapicorner.in" not in vercel.domains
+    db_client.cookies.clear()
+    await db_client.post("/auth/sign-in", json={"email": "mallory@example.in", "password": PW})
+    out = (await db_client.get(f"/sites/{squat}/domain")).json()
+    assert out["domain"] is None and out["status"] == "none"
+
+
+async def test_two_adds_at_once_never_orphan_a_domain(
+    db_client: AsyncClient, seeded: AsyncSession, vercel: FakeVercel, revalidated: list[str]
+) -> None:
+    """M2: the owner's row is locked, so the second add sees the first one's claim."""
+    sid = await cafe(db_client)
+    a, b = await asyncio.gather(
+        db_client.post(f"/sites/{sid}/domain", json={"domain": "one-kaapi.in"}),
+        db_client.post(f"/sites/{sid}/domain", json={"domain": "two-kaapi.in"}),
+    )
+    assert sorted([a.status_code, b.status_code]) == [200, 409], (a.text, b.text)
+    got = (await db_client.get(f"/sites/{sid}/domain")).json()["domain"]
+    assert {d for d in vercel.domains if not d.startswith("www.")} == {got}

@@ -351,10 +351,24 @@ class ContentError(ValueError):
 
 
 def _first_error(exc: ValidationError) -> tuple[str, str]:
+    """(path, the problem in plain words to follow it): " is 500 characters; the limit is 90"."""
     err = exc.errors()[0]
     path = ".".join(str(p) for p in err["loc"])
-    msg = str(err["msg"]).removeprefix("Value error, ")
-    return path, msg
+    ctx, value = err.get("ctx") or {}, err.get("input")
+    if err["type"] == "string_too_long" and isinstance(value, str):
+        return path, f" is {len(value)} characters; the limit is {ctx.get('max_length')}"
+    if err["type"] == "too_long" and isinstance(value, list):
+        return path, f" has {len(value)} items; the limit is {ctx.get('max_length')}"
+    if err["type"] == "missing":
+        return path, " is missing"
+    return path, ": " + str(err["msg"]).removeprefix("Value error, ")
+
+
+def _words(path: str) -> str:
+    """`items.0.title` → `items #1 title`."""
+    return " ".join(
+        f"#{int(p) + 1}" if p.isdigit() else p.replace("_", " ") for p in path.split(".")
+    )
 
 
 def validate_content(content: Any) -> dict[str, Any]:
@@ -365,7 +379,7 @@ def validate_content(content: Any) -> dict[str, Any]:
         doc = SiteContent.model_validate(content)
     except ValidationError as exc:
         path, msg = _first_error(exc)
-        raise ContentError(f"{path}: {msg}", field=path) from exc
+        raise ContentError(f"{path}{msg}", field=path) from exc
 
     seen: set[str] = set()
     sections: list[dict[str, Any]] = []
@@ -376,7 +390,12 @@ def validate_content(content: Any) -> dict[str, Any]:
             section = Section.model_validate(raw)
         except ValidationError as exc:
             path, msg = _first_error(exc)
-            raise ContentError(f"Section {index + 1}: {path} — {msg}", sid, path) from exc
+            kind = raw.get("type") if isinstance(raw, dict) else None
+            if path == "type":
+                msg = f"Section {index + 1} has an unknown type ({str(kind)[:40]})"
+            else:
+                msg = f"Section {index + 1}: {_words(path)}{msg}"
+            raise ContentError(msg, sid, path) from exc
         if section.id in seen:
             raise ContentError(f"Section id {section.id} is used twice", section.id, "id")
         seen.add(section.id)
@@ -391,7 +410,7 @@ def validate_content(content: Any) -> dict[str, Any]:
         except ValidationError as exc:
             path, msg = _first_error(exc)
             label = section.type.capitalize()
-            raise ContentError(f"{label} · {path}: {msg}", section.id, path) from exc
+            raise ContentError(f"The {label} {_words(path)}{msg}", section.id, path) from exc
         sections.append(
             {
                 "id": section.id,

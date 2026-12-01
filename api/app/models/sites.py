@@ -82,6 +82,10 @@ class Site(UuidMixin, TimestampsMixin, Base):
     # verified it and its DNS points at us, then "live" (only live domains serve the site).
     custom_domain: Mapped[str | None] = mapped_column(Text, unique=True)
     domain_status: Mapped[str | None] = mapped_column(Text)
+    # The site's `_pagecraft` TXT value (H1: proof to us, not just to Vercel), kept across
+    # removals so re-adding needs no DNS change; and when the current domain was claimed (M1).
+    domain_token: Mapped[str | None] = mapped_column(Text)
+    domain_claimed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class SiteMember(CreatedMixin, Base):

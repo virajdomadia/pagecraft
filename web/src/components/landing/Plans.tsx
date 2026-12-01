@@ -21,7 +21,7 @@ export async function Plans() {
         {live ? "Both plans are live. Pro bills through Razorpay, in test mode on this portfolio build." : "Free is open today. Pro is coming soon, billed through Razorpay."}
       </p>
       <div className="tiers">
-        <div className="tier"><h3>Free</h3><div className="price">₹0</div><ul><li>Three sites</li><li>Six templates, ten section types</li><li>Your own Pagecraft address</li><li>{domains ? "Your own domain, with HTTPS" : "Your own domain (not switched on yet)"}</li><li>Small “Made with Pagecraft” badge</li></ul><a className="btn btn-line" href="/sign-up">Create an account</a></div>
+        <div className="tier"><h3>Free</h3><div className="price">₹0</div><ul><li>Three sites</li><li>Six templates, ten section types</li><li>Your own Pagecraft address</li>{domains && <li>Your own domain, with HTTPS</li>}<li>Download your site as plain files, or import one</li><li>Small “Made with Pagecraft” badge</li></ul><a className="btn btn-line" href="/sign-up">Create an account</a></div>
         <div className="tier pro"><h3>Pro</h3><div className="price">₹299 <small>/ month</small></div><ul><li>Twenty sites</li><li>No badge</li><li>Premium templates</li></ul><p className="later">{live ? "Upgrade from your dashboard. Test mode: no real money moves." : "Coming soon. The premium templates are open to preview now."}</p></div>
       </div>
     </section>

@@ -16,6 +16,7 @@ import zipfile
 from dataclasses import dataclass
 from typing import Any, Literal
 
+from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.errors import ApiError
@@ -27,6 +28,10 @@ MAX_UPLOAD = 4 * 1024 * 1024  # Vercel refuses request bodies over 4.5 MB anyway
 MAX_JSON = 1024 * 1024
 MAX_ENTRIES = 200
 MAX_UNPACKED = 40 * 1024 * 1024
+# M4: bytes don't bound the work (a flat 25 MP PNG zips to almost nothing), so the images are
+# counted and their pixels summed from the headers before any is decoded.
+MAX_IMAGES = 40
+MAX_TOTAL_PIXELS = 150_000_000
 IMAGE_PATH = re.compile(r"^images/[A-Za-z0-9_-]{1,40}\.(jpg|jpeg|png|webp)$")
 
 
@@ -127,7 +132,31 @@ def read(data: bytes) -> Parsed:
         for url, path in doc.images.items()
         if url in used and isinstance(path, str) and path in files
     }
+    _sniff(images, doc.images)
     return Parsed(doc, content, images)
+
+
+def _sniff(images: dict[str, bytes], paths: dict[str, str]) -> None:
+    """Headers only: each is a JPEG/PNG/WebP within the pixel limits (the preview says so too)."""
+    if len(images) > MAX_IMAGES:
+        raise bad(f"That export has {len(images)} images: an import takes up to {MAX_IMAGES}")
+    total = 0
+    for url, data in images.items():
+        try:
+            with Image.open(io.BytesIO(data)) as img:
+                fmt, (w, h) = img.format, img.size
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+            fmt, w, h = None, 0, 0
+        if fmt not in uploads.FORMATS:
+            raise bad(f"{paths[url]}: Upload a JPEG, PNG or WebP image")
+        if w * h > uploads.MAX_PIXELS:
+            raise bad(f"{paths[url]} is {w}×{h}: the limit is 25 megapixels")
+        total += w * h
+    if total > MAX_TOTAL_PIXELS:
+        raise bad(
+            f"Those images add up to {total // 1_000_000} megapixels: "
+            f"an import takes up to {MAX_TOTAL_PIXELS // 1_000_000}"
+        )
 
 
 def process(images: dict[str, bytes], paths: dict[str, str]) -> dict[str, uploads.Processed]:

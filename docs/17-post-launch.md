@@ -22,8 +22,8 @@
    - `VERCEL_DOMAINS_PROJECT`: `pagecraft` (the web project's name or its `prj_…` id; `pagecraft` is the default).
    - `VERCEL_DOMAINS_TEAM_ID`: the `team_…` id from the team's Settings → General, only if the project is under a team. Leave it unset for a personal account.
    Redeploy the api. Not `VERCEL_TOKEN`/`VERCEL_PROJECT_ID`: those names belong to the CLI and Vercel's system variables.
-3. **Test on your own domain**, since `*.virajdomadia.com` is blocked for everyone else: also set `DOMAIN_TEST_HOST=kaapi-test.virajdomadia.com` on `pagecraft-api` and redeploy. Sign in with a real (non-demo) account, Settings → Domain → `kaapi-test.virajdomadia.com`. Add the CNAME it shows (`kaapi-test` → `cname.vercel-dns.com`) in virajdomadia.com's DNS. Because virajdomadia.com is in your Vercel account, no TXT step should appear. Within minutes the panel says **Live**; open `https://kaapi-test.virajdomadia.com` (valid certificate, canonical = that URL). Then **Remove domain**, delete the CNAME and unset `DOMAIN_TEST_HOST`.
-4. Until step 2, Settings → Domain says custom domains aren't switched on, `/health` reports `domains: false`, and the landing page says "not switched on yet".
+3. **Test on your own domain**, since `*.virajdomadia.com` is blocked for everyone else: also set `DOMAIN_TEST_HOST=kaapi-test.virajdomadia.com` on `pagecraft-api` and redeploy. Sign in with a real (non-demo) account, Settings → Domain → `kaapi-test.virajdomadia.com`. Add the CNAME it shows (`kaapi-test` → `cname.vercel-dns.com`) in virajdomadia.com's DNS. Add the `_pagecraft.kaapi-test` TXT record it shows too (Pagecraft's own ownership proof, required for every domain). Within minutes the panel says **Live** (or **Connected** until the site is published); open `https://kaapi-test.virajdomadia.com` (valid certificate, canonical = that URL). Then **Remove domain**, delete the CNAME and the TXT record and unset `DOMAIN_TEST_HOST`.
+4. Until step 2, Settings → Domain says custom domains aren't switched on, `/health` reports `domains: false`, and the landing page leaves the custom-domain line out.
 
 ## What to watch
 | Signal | Where | Act when |
@@ -33,9 +33,9 @@
 | AI quota | Google AI Studio, usage (free tier, billing off: no spend) | Requests near the cap or 429s: `ai-all` (400/day, real accounts) and `ai-demo-all` (100/day, demo) are the ceilings; lower `USER_PER_DAY` first |
 | Rate limits | `rate_hits` keys `submit:*`, `submit-ip:*` (10/day per sender per site), `submit-site:*` (100/day), `view:*`, `ai:*`, `ai-user-ip:*` | One key at its cap every day: a bot; block at the edge |
 | Page views | `page_views` rows per site per day | A site at 5,000 a day (the cap): a script; the extra views are dropped |
-| Exports | `rate_hits` keys `export:*` (30/h per user), `import:*`, `github-push:*` | A zip near 4.5 MB (Vercel's body cap): many large photos; stream the zip |
+| Exports | `rate_hits` keys `export:*` (30/h per user), `import:*`, `github-push:*` | Images go into the zip up to 3.5 MB (`export.IMAGE_BUDGET`), the rest stay linked at their Pagecraft address (the response header `X-Pagecraft-Linked-Images` and the README say how many), so the zip stays under Vercel's 4.5 MB response and import's 4 MB upload. Import also caps 40 images and 150 megapixels in all. Many linked photos: build to Blob and redirect instead |
 | GitHub push | `sites.github_last` (`ok`, `message`) | Many `ok: false`: GitHub outage or tokens revoked (those users are disconnected and must reconnect) |
-| Custom domains | `sites` where `domain_status = 'pending'`; Vercel project `pagecraft` → Domains | Pending for days: the owner never added DNS; ask them or remove it (a claim stays until removed). `domain-add:*` (10/h) at its cap: someone probing names |
+| Custom domains | `sites` where `domain_status = 'pending'`; Vercel project `pagecraft` → Domains | Pending for days: the owner never added DNS. A pending claim expires after 3 days (released on the next add or panel poll, and removed from Vercel). `domain-add:*` (10/h) at its cap: someone probing names |
 | Stream load | Neon compute hours | Climbing with few users: tabs not going idle (see 12 §v2) |
 
 ## Known limits, on purpose
@@ -46,9 +46,10 @@
 - No case study page yet; it belongs on virajdomadia.com, outside this repo (draft: `docs/case-study-v4.md`).
 - The export's contact form can't send (no API behind a file); it points to the live page. `sitemap.xml` names the Pagecraft address until the owner edits it.
 - An imported site starts as a draft at version 0; the export's version number is kept in the file only.
-- A pending domain claim doesn't expire: if someone claims a domain they don't own and never verifies it, its real owner must ask us to remove it. A pending domain never serves a page, so it can't be used to impersonate anyone.
+- A domain goes live only when Vercel verifies it, its DNS points at us, and `_pagecraft.<domain>` holds that site's TXT token (every site shares one Vercel team, so Vercel's own `verified` proves nothing). A pending claim expires after 3 days. Removing a domain tells the owner to delete its DNS records; until they do, the TXT record still stops anyone else's site going live there.
 - Pending → live happens when the owner's Settings panel polls (every 8 s for about six minutes, then a "Check again" button). Nothing checks in the background, and a live domain is re-checked only while the panel is open.
-- A custom domain serves the home page only (`/`); `robots.txt` and `sitemap.xml` there are Pagecraft's own.
+- A custom domain serves the home page only (`/`); `robots.txt` and `sitemap.xml` there are Pagecraft's own (robots names no `host`). `/h/*` answers 404 on Pagecraft's own hosts.
+- GitHub: scope `public_repo`; Disconnect revokes the grant on GitHub. Picking an existing repo with other files asks to confirm first (a push replaces everything in it), and two sites can't share a repo.
 - Rotating `GITHUB_CLIENT_SECRET` makes stored tokens unreadable (the key derives from it): everyone reconnects.
 
 ## Rollout order (every release with a migration)

@@ -1,18 +1,22 @@
-"""GitHub push (D3, 06 §C): connect (OAuth, scope `repo`), pick a repo, push now / on publish.
+"""GitHub push (D3, 06 §C): connect (OAuth, scope `public_repo`), pick a repo, push now or on
+publish.
 Every route answers 503 until GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET are set; the status
 route says `available: false` instead, so Settings hides "Connect GitHub"."""
 
 import hmac
 import secrets
 import uuid
+from typing import Annotated
 from urllib.parse import urlencode
 
-from fastapi import APIRouter, Request, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import RedirectResponse
+from sqlalchemy import func, select
 
 from app.config import Settings
-from app.deps import Access, AppSettings, CurrentUser, Db, Owner, load_access
+from app.deps import Access, AppSettings, CurrentUser, Db, Owner, current_user, load_access
 from app.errors import ApiError
+from app.models import Site, User
 from app.schemas.models import GithubIn, GithubLast, GithubStatus
 from app.services import github, limits
 from app.services.auth import _secure
@@ -64,7 +68,7 @@ async def github_connect(
         {
             "client_id": settings.github_client_id,
             "redirect_uri": github.callback_url(settings),
-            "scope": "repo",
+            "scope": github.SCOPE,
             "state": state,
         }
     )
@@ -85,7 +89,7 @@ async def github_connect(
 async def github_callback(
     request: Request,
     db: Db,
-    user: CurrentUser,
+    user: Annotated[User | None, Depends(current_user)],
     settings: AppSettings,
     code: str = "",
     state: str = "",
@@ -97,6 +101,8 @@ async def github_callback(
     except ValueError:
         back = "/sites"
     web = settings.web_url.rstrip("/")
+    if user is None:  # the session ran out during consent (L6): sign in, then connect again
+        return RedirectResponse(f"{web}/sign-in?next={back}%23export", status_code=302)
     outcome = "error"
     if saved and code and hmac.compare_digest(saved, state):
         try:
@@ -111,7 +117,10 @@ async def github_callback(
 
 
 @router.delete("/auth/github", status_code=204)
-async def github_disconnect(db: Db, user: CurrentUser) -> Response:
+async def github_disconnect(db: Db, user: CurrentUser, settings: AppSettings) -> Response:
+    conn = await github.connection(db, settings, user.id)
+    if conn is not None:
+        await github.revoke(settings, conn[1])
     await github.disconnect(db, user.id)
     return Response(status_code=204)
 
@@ -135,10 +144,21 @@ async def github_settings(
         conn = await github.connection(db, settings, access.user.id)
         if conn is None:
             raise ApiError("forbidden", "Connect GitHub first")
+        shared = await db.execute(
+            select(func.count())
+            .select_from(Site)
+            .where(func.lower(Site.github_repo) == repo.lower(), Site.id != site.id)
+        )
+        if shared.scalar_one():  # M6: two sites would overwrite each other on alternate publishes
+            raise ApiError("conflict", "Another Pagecraft site already pushes to that repo")
         await limits.hit(db, f"github-repo:{access.user.id}", 20, limits.HOUR)
         try:
-            await github.ensure_repo(conn[1], conn[0], repo, site_url(site.slug, settings))
+            await github.ensure_repo(
+                conn[1], conn[0], repo, site_url(site.slug, settings), body.replace
+            )
         except github.GithubError as exc:
+            if exc.status == 409:
+                raise ApiError("repo_not_empty", exc.message, status=409) from exc
             raise ApiError("validation", f"GitHub said: {exc.message}") from exc
         site.github_repo = repo
     else:

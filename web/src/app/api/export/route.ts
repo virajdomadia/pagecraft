@@ -33,7 +33,8 @@ var c=document.createElement("button");c.type="button";c.textContent="Close";c.a
 dl.append(f,c);dl.addEventListener("close",function(){dl.remove();a.focus();});
 dl.addEventListener("click",function(ev){if(ev.target===dl)dl.close();});a.closest(".pc-site").append(dl);dl.showModal();c.focus();});
 document.addEventListener("submit",function(e){var f=e.target&&e.target.closest&&e.target.closest("form[data-pc-contact]");if(!f)return;
-e.preventDefault();var s=f.querySelector(".pc-form__status");if(s)s.textContent="This copy of the page can't send messages. Send yours from "+${JSON.stringify(url)}+".";});
+e.preventDefault();var s=f.querySelector(".pc-form__status");if(!s)return;var l=document.createElement("a");l.href=l.textContent=${JSON.stringify(url)};
+s.textContent="This copy of the page can't send messages. Send yours from ";s.append(l,".");});
 })();`;
 
 export async function POST(request: Request) {

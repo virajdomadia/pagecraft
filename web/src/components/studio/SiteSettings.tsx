@@ -89,8 +89,8 @@ export function SiteSettings({ initial, me }: { initial: SiteDetail; me: Me }) {
         )}
         <General site={site} owner={owner} onSaved={setSite} />
         <Address site={site} owner={owner && !locked} onSaved={setSite} />
-        {owner && <Domain site={site} />}
         <Publishing site={site} locked={locked} onChange={setSite} />
+        {owner && <Domain site={site} />}
         <Seo site={site} owner={owner} onSaved={setSite} />
         <People site={site} me={me} owner={owner} onChange={setSite} />
         <Export site={site} owner={owner} />
@@ -521,13 +521,14 @@ function People({ site, me, owner, onChange }: { site: SiteDetail; me: Me; owner
 }
 
 /** Save a file the API sends (fetch, so a teammate tab's session header goes with it). */
-async function download(path: string, name: string) {
+async function download(path: string, name: string): Promise<Response> {
   const res = await fetch(`/api${path}`, { credentials: "same-origin", headers: tabHeaders() });
   if (!res.ok) throw await toApiError(res);
   const url = URL.createObjectURL(await res.blob());
   const a = Object.assign(document.createElement("a"), { href: url, download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return res;
 }
 
 /**
@@ -535,12 +536,12 @@ async function download(path: string, name: string) {
  * pagecraft.json for Import. GitHub (owner only) appears once the OAuth app is configured.
  */
 function Export({ site, owner }: { site: SiteDetail; owner: boolean }) {
-  const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
+  const [state, setState] = useState<{ busy?: boolean; error?: string; linked?: number }>({});
   async function zip() {
     setState({ busy: true });
     try {
-      await download(`/sites/${site.id}/export.zip`, `${site.slug}.zip`);
-      setState({});
+      const res = await download(`/sites/${site.id}/export.zip`, `${site.slug}.zip`);
+      setState({ linked: Number(res.headers.get("x-pagecraft-linked-images")) || 0 });
     } catch (err) {
       setState({ error: errorMessage(err) });
     }
@@ -562,6 +563,11 @@ function Export({ site, owner }: { site: SiteDetail; owner: boolean }) {
         </button>
         {state.error && <Notice>{state.error}</Notice>}
       </div>
+      {state.linked ? (
+        <p className="mt-2 text-sm text-ink-2" role="status">
+          {state.linked} {state.linked === 1 ? "photo" : "photos"} didn&apos;t fit in one download, so the page links to {state.linked === 1 ? "it" : "them"} on Pagecraft. The zip still imports back; the README says how to keep them for good.
+        </p>
+      ) : null}
       {owner && <Github site={site} />}
     </Card>
   );
@@ -573,7 +579,7 @@ function Github({ site }: { site: SiteDetail }) {
   const [repo, setRepo] = useState("");
   const [onPublish, setOnPublish] = useState(true);
   const [back, setBack] = useState<string | null>(null);
-  const [state, setState] = useState<{ busy?: string; ok?: string; error?: string }>({});
+  const [state, setState] = useState<{ busy?: string; ok?: string; error?: string; replace?: string }>({});
 
   useEffect(() => {
     setBack(new URLSearchParams(window.location.search).get("github"));
@@ -594,8 +600,16 @@ function Github({ site }: { site: SiteDetail }) {
       setGh(s);
       setState({ ok: ok(s) });
     } catch (err) {
-      setState({ error: errorMessage(err) });
+      setState(err instanceof ApiError && err.code === "repo_not_empty" ? { replace: err.message } : { error: errorMessage(err) });
     }
+  }
+
+  function save(replace: boolean) {
+    run(
+      "save",
+      () => api<GithubStatus>(`/sites/${site.id}/github`, { method: "POST", json: { repo, push_on_publish: onPublish, replace } }),
+      (s) => `Saved. ${s.push_on_publish ? "Every publish now pushes to" : "Push now sends the site to"} ${s.repo}.`,
+    );
   }
 
   const box = "mt-5 border-t border-line pt-4";
@@ -657,7 +671,7 @@ function Github({ site }: { site: SiteDetail }) {
                   await api(`/auth/github`, { method: "DELETE" });
                   return { ...gh, login: null, push_on_publish: false, repos: [], suggestion: null };
                 },
-                () => "Disconnected. The saved GitHub sign-in is deleted.",
+                () => "Disconnected. Pagecraft's access is revoked on GitHub too.",
               )
             }
           >
@@ -669,16 +683,19 @@ function Github({ site }: { site: SiteDetail }) {
         className="mt-3 grid gap-3"
         onSubmit={(e) => {
           e.preventDefault();
-          run(
-            "save",
-            () => api<GithubStatus>(`/sites/${site.id}/github`, { method: "POST", json: { repo, push_on_publish: onPublish } }),
-            (s) => `Saved. ${s.push_on_publish ? "Every publish now pushes to" : "Push now sends the site to"} ${s.repo}.`,
-          );
+          save(false);
         }}
       >
         <label className="block">
           <span className={lbl}>Repository</span>
-          <select className={`${inp} font-mono text-sm`} value={repo} onChange={(e) => setRepo(e.target.value)}>
+          <select
+            className={`${inp} font-mono text-sm`}
+            value={repo}
+            onChange={(e) => {
+              setRepo(e.target.value);
+              setState({});
+            }}
+          >
             {choices.map((r) => (
               <option key={r} value={r}>
                 {r === gh.suggestion && !gh.repos.includes(r) && r !== gh.repo ? `${r} (new repo)` : r}
@@ -705,6 +722,21 @@ function Github({ site }: { site: SiteDetail }) {
           {state.ok && <Notice ok>{state.ok}</Notice>}
           {state.error && <Notice>{state.error}</Notice>}
         </div>
+        {state.replace && (
+          <div role="alert" className="grid gap-2 rounded-[3px] border border-coral/50 bg-coral/10 px-3 py-2.5 text-sm">
+            <p>
+              <b>{repo} already has other files.</b> {state.replace}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={() => save(true)} className="min-h-10 rounded-[3px] bg-coral-ink px-4 text-sm font-bold text-white">
+                Replace its files
+              </button>
+              <button type="button" onClick={() => setState({})} className="min-h-10 rounded-[3px] border border-line bg-paper px-4 text-sm font-semibold hover:border-ink">
+                Pick another repo
+              </button>
+            </div>
+          </div>
+        )}
       </form>
       {gh.last && (
         <p className={`mt-3 text-sm ${gh.last.ok ? "text-ink-2" : "text-coral-ink"}`} role="status">
@@ -742,7 +774,7 @@ function Domain({ site }: { site: SiteDetail }) {
   const [d, setD] = useState<DomainStatus | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [value, setValue] = useState("");
-  const [state, setState] = useState<{ busy?: string; error?: string }>({});
+  const [state, setState] = useState<{ busy?: string; error?: string; removed?: string }>({});
   const [tries, setTries] = useState(0);
   const [confirm, setConfirm] = useState(false);
 
@@ -783,7 +815,7 @@ function Domain({ site }: { site: SiteDetail }) {
       await api(`/sites/${site.id}/domain`, { method: "DELETE" });
       setD((cur) => (cur ? { ...cur, domain: null, status: "none", records: [], problem: null, redirect: null } : cur));
       setConfirm(false);
-      setState({});
+      setState({ removed: d?.domain ?? undefined });
     } catch (err) {
       setState({ error: errorMessage(err) });
     }
@@ -808,8 +840,8 @@ function Domain({ site }: { site: SiteDetail }) {
     );
   if (!d.available)
     return (
-      <Card id="domain" title="Domain" intro={intro}>
-        <p className="text-sm text-ink-2">Custom domains aren&apos;t switched on for this Pagecraft yet. Your site stays at {prettyHost(site.slug)}.</p>
+      <Card id="domain" title="Domain">
+        <p className="text-sm text-muted">Custom domains aren&apos;t switched on for this Pagecraft yet.</p>
       </Card>
     );
   if (!d.domain)
@@ -842,13 +874,19 @@ function Domain({ site }: { site: SiteDetail }) {
               </button>
               {state.error && <Notice>{state.error}</Notice>}
             </div>
+            {state.removed && (
+              <p role="status" className="text-sm text-ink-2">
+                {state.removed} is removed. Now delete its DNS records (A, CNAME and the _pagecraft TXT) where you bought it.
+              </p>
+            )}
           </form>
         ) : (
           <p className="text-sm text-ink-2">
-            {d.reason}.{" "}
+            Demo sandboxes can&apos;t attach a domain.{" "}
             <Link href="/sign-up" className="font-semibold text-guide">
               Create an account
-            </Link>
+            </Link>{" "}
+            to try it.
           </p>
         )}
       </Card>
@@ -868,14 +906,15 @@ function Domain({ site }: { site: SiteDetail }) {
           )}
         </p>
         <span role="status" className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-semibold ${live ? "bg-mint/15 text-mint-ink" : "bg-guide-soft text-guide"}`}>
-          {live ? "Live" : tries < POLL_TRIES ? "Checking…" : "Not connected yet"}
+          {live ? (site.published_version ? "Live" : "Connected") : tries >= POLL_TRIES ? "Not connected yet" : d.problem ? "Waiting for DNS" : "Checking…"}
         </span>
       </div>
-      {live && (
+      {live && site.published_version > 0 && (
         <p className="mt-2 text-sm text-ink-2">
           Your site is live here with HTTPS{d.redirect ? `, and ${d.redirect} redirects to it` : ""}. Search engines and link previews now use this address.
         </p>
       )}
+      {live && !site.published_version && <p className="mt-2 text-sm text-ink-2">Connected. Publish the site and it will appear here.</p>}
       {d.problem && (
         <p className={`mt-2 text-sm ${live ? "text-muted" : "text-ink-2"}`} aria-live="polite">
           {d.problem}.
@@ -890,7 +929,9 @@ function Domain({ site }: { site: SiteDetail }) {
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-line pt-4">
         {confirm ? (
           <>
-            <span className="text-sm text-ink-2">Stop serving the site at {d.domain}?</span>
+            <span className="text-sm text-ink-2">
+              Stop serving the site at {d.domain}? Then delete its DNS records where you bought it, so nobody else can point it at their page.
+            </span>
             <button type="button" onClick={remove} disabled={state.busy === "remove"} className="min-h-10 rounded-[3px] bg-coral-ink px-4 text-sm font-bold text-white disabled:opacity-60">
               {state.busy === "remove" ? "Removing…" : "Remove"}
             </button>
@@ -911,7 +952,12 @@ function Domain({ site }: { site: SiteDetail }) {
 
 /** The records to add where the domain was bought, each value one click to copy. */
 function DnsRecords({ records }: { records: DomainStatus["records"] }) {
-  const [copied, setCopied] = useState<number | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(null), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
   const row = "sm:grid-cols-[64px_96px_minmax(0,1fr)_auto]";
   return (
     <div className="mt-3 rounded-[3px] border border-line">
@@ -922,7 +968,7 @@ function DnsRecords({ records }: { records: DomainStatus["records"] }) {
         <span className="sr-only">Copy</span>
       </div>
       <ul>
-        {records.map((r, i) => (
+        {records.map((r) => (
           <li key={`${r.type}-${r.name}`} className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-t border-line px-3 py-2.5 first:border-t-0 sm:first:border-t ${row}`}>
             <span className="font-mono text-sm font-semibold">
               {r.type}
@@ -933,10 +979,10 @@ function DnsRecords({ records }: { records: DomainStatus["records"] }) {
             <button
               type="button"
               className="col-start-2 row-start-1 rounded-[3px] border border-line px-2.5 py-1 text-xs font-semibold hover:border-ink sm:col-start-4"
-              onClick={() => navigator.clipboard?.writeText(r.value).then(() => setCopied(i), () => {})}
+              onClick={() => navigator.clipboard?.writeText(r.value).then(() => setCopied(r.type + r.name + r.value), () => {})}
               aria-label={`Copy the ${r.type} record's value`}
             >
-              {copied === i ? "Copied" : "Copy"}
+              {copied === r.type + r.name + r.value ? "Copied" : "Copy"}
             </button>
           </li>
         ))}

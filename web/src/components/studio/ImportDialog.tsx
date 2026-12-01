@@ -22,12 +22,9 @@ async function send<T>(file: File, fields: Record<string, string>): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** "Hero: headline is too long", from a 422 `invalid_export` that names its section. */
+/** A 422 `invalid_export` already names the section ("The Hero headline is 500 characters…"). */
 function problem(err: unknown): { where: string | null; message: string } {
-  if (err instanceof ApiError && err.code === "invalid_export") {
-    const type = typeof err.details.section_type === "string" ? err.details.section_type : null;
-    return { where: type ? `${type[0].toUpperCase()}${type.slice(1)} section` : "The file", message: err.message };
-  }
+  if (err instanceof ApiError && err.code === "invalid_export") return { where: "That file can't be imported", message: err.message };
   return { where: null, message: errorMessage(err) };
 }
 
@@ -83,6 +80,7 @@ export function ImportDialog({ demo }: { demo: boolean }) {
     } catch (err) {
       setBusy(null);
       if (err instanceof ApiError && typeof err.details.suggestion === "string") setSlug(err.details.suggestion);
+      else setPreview(null); // not about the address: the preview no longer describes what happens
       setError(problem(err));
     }
   }
@@ -127,7 +125,7 @@ export function ImportDialog({ demo }: { demo: boolean }) {
               }}
               onDragLeave={() => setOver(false)}
               onDrop={drop}
-              className={`bp-grid grid min-h-32 cursor-pointer place-items-center rounded-[4px] border border-dashed px-4 py-6 text-center transition ${
+              className={`bp-grid grid min-h-32 cursor-pointer place-items-center rounded-[4px] border border-dashed px-4 py-6 text-center transition has-[:focus-visible]:border-guide has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-guide-soft ${
                 over ? "border-guide bg-guide-soft" : "border-guide/50 hover:border-guide"
               }`}
             >
@@ -162,6 +160,9 @@ export function ImportDialog({ demo }: { demo: boolean }) {
                     with {preview.sections} sections and {preview.images} {preview.images === 1 ? "image" : "images"}
                   </span>
                 </p>
+                {file && !file.name.toLowerCase().endsWith(".zip") && (
+                  <p className="text-sm text-ink-2">A bare pagecraft.json brings no pictures: they stay linked to the original site. Use the zip to copy them over.</p>
+                )}
                 {demo ? (
                   <p className="text-sm text-ink-2">Demo sites get a generated address, like the one you have.</p>
                 ) : (
