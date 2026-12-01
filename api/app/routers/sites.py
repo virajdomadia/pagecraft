@@ -52,6 +52,7 @@ from app.services import (
     copy_ai,
     crdt,
     documents,
+    domains,
     export,
     github,
     history,
@@ -625,10 +626,13 @@ async def delete_site(access: Owner, db: Db, settings: AppSettings) -> Response:
             "forbidden", "Demo sites are deleted when the demo resets — sign up to try this"
         )
     site = access.site
-    slug = site.slug if site.published_at else None
+    tags = [site_tag(site.slug)] if site.published_at else []
+    if site.custom_domain:
+        tags.append(domains.host_tag(site.custom_domain))
+        await domains.release(settings, site.custom_domain)
     await sites.delete_site(db, site, settings)
-    if slug:
-        await revalidate([site_tag(slug)], settings)
+    if tags:
+        await revalidate(tags, settings)
     return Response(status_code=204)
 
 

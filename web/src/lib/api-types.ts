@@ -561,6 +561,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sites/{site_id}/domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Domain Status
+         * @description The panel polls this while the domain is pending; it's where pending → live happens.
+         */
+        get: operations["domain_status_sites__site_id__domain_get"];
+        put?: never;
+        /** Add Domain */
+        post: operations["add_domain_sites__site_id__domain_post"];
+        /** Remove Domain */
+        delete: operations["remove_domain_sites__site_id__domain_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sites/{site_id}/duplicate": {
         parameters: {
             query?: never;
@@ -1039,6 +1061,15 @@ export interface components {
              */
             as: "creator" | "collaborator";
         };
+        /** DnsRecord */
+        DnsRecord: {
+            /** Name */
+            name: string;
+            /** Type */
+            type: string;
+            /** Value */
+            value: string;
+        };
         /** DocOut */
         DocOut: {
             /** Seq */
@@ -1047,6 +1078,36 @@ export interface components {
             snapshot: string;
             /** Updates */
             updates: string[];
+        };
+        /** DomainIn */
+        DomainIn: {
+            /** Domain */
+            domain: string;
+        };
+        /**
+         * DomainStatus
+         * @description S16 Settings → Domain (D1).
+         */
+        DomainStatus: {
+            /** Allowed */
+            allowed: boolean;
+            /** Available */
+            available: boolean;
+            /** Domain */
+            domain: string | null;
+            /** Problem */
+            problem: string | null;
+            /** Reason */
+            reason: string | null;
+            /** Records */
+            records: components["schemas"]["DnsRecord"][];
+            /** Redirect */
+            redirect: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "pending" | "live";
         };
         /** ForgotIn */
         ForgotIn: {
@@ -2755,6 +2816,101 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["DocOut"];
                 };
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    domain_status_sites__site_id__domain_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainStatus"];
+                };
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    add_domain_sites__site_id__domain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DomainIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DomainStatus"];
+                };
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_domain_sites__site_id__domain_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                site_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error envelope (06 §C) */
             default: {

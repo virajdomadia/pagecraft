@@ -78,6 +78,10 @@ class Site(UuidMixin, TimestampsMixin, Base):
     github_push: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
     # The last push: { at, ok, version, message, url }.
     github_last: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    # Custom domain (D1): lower-case punycode, one site each. "pending" until Vercel has
+    # verified it and its DNS points at us, then "live" (only live domains serve the site).
+    custom_domain: Mapped[str | None] = mapped_column(Text, unique=True)
+    domain_status: Mapped[str | None] = mapped_column(Text)
 
 
 class SiteMember(CreatedMixin, Base):

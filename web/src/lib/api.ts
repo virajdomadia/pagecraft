@@ -34,6 +34,7 @@ export type CommentOut = Schemas["CommentOut"];
 export type RewriteOut = Schemas["RewriteOut"];
 export type GithubStatus = Schemas["GithubStatus"];
 export type ImportPreview = Schemas["ImportPreview"];
+export type DomainStatus = Schemas["DomainStatus"];
 
 export class ApiError extends Error {
   constructor(
