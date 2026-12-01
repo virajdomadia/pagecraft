@@ -361,6 +361,151 @@
         "title": "ForgotOut",
         "type": "object"
       },
+      "GithubIn": {
+        "properties": {
+          "push_on_publish": {
+            "default": false,
+            "title": "Push On Publish",
+            "type": "boolean"
+          },
+          "repo": {
+            "anyOf": [
+              {
+                "maxLength": 140,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo"
+          }
+        },
+        "title": "GithubIn",
+        "type": "object"
+      },
+      "GithubLast": {
+        "description": "The last push to GitHub (D3).",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "at",
+          "ok",
+          "version",
+          "message",
+          "url"
+        ],
+        "title": "GithubLast",
+        "type": "object"
+      },
+      "GithubStatus": {
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GithubLast"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "login": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Login"
+          },
+          "push_on_publish": {
+            "title": "Push On Publish",
+            "type": "boolean"
+          },
+          "repo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Repo"
+          },
+          "repos": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Repos",
+            "type": "array"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion"
+          }
+        },
+        "required": [
+          "available",
+          "login",
+          "repo",
+          "push_on_publish",
+          "last",
+          "repos",
+          "suggestion"
+        ],
+        "title": "GithubStatus",
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "billing": {
@@ -757,6 +902,16 @@
       },
       "PublishOut": {
         "properties": {
+          "github": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GithubLast"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "path": {
             "title": "Path",
             "type": "string"
@@ -1860,6 +2015,121 @@
         "summary": "Forgot",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/auth/github": {
+      "delete": {
+        "operationId": "github_disconnect_auth_github_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Github Disconnect",
+        "tags": [
+          "github"
+        ]
+      },
+      "get": {
+        "description": "→ GitHub's consent page; back on the site's Settings → Export afterwards.",
+        "operationId": "github_connect_auth_github_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Github Connect",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/auth/github/callback": {
+      "get": {
+        "operationId": "github_callback_auth_github_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "State",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Github Callback",
+        "tags": [
+          "github"
         ]
       }
     },
@@ -3016,6 +3286,184 @@
         "summary": "Duplicate Site",
         "tags": [
           "sites"
+        ]
+      }
+    },
+    "/sites/{site_id}/export.zip": {
+      "get": {
+        "description": "R4-2: the published page (or a never-published draft) as static files that open from\ndisk, plus `pagecraft.json` for import.",
+        "operationId": "export_site_sites__site_id__export_zip_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {}
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Export Site",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/sites/{site_id}/github": {
+      "get": {
+        "operationId": "github_status_sites__site_id__github_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Github Status",
+        "tags": [
+          "github"
+        ]
+      },
+      "post": {
+        "description": "Choose the repo (`login/<new name>` is created) and whether every publish pushes.",
+        "operationId": "github_settings_sites__site_id__github_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GithubIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Github Settings",
+        "tags": [
+          "github"
+        ]
+      }
+    },
+    "/sites/{site_id}/github/push": {
+      "post": {
+        "operationId": "github_push_sites__site_id__github_push_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "site_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Site Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Github Push",
+        "tags": [
+          "github"
         ]
       }
     },

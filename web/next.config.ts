@@ -40,6 +40,10 @@ const nextConfig: NextConfig = {
   // Images are pre-sized: template photos are 1000–1600 px JPEGs and uploads are resized to
   // ≤ 2000 px by the API. Off, so no request can spend Vercel Hobby's monthly transformations.
   images: { unoptimized: true },
+  // The static export (app/api/export) reads these at runtime to build styles.css and fonts/.
+  outputFileTracingIncludes: {
+    "/api/export": ["./src/sections/site.css", "./src/assets/fonts/*.woff2", "./node_modules/tailwindcss/preflight.css"],
+  },
   async headers() {
     // Not `/api/*`: the rewrite hands those to the API, which sets its own headers.
     return [{ source: "/((?!api/).*)", headers: securityHeaders }];

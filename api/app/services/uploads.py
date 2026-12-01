@@ -156,6 +156,26 @@ def blob_host(settings: Settings) -> str | None:
     return f"{parts[3].lower()}.public.blob.vercel-storage.com" if len(parts) >= 4 else None
 
 
+def ours(url: str, settings: Settings, site_id: uuid.UUID) -> bool:
+    """`url` is an image in our own Blob store under `site_id`: the only remote URL the server
+    ever fetches (duplicate, export), so no field can point it anywhere else."""
+    host = blob_host(settings)
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError:
+        return False
+    return (
+        host is not None
+        and parts.scheme == "https"
+        and parts.hostname == host
+        and parts.netloc == host
+        and port is None
+        and parts.path.startswith(f"/sites/{site_id}/")
+        and ".." not in parts.path
+    )
+
+
 async def fetch_image(client: httpx.AsyncClient, url: str) -> Processed | None:
     """At most MAX_BYTES, then the same Pillow sniff and re-encode as an upload."""
     data = bytearray()
@@ -185,26 +205,9 @@ async def copy_images(
     Upload rows to add once the new site exists). Template photos are shared files and stay.
     Only image fields are copied, and a Blob image only from our own store under the source
     site (never any other URL: this runs server-side)."""
-    host = blob_host(settings)
     rows: list[Upload] = []
     copied: dict[str, str] = {}
     client = httpx.AsyncClient(transport=transport, timeout=TIMEOUT)
-
-    def ours(url: str) -> bool:
-        try:
-            parts = urlsplit(url)
-            port = parts.port
-        except ValueError:
-            return False
-        return (
-            host is not None
-            and parts.scheme == "https"
-            and parts.hostname == host
-            and parts.netloc == host
-            and port is None
-            and parts.path.startswith(f"/sites/{src}/")
-            and ".." not in parts.path
-        )
 
     async def copy(url: str) -> str:
         if url in copied:
@@ -224,7 +227,7 @@ async def copy_images(
                 )
                 rows.append(clone)
                 new = f"/api/media/{clone.id}{media.group(2) or ''}"
-        elif ours(url):
+        elif ours(url, settings, src):
             image = await fetch_image(client, url)
             if image is not None:
                 try:

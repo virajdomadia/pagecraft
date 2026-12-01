@@ -507,6 +507,7 @@ async def test_publish_export(db_client: AsyncClient, db: AsyncSession) -> None:
         "slug": "chai-point",
         "url": "http://localhost:3000/s/chai-point",
         "path": "/s/chai-point",
+        "github": None,  # no GitHub push configured for this site
     }
     pub = (
         await db.execute(select(Publication).where(Publication.site_id == site["id"]))

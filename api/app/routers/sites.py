@@ -22,6 +22,7 @@ from app.schemas.models import (
     CommentOut,
     CreateSite,
     DocOut,
+    GithubLast,
     InviteCreated,
     InviteIn,
     InviteOut,
@@ -50,6 +51,8 @@ from app.services import (
     copy_ai,
     crdt,
     documents,
+    export,
+    github,
     history,
     invites,
     limits,
@@ -453,11 +456,37 @@ async def publish_site(
         user_id=access.user.id,
         settings=settings,
     )
+    pushed = None
+    site = access.site  # the same row publish just updated
+    if site.github_push and site.github_repo and github.enabled(settings):
+        pushed = GithubLast.model_validate(await github.push_site(db, site, settings))
     return PublishOut(
         version=pub.version,
         slug=pub.slug,
         url=publish.site_url(pub.slug, settings),
         path=publish.site_path(pub.slug),
+        github=pushed,
+    )
+
+
+@router.get(
+    "/sites/{site_id}/export.zip",
+    response_class=Response,
+    responses={200: {"content": {"application/zip": {}}}},
+)
+async def export_site(access: Member, db: Db, settings: AppSettings) -> Response:
+    """R4-2: the published page (or a never-published draft) as static files that open from
+    disk, plus `pagecraft.json` for import."""
+    await limits.hit(db, f"export:{access.user.id}", 30, limits.HOUR)
+    files, _, _ = await export.files(db, access.site, settings)
+    # shortcut: built in memory (a site is ~1-3 MB); stream it if exports ever near 4.5 MB.
+    return Response(
+        export.zip_bytes(files),
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{access.site.slug}.zip"',
+            "Cache-Control": "no-store",
+        },
     )
 
 

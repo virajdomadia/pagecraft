@@ -1,6 +1,6 @@
-import { timingSafeEqual } from "node:crypto";
 import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import { secretOk } from "@/lib/secret";
 
 /**
  * Called by the API after publish / unpublish / delete / slug change (04 §6 step 4):
@@ -17,10 +17,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: { code: "validation", message: "JSON body required" } }, { status: 422 });
   }
-  const secret = typeof body.secret === "string" ? body.secret : "";
-  const a = Buffer.from(secret);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b))
+  if (!secretOk(body.secret))
     return NextResponse.json({ error: { code: "unauthorized", message: "Bad secret" } }, { status: 401 });
 
   const tags = Array.isArray(body.tags) ? body.tags.filter((t): t is string => typeof t === "string" && /^site:[a-z0-9-]{1,40}$/.test(t)) : [];

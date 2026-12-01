@@ -73,6 +73,11 @@ class Site(UuidMixin, TimestampsMixin, Base):
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
+    # GitHub push (D3): "owner/name", pushed with the site owner's connection.
+    github_repo: Mapped[str | None] = mapped_column(Text)
+    github_push: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="false")
+    # The last push: { at, ok, version, message, url }.
+    github_last: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class SiteMember(CreatedMixin, Base):

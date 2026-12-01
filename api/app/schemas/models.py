@@ -170,11 +170,37 @@ class PublishIn(ApiModel):
     seo: SeoIn
 
 
+class GithubLast(ApiModel):
+    """The last push to GitHub (D3)."""
+
+    at: datetime
+    ok: bool
+    version: int | None
+    message: str
+    url: str | None
+
+
+class GithubStatus(ApiModel):
+    available: bool  # the OAuth app is configured; false hides "Connect GitHub"
+    login: str | None  # your GitHub account, once connected
+    repo: str | None
+    push_on_publish: bool
+    last: GithubLast | None
+    repos: list[str]  # yours, most recently pushed first
+    suggestion: str | None  # `login/<slug>-site`, created on save if it doesn't exist
+
+
+class GithubIn(ApiModel):
+    repo: str | None = Field(default=None, max_length=140)
+    push_on_publish: bool = False
+
+
 class PublishOut(ApiModel):
     version: int
     slug: str
     url: str
     path: str
+    github: GithubLast | None = None  # set when the site pushes on publish (never blocks it)
 
 
 class SectionChange(ApiModel):

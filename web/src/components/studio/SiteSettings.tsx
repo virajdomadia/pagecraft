@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import { Avatar } from "@/components/studio/UserMenu";
 import { StatusPill } from "@/components/studio/SiteCardView";
-import { api, ApiError, errorMessage, type InviteCreated, type InviteOut, type Me, type SiteDetail } from "@/lib/api";
+import { api, ApiError, errorMessage, toApiError, type GithubStatus, type InviteCreated, type InviteOut, type Me, type SiteDetail } from "@/lib/api";
 import type { Json } from "@/lib/doc/model";
 import { prettyHost } from "@/lib/hosts";
+import { tabHeaders } from "@/lib/tab-session";
 import { useSlugCheck } from "@/lib/useSlugCheck";
 
 const lbl = "font-mono text-xs font-medium uppercase tracking-[0.08em] text-muted";
@@ -54,6 +55,7 @@ export function SiteSettings({ initial, me }: { initial: SiteDetail; me: Me }) {
             ["publishing", "Publishing"],
             ["seo", "Search & sharing"],
             ["people", "People"],
+            ["export", "Export"],
             ["plan", "Plan"],
             ["danger", "Delete site"],
           ].map(([id, label]) => (
@@ -89,6 +91,7 @@ export function SiteSettings({ initial, me }: { initial: SiteDetail; me: Me }) {
         <Publishing site={site} locked={locked} onChange={setSite} />
         <Seo site={site} owner={owner} onSaved={setSite} />
         <People site={site} me={me} owner={owner} onChange={setSite} />
+        <Export site={site} owner={owner} />
         <Card id="plan" title="Plan">
           <div className="flex flex-wrap items-center justify-between gap-3">
             {me.plan === "pro" ? (
@@ -512,5 +515,211 @@ function People({ site, me, owner, onChange }: { site: SiteDetail; me: Me; owner
         </>
       )}
     </Card>
+  );
+}
+
+/** Save a file the API sends (fetch, so a teammate tab's session header goes with it). */
+async function download(path: string, name: string) {
+  const res = await fetch(`/api${path}`, { credentials: "same-origin", headers: tabHeaders() });
+  if (!res.ok) throw await toApiError(res);
+  const url = URL.createObjectURL(await res.blob());
+  const a = Object.assign(document.createElement("a"), { href: url, download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * S17 (D3): Download = the published page as static files that open from disk, plus
+ * pagecraft.json for Import. GitHub (owner only) appears once the OAuth app is configured.
+ */
+function Export({ site, owner }: { site: SiteDetail; owner: boolean }) {
+  const [state, setState] = useState<{ busy?: boolean; error?: string }>({});
+  async function zip() {
+    setState({ busy: true });
+    try {
+      await download(`/sites/${site.id}/export.zip`, `${site.slug}.zip`);
+      setState({});
+    } catch (err) {
+      setState({ error: errorMessage(err) });
+    }
+  }
+  return (
+    <Card
+      id="export"
+      title="Export"
+      intro={
+        <>
+          Take your site with you: plain HTML, CSS and images that open from disk, plus <span className="font-mono text-[13px]">pagecraft.json</span> to import it back.{" "}
+          {site.published_version ? `The zip holds published version ${site.published_version}.` : "Not published yet, so the zip holds the current draft."}
+        </>
+      }
+    >
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="button" className={primary} onClick={zip} disabled={state.busy}>
+          {state.busy ? "Building the zip…" : "Download zip"}
+        </button>
+        {state.error && <Notice>{state.error}</Notice>}
+      </div>
+      {owner && <Github site={site} />}
+    </Card>
+  );
+}
+
+function Github({ site }: { site: SiteDetail }) {
+  const [gh, setGh] = useState<GithubStatus | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [repo, setRepo] = useState("");
+  const [onPublish, setOnPublish] = useState(true);
+  const [back, setBack] = useState<string | null>(null);
+  const [state, setState] = useState<{ busy?: string; ok?: string; error?: string }>({});
+
+  useEffect(() => {
+    setBack(new URLSearchParams(window.location.search).get("github"));
+    api<GithubStatus>(`/sites/${site.id}/github`).then(
+      (s) => {
+        setGh(s);
+        setRepo(s.repo ?? s.suggestion ?? "");
+        setOnPublish(s.repo ? s.push_on_publish : true);
+      },
+      () => setLoadError(true),
+    );
+  }, [site.id]);
+
+  async function run(label: string, fn: () => Promise<GithubStatus>, ok: (s: GithubStatus) => string) {
+    setState({ busy: label });
+    try {
+      const s = await fn();
+      setGh(s);
+      setState({ ok: ok(s) });
+    } catch (err) {
+      setState({ error: errorMessage(err) });
+    }
+  }
+
+  const box = "mt-5 border-t border-line pt-4";
+  if (loadError)
+    return (
+      <div className={box}>
+        <Notice>GitHub status didn&apos;t load. Reload the page to try again.</Notice>
+      </div>
+    );
+  if (!gh)
+    return (
+      <div className={box}>
+        <p className="text-sm text-muted" aria-busy="true">
+          Checking GitHub…
+        </p>
+      </div>
+    );
+  if (!gh.available)
+    return (
+      <div className={box}>
+        <h3 className={lbl}>Push to GitHub</h3>
+        <p className="mt-1.5 text-sm text-ink-2">GitHub push isn&apos;t switched on for this Pagecraft yet. The zip above holds the same files.</p>
+      </div>
+    );
+  if (!gh.login)
+    return (
+      <div className={box}>
+        <h3 className={lbl}>Push to GitHub</h3>
+        <p className="mt-1.5 text-sm text-ink-2">Commit the same files to a repo in your GitHub account, again on every publish, so the site has a history outside Pagecraft.</p>
+        {back === "error" && (
+          <div className="mt-2">
+            <Notice>GitHub didn&apos;t connect. Try again.</Notice>
+          </div>
+        )}
+        <a
+          href={`/api/auth/github?site_id=${site.id}`}
+          className="mt-3 inline-flex min-h-10 items-center rounded-[3px] bg-ink px-4 text-sm font-semibold text-white no-underline hover:bg-guide"
+        >
+          Connect GitHub
+        </a>
+      </div>
+    );
+
+  const choices = Array.from(new Set([gh.suggestion, gh.repo, ...gh.repos].filter((r): r is string => Boolean(r))));
+  const saved = gh.repo === repo && gh.push_on_publish === onPublish;
+  return (
+    <div className={box}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className={lbl}>Push to GitHub</h3>
+        <span className="text-sm text-ink-2">
+          Connected as <b className="font-mono text-[13px] text-ink">{gh.login}</b>
+          <button
+            type="button"
+            className="ml-2 text-sm font-semibold text-guide underline"
+            onClick={() =>
+              run(
+                "disconnect",
+                async () => {
+                  await api(`/auth/github`, { method: "DELETE" });
+                  return { ...gh, login: null, push_on_publish: false, repos: [], suggestion: null };
+                },
+                () => "Disconnected. The saved GitHub sign-in is deleted.",
+              )
+            }
+          >
+            Disconnect
+          </button>
+        </span>
+      </div>
+      <form
+        className="mt-3 grid gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(
+            "save",
+            () => api<GithubStatus>(`/sites/${site.id}/github`, { method: "POST", json: { repo, push_on_publish: onPublish } }),
+            (s) => `Saved. ${s.push_on_publish ? "Every publish now pushes to" : "Push now sends the site to"} ${s.repo}.`,
+          );
+        }}
+      >
+        <label className="block">
+          <span className={lbl}>Repository</span>
+          <select className={`${inp} font-mono text-sm`} value={repo} onChange={(e) => setRepo(e.target.value)}>
+            {choices.map((r) => (
+              <option key={r} value={r}>
+                {r === gh.suggestion && !gh.repos.includes(r) && r !== gh.repo ? `${r} (new repo)` : r}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" className="size-4 accent-[#4338ca]" checked={onPublish} onChange={(e) => setOnPublish(e.target.checked)} />
+          Push on every publish
+        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="submit" className={primary} disabled={Boolean(state.busy) || !repo || saved}>
+            {state.busy === "save" ? "Saving…" : "Save"}
+          </button>
+          <button
+            type="button"
+            className="min-h-10 rounded-[3px] border border-line px-4 text-sm font-semibold hover:border-ink disabled:opacity-50"
+            disabled={Boolean(state.busy) || !gh.repo}
+            onClick={() => run("push", () => api<GithubStatus>(`/sites/${site.id}/github/push`, { method: "POST" }), (s) => (s.last?.ok ? "Pushed." : ""))}
+          >
+            {state.busy === "push" ? "Pushing…" : "Push now"}
+          </button>
+          {state.ok && <Notice ok>{state.ok}</Notice>}
+          {state.error && <Notice>{state.error}</Notice>}
+        </div>
+      </form>
+      {gh.last && (
+        <p className={`mt-3 text-sm ${gh.last.ok ? "text-ink-2" : "text-coral-ink"}`} role="status">
+          <span className="font-mono text-xs text-muted">
+            Last push, {new Date(gh.last.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}:
+          </span>{" "}
+          {gh.last.message}
+          {gh.last.url && (
+            <>
+              {" "}
+              <a href={gh.last.url} target="_blank" rel="noopener noreferrer" className="font-semibold text-guide">
+                See the commit ↗
+              </a>
+            </>
+          )}
+        </p>
+      )}
+    </div>
   );
 }
