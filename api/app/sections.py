@@ -379,7 +379,7 @@ def validate_content(content: Any) -> dict[str, Any]:
         doc = SiteContent.model_validate(content)
     except ValidationError as exc:
         path, msg = _first_error(exc)
-        raise ContentError(f"{path}{msg}", field=path) from exc
+        raise ContentError(f"{_words(path).capitalize()}{msg}", field=path) from exc
 
     seen: set[str] = set()
     sections: list[dict[str, Any]] = []

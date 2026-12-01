@@ -125,7 +125,7 @@ export function ImportDialog({ demo }: { demo: boolean }) {
               }}
               onDragLeave={() => setOver(false)}
               onDrop={drop}
-              className={`bp-grid grid min-h-32 cursor-pointer place-items-center rounded-[4px] border border-dashed px-4 py-6 text-center transition has-[:focus-visible]:border-guide has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-guide-soft ${
+              className={`bp-grid grid min-h-32 cursor-pointer place-items-center rounded-[4px] border border-dashed px-4 py-6 text-center transition has-[:focus-visible]:border-guide has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-guide-soft has-[:focus-visible]:bg-guide-soft ${
                 over ? "border-guide bg-guide-soft" : "border-guide/50 hover:border-guide"
               }`}
             >
