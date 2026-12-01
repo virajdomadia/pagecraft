@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from app.deps import AppSettings, CurrentUser, Db, Member, Owner, load_access, session_token
 from app.errors import ApiError
-from app.models import Comment, SiteSnapshot, Template, User
+from app.models import TEMPLATE_KEYS, Comment, SiteSnapshot, Template, Upload, User
 from app.schemas.models import (
     AwarenessIn,
     CommentAuthor,
@@ -23,6 +23,7 @@ from app.schemas.models import (
     CreateSite,
     DocOut,
     GithubLast,
+    ImportPreview,
     InviteCreated,
     InviteIn,
     InviteOut,
@@ -54,6 +55,7 @@ from app.services import (
     export,
     github,
     history,
+    imports,
     invites,
     limits,
     presence,
@@ -140,6 +142,85 @@ async def create_site(
     )
     content = await documents.current_content(db, site)
     return sites.card(site, "owner", content, settings, user)
+
+
+@router.post(
+    "/sites/import",
+    response_model=SiteCard | ImportPreview,
+    status_code=201,
+    responses={200: {"model": ImportPreview}},
+)
+async def import_site(
+    response: Response,
+    db: Db,
+    user: CurrentUser,
+    settings: AppSettings,
+    file: Annotated[UploadFile, File()],
+    slug: Annotated[str | None, Form(max_length=40)] = None,
+    dry_run: Annotated[bool, Form()] = False,
+) -> SiteCard | ImportPreview:
+    """D4 (S18): an export zip or its `pagecraft.json` → a new draft site with its own copies
+    of the images. `dry_run` only checks it and suggests a free address (200)."""
+    await limits.hit(db, f"import:{user.id}", 30, limits.HOUR)
+    data = await file.read(imports.MAX_UPLOAD + 1)
+    if len(data) > imports.MAX_UPLOAD:
+        raise ApiError(
+            "file_too_large", "That file is over 4 MB: the limit for an import", status=413
+        )
+    parsed = await asyncio.to_thread(imports.read, data)
+    name = str(parsed.content["site"]["name"]).strip() or "Imported site"
+    wanted = (slug or parsed.doc.slug or slugs.slugify(name)).strip().lower()
+    template = parsed.doc.template if parsed.doc.template in TEMPLATE_KEYS else "cafe"
+    if dry_run:
+        free = slugs.problem(wanted) is None and not await publish.slug_taken(db, wanted)
+        response.status_code = 200
+        return ImportPreview(
+            name=name,
+            slug=wanted,
+            available=free,
+            suggestion=None if free else await sites.slug_suggestion(db, wanted, None),
+            sections=len(parsed.content["sections"]),
+            images=len(parsed.images),
+            template=template,
+        )
+
+    if slug is None and (slugs.problem(wanted) or await publish.slug_taken(db, wanted)):
+        wanted = await sites.slug_suggestion(db, wanted, None)  # no choice made: a free one
+    await limits.hit(db, f"create-site:{user.id}", 20, limits.HOUR)
+    paths = {u: parsed.doc.images[u] for u in parsed.images}
+    images = await asyncio.to_thread(imports.process, parsed.images, paths)
+    new_id = uuid.uuid4()
+    urls: dict[str, str] = {}
+    rows: list[Upload] = []
+    for url, image in images.items():
+        if settings.blob_read_write_token is not None:
+            urls[url] = await uploads.store(db, new_id, image, settings)
+        else:  # Postgres fallback: the rows go in once the site exists (foreign key)
+            row = Upload(
+                id=uuid.uuid4(),
+                site_id=new_id,
+                content_type=image.content_type,
+                data=image.data,
+                width=image.width,
+                height=image.height,
+            )
+            rows.append(row)
+            urls[url] = f"/api/media/{row.id}.{image.ext}"
+    content = export.rewrite(parsed.content, lambda u: urls.get(u, u))
+    site = await sites.create_site(
+        db,
+        user,
+        name=name[:60],
+        template_key=template,
+        slug=wanted,
+        content=content,
+        site_id=new_id,
+        rename=False,
+    )
+    if rows:
+        db.add_all(rows)
+        await db.commit()
+    return sites.card(site, "owner", await documents.current_content(db, site), settings, user)
 
 
 @router.get("/sites/{site_id}", response_model=SiteDetail)

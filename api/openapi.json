@@ -129,6 +129,37 @@
         "title": "BillingOut",
         "type": "object"
       },
+      "Body_import_site_sites_import_post": {
+        "properties": {
+          "dry_run": {
+            "default": false,
+            "title": "Dry Run",
+            "type": "boolean"
+          },
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "type": "string"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_import_site_sites_import_post",
+        "type": "object"
+      },
       "Body_upload_image_uploads_post": {
         "properties": {
           "file": {
@@ -532,6 +563,57 @@
           "version"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "ImportPreview": {
+        "description": "S18 dry run: what the dropped file would become, before anything is stored.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "images": {
+            "title": "Images",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sections": {
+            "title": "Sections",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion"
+          },
+          "template": {
+            "title": "Template",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "available",
+          "suggestion",
+          "sections",
+          "images",
+          "template"
+        ],
+        "title": "ImportPreview",
         "type": "object"
       },
       "InviteCreated": {
@@ -2745,6 +2827,66 @@
           }
         },
         "summary": "Create Site",
+        "tags": [
+          "sites"
+        ]
+      }
+    },
+    "/sites/import": {
+      "post": {
+        "description": "D4 (S18): an export zip or its `pagecraft.json` → a new draft site with its own copies\nof the images. `dry_run` only checks it and suggests a free address (200).",
+        "operationId": "import_site_sites_import_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_import_site_sites_import_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportPreview"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/SiteCard"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ImportPreview"
+                    }
+                  ],
+                  "title": "Response Import Site Sites Import Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Import Site",
         "tags": [
           "sites"
         ]
