@@ -14,6 +14,7 @@ class Health(ApiModel):
     service: str
     version: str
     billing: bool = False  # Pro is on sale (Razorpay configured); the landing page reads it
+    domains: bool = False  # custom domains are switched on (a Vercel token is set); same
 
 
 # --- auth ---------------------------------------------------------------------------------------
@@ -218,6 +219,10 @@ class DomainIn(ApiModel):
     domain: str = Field(max_length=300)
 
 
+class HostOut(ApiModel):
+    slug: str | None  # the site a live custom domain serves; null for any other host
+
+
 class ImportPreview(ApiModel):
     """S18 dry run: what the dropped file would become, before anything is stored."""
 
@@ -272,6 +277,7 @@ class PublishedSite(ApiModel):
     # Made in a landing-page demo sandbox: the page is noindexed and carries a banner (H1).
     demo: bool
     published_at: datetime
+    custom_domain: str | None = None  # live only: canonical and og:url point at it (D2)
 
 
 # --- presence (L2) ------------------------------------------------------------------------------

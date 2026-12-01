@@ -1,9 +1,21 @@
-# Pagecraft v4: take your site with you (case study draft)
+# Pagecraft v4: your domain, your code (case study draft)
 
 Draft for virajdomadia.com. Not published from this repo.
 
 ## The problem
 Most site builders keep your site hostage: the page lives only in their database, rendered only by their servers. Leaving means starting over. Pagecraft's v0 said "no code export" too. v4 reverses that on purpose, and proves it with a test instead of a promise.
+
+Two halves: your own domain (4.0) and your own files (4.1). Both reach past Pagecraft instead of adding a feature inside it.
+
+## Your own domain (4.0)
+- **What you see.** Settings → Domain: type `kaapicorner.in`, copy the one or two records it shows into your registrar, and watch *Checking…* turn into **Live** without reloading. `www` redirects to it and the certificate is Vercel's.
+- **Vercel proves ownership; we refuse takeovers.** A domain is claimed in our table (a unique column) before Vercel is asked, so two sites can't race for it, and it serves nothing until Vercel says it's verified and its DNS points at us. Hostnames are punycode-normalised and validated strictly: no IPs, no special TLDs, none of Pagecraft's or Vercel's own hosts. Demo sandboxes can't attach one, since anyone can open a sandbox.
+- **Free for every other request.** The middleware rewrites an unknown host to `/h/{host}` without any network call; that page's lookup is cached for 5 minutes and dropped by tag the moment a domain or address changes. Canonical and `og:url` move to the custom domain, so search engines index one address.
+- **Proof:** the Vercel Domains API is mocked in `tests/test_domains.py`: pending → verified → live, misconfigured DNS, removal, Vercel errors (nothing half-saved), a claimed domain refused before Vercel is asked, the per-owner cap, the demo gate, and `test_host_resolution`. Locally, `curl -H "Host: kaapicorner.in"` against the web app renders the site with the domain as canonical; an unknown host is a 404.
+- **Trade-off:** Pro isn't on sale, so domains are open to every signed-in owner; the gate is one function (`domains.refusal`) and goes back to Pro in one line.
+
+## Your own files (4.1)
+The rest of this draft covers export and import.
 
 ## What a visitor can try (under 2 minutes)
 1. On pagecraft.virajdomadia.com press **Try as the creator**, open Kaapi Corner and press **Publish**.

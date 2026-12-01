@@ -666,6 +666,11 @@
             "title": "Billing",
             "type": "boolean"
           },
+          "domains": {
+            "default": false,
+            "title": "Domains",
+            "type": "boolean"
+          },
           "ok": {
             "title": "Ok",
             "type": "boolean"
@@ -685,6 +690,26 @@
           "version"
         ],
         "title": "Health",
+        "type": "object"
+      },
+      "HostOut": {
+        "properties": {
+          "slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "title": "HostOut",
         "type": "object"
       },
       "ImportPreview": {
@@ -1146,6 +1171,17 @@
         "properties": {
           "content": {
             "$ref": "#/components/schemas/SiteContentModel"
+          },
+          "custom_domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Domain"
           },
           "demo": {
             "title": "Demo",
@@ -2757,6 +2793,49 @@
         "summary": "Accept",
         "tags": [
           "invites"
+        ]
+      }
+    },
+    "/public/hosts/{host}": {
+      "get": {
+        "description": "D2: web's middleware sends any host that isn't Pagecraft's own here. Unknown hosts get a\n200 with no slug, so the answer is cached the same way (web drops it on a change).",
+        "operationId": "host_site_public_hosts__host__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "host",
+            "required": true,
+            "schema": {
+              "title": "Host",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HostOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "default": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            },
+            "description": "Error envelope (06 §C)"
+          }
+        },
+        "summary": "Host Site",
+        "tags": [
+          "public"
         ]
       }
     },

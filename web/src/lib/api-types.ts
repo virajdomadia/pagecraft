@@ -321,6 +321,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/hosts/{host}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Host Site
+         * @description D2: web's middleware sends any host that isn't Pagecraft's own here. Unknown hosts get a
+         *     200 with no slug, so the answer is cached the same way (web drops it on a change).
+         */
+        get: operations["host_site_public_hosts__host__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/sites/{slug}": {
         parameters: {
             query?: never;
@@ -1171,12 +1192,22 @@ export interface components {
              * @default false
              */
             billing: boolean;
+            /**
+             * Domains
+             * @default false
+             */
+            domains: boolean;
             /** Ok */
             ok: boolean;
             /** Service */
             service: string;
             /** Version */
             version: string;
+        };
+        /** HostOut */
+        HostOut: {
+            /** Slug */
+            slug: string | null;
         };
         /**
          * ImportPreview
@@ -1344,6 +1375,8 @@ export interface components {
         /** PublishedSite */
         PublishedSite: {
             content: components["schemas"]["SiteContentModel"];
+            /** Custom Domain */
+            custom_domain?: string | null;
             /** Demo */
             demo: boolean;
             /**
@@ -2294,6 +2327,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SiteCard"];
+                };
+            };
+            /** @description Error envelope (06 §C) */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiErrorResponse"];
+                };
+            };
+        };
+    };
+    host_site_public_hosts__host__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                host: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HostOut"];
                 };
             };
             /** @description Error envelope (06 §C) */

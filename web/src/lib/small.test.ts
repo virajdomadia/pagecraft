@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeNext, slugForHost } from "@/lib/hosts";
+import { customHost, safeNext, slugForHost } from "@/lib/hosts";
 import { slugify, slugProblem } from "@/lib/slug";
 import { contrast, PALETTE_KEYS, PALETTES } from "@/lib/themes";
 
@@ -42,6 +42,19 @@ describe("host → slug (middleware)", () => {
   it("leaves Pagecraft's own hosts and strangers alone", () => {
     for (const h of [host, "www.pagecraft.virajdomadia.com", "api.pagecraft.virajdomadia.com", "a.b.pagecraft.virajdomadia.com", "localhost:3000", "evil.com", null])
       expect(slugForHost(h, host)).toBeNull();
+  });
+});
+
+describe("custom domains (middleware, D2)", () => {
+  const host = "pagecraft.virajdomadia.com";
+  it("sends any other host to the lookup, normalised", () => {
+    expect(customHost("KaapiCorner.in", host)).toBe("kaapicorner.in");
+    expect(customHost("menu.kaapicorner.in:443", host)).toBe("menu.kaapicorner.in");
+    expect(customHost("xn--kaapi-caf-j4a.in", host)).toBe("xn--kaapi-caf-j4a.in");
+  });
+  it("never looks up Pagecraft's own hosts, previews, local ones or junk", () => {
+    for (const h of [host, "kaapi-corner.pagecraft.virajdomadia.com", "pagecraft-abc.vercel.app", "localhost:3000", "127.0.0.1:3000", "[::1]:3000", "app.localhost", "1.2.3.4", "evil..com", "a_b.com", null])
+      expect(customHost(h, host)).toBeNull();
   });
 });
 

@@ -55,7 +55,7 @@ UNPROVEN = (
     "Add the TXT record below to prove the domain is yours (it's set up in another Vercel account)"
 )
 WAITING_DNS = (
-    "Waiting for DNS: add the record below where you bought the domain. "
+    "Waiting for DNS: add the records below where you bought the domain. "
     "It can take a few minutes to an hour"
 )
 
@@ -380,3 +380,15 @@ async def release(settings: Settings, name: str) -> None:
             await _remove(settings, name)
         except VercelError as exc:
             log.warning("Domain %s not removed from Vercel: %s", name, exc)
+
+
+async def resolve(db: AsyncSession, host: str) -> str | None:
+    """D2: the slug a live custom domain serves (host may carry a port), else None."""
+    name = host.strip().lower().rsplit(":", 1)[0] if not host.startswith("[") else ""
+    if not name or len(name) > 253:
+        return None
+    return (
+        await db.execute(
+            select(Site.slug).where(Site.custom_domain == name, Site.domain_status == "live")
+        )
+    ).scalar_one_or_none()

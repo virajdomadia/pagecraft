@@ -593,6 +593,8 @@ async def patch_site(body: PatchSite, access: Owner, db: Db, settings: AppSettin
         await publish.check_slug(db, new_slug, exclude=site.id)
         if site.published_at:
             tags |= {site_tag(site.slug), site_tag(new_slug)}
+        if site.custom_domain:
+            tags.add(domains.host_tag(site.custom_domain))
         site.slug = new_slug
 
     if body.name is not None or body.seo is not None:
