@@ -3,13 +3,18 @@ Vercel Domains API. Vercel does the hard parts: proving ownership (a TXT record 
 is set up in another Vercel account), checking DNS, and issuing the certificate.
 
 Takeover rules: a domain is claimed in our table before Vercel is asked (a unique column, so a
-second site can't race in), and it only serves a page once Vercel says it's verified and its DNS
-points at us. `GET /sites/{id}/domain` is the panel's poll, and the only place pending → live
-happens.
+second site can't race in, and the owner's row is locked so one owner's adds go one at a time).
+It only serves a page once Vercel says it's verified, its DNS points at us, and its
+`_pagecraft` TXT record holds this site's token: every Pagecraft site shares one Vercel team, so
+Vercel's `verified` alone proves nothing (a removed domain's DNS still points at us). A claim
+that never goes live expires after a few days. `GET /sites/{id}/domain` is the panel's poll,
+and the only place pending → live happens.
 """
 
+import datetime as dt
 import logging
 import re
+import secrets
 import uuid
 from typing import Any
 from urllib.parse import quote, urlsplit
@@ -30,6 +35,8 @@ log = logging.getLogger(__name__)
 
 TRANSPORT: httpx.AsyncBaseTransport | None = None  # tests swap in a mock
 API = "https://api.vercel.com"
+DOH = "https://cloudflare-dns.com/dns-query"  # DNS over HTTPS: plain httpx, no resolver setup
+EXPIRES = dt.timedelta(days=3)  # a claim that isn't live by then is released (M1)
 TIMEOUT = 15.0
 PER_OWNER = 3  # domains across all the sites one person owns
 APEX_IP = "76.76.21.21"  # Vercel's documented defaults, if the config call doesn't say
@@ -54,6 +61,11 @@ INVALID = "Enter a domain like kaapicorner.in or menu.kaapicorner.in"
 UNPROVEN = (
     "Add the TXT record below to prove the domain is yours (it's set up in another Vercel account)"
 )
+NOT_PROVEN = (
+    "Add the _pagecraft TXT record below so we know the domain is yours. "
+    "It can take a few minutes to show up"
+)
+EXPIRED = "That domain wasn't connected within 3 days, so it was released. Add it again"
 WAITING_DNS = (
     "Waiting for DNS: add the records below where you bought the domain. "
     "It can take a few minutes to an hour"
@@ -161,9 +173,39 @@ async def _remove(settings: Settings, name: str) -> None:
             raise
 
 
-def _records(name: str, info: dict[str, Any], config: dict[str, Any]) -> list[DnsRecord]:
-    out: list[DnsRecord] = []
+async def _proven(name: str, token: str | None) -> bool:
+    """H1: `_pagecraft.<name>` holds this site's token, so whoever runs the DNS chose this site."""
+    if not token:
+        return False
+    try:
+        async with httpx.AsyncClient(transport=TRANSPORT, timeout=TIMEOUT) as client:
+            res = await client.get(
+                DOH,
+                params={"name": f"_pagecraft.{name}", "type": "TXT"},
+                headers={"accept": "application/dns-json"},
+            )
+        answers = res.json().get("Answer") or []
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return False
+    want = proof(token)
+    return any(
+        isinstance(a, dict) and str(a.get("data", "")).replace('" "', "").strip('"') == want
+        for a in answers
+    )
+
+
+def proof(token: str) -> str:
+    return f"pagecraft-verify={token}"
+
+
+def _records(
+    name: str, info: dict[str, Any], config: dict[str, Any], token: str
+) -> list[DnsRecord]:
     apex = str(info.get("apexName") or name)
+    sub = name[: -len(apex) - 1] if name != apex else ""
+    out = [
+        DnsRecord(type="TXT", name="_pagecraft" + (f".{sub}" if sub else ""), value=proof(token))
+    ]
     if not info.get("verified"):
         for v in info.get("verification") or []:
             host = str(v.get("domain", ""))
@@ -191,7 +233,7 @@ def _records(name: str, info: dict[str, Any], config: dict[str, Any]) -> list[Dn
             DnsRecord(type="CNAME", name="www", value=cname),
         ]
     else:
-        out.append(DnsRecord(type="CNAME", name=name[: -len(apex) - 1], value=cname))
+        out.append(DnsRecord(type="CNAME", name=sub, value=cname))
     return out
 
 
@@ -232,6 +274,11 @@ async def check(db: AsyncSession, site: Site, user: User, settings: Settings) ->
     if not enabled(settings) or not site.custom_domain:
         return _status(settings, user, site)
     name = site.custom_domain
+    if site.domain_status == "pending" and _expired(site):
+        await release(settings, name)
+        site.custom_domain = site.domain_status = site.domain_claimed_at = None
+        await db.commit()
+        return _status(settings, user, site, problem=EXPIRED)
     try:  # the panel polls; past this, it shows the stored state without asking Vercel
         await limits.hit(db, f"domain-check:{site.id}", 240, limits.HOUR)
     except ApiError:
@@ -264,10 +311,41 @@ async def check(db: AsyncSession, site: Site, user: User, settings: Settings) ->
         problem = UNPROVEN
     elif config.get("misconfigured", True):
         problem = WAITING_DNS
+    elif site.domain_status != "live" and not await _proven(name, site.domain_token):
+        problem = NOT_PROVEN
     await _set_status(db, site, "pending" if problem else "live", settings)
-    return _status(
-        settings, user, site, _records(name, info, config), problem, f"www.{name}" if apex else None
+    records = _records(name, info, config, site.domain_token or "")
+    return _status(settings, user, site, records, problem, f"www.{name}" if apex else None)
+
+
+def _expired(site: Site) -> bool:
+    claimed = site.domain_claimed_at
+    return claimed is not None and claimed < dt.datetime.now(dt.UTC) - EXPIRES
+
+
+async def _expire(db: AsyncSession, settings: Settings, names: list[str]) -> None:
+    """M1: release claims that never went live, the ones in the way first, a few per add (so
+    squatted names free up and Vercel's project doesn't fill with dead domains)."""
+    stale = (
+        (
+            await db.execute(
+                select(Site)
+                .where(
+                    Site.domain_status == "pending",
+                    Site.domain_claimed_at < dt.datetime.now(dt.UTC) - EXPIRES,
+                )
+                .order_by(Site.custom_domain.in_(names).desc(), Site.domain_claimed_at)
+                .limit(5)
+                .with_for_update(skip_locked=True)
+            )
+        )
+        .scalars()
+        .all()
     )
+    for site in stale:
+        await release(settings, site.custom_domain or "")
+        site.custom_domain = site.domain_status = site.domain_claimed_at = None
+    await db.commit()
 
 
 async def owned_count(db: AsyncSession, user_id: uuid.UUID) -> int:
@@ -290,9 +368,15 @@ async def attach(
     if reason:
         raise ApiError("forbidden", reason)
     name = normalise(raw, settings)
+    twin = name[4:] if name.startswith("www.") else f"www.{name}"
+    await limits.hit(db, f"domain-add:{user.id}", 10, limits.HOUR)
+    await _expire(db, settings, [name, twin])
+    # M2: one owner's adds go one at a time (held until the claim below commits), so a second
+    # add sees the first one's claim and count.
+    await db.execute(select(User.id).where(User.id == user.id).with_for_update())
+    await db.refresh(site)
     if site.custom_domain:
         raise ApiError("conflict", "This site already has a domain. Remove it first")
-    twin = name[4:] if name.startswith("www.") else f"www.{name}"
     claimed = (
         await db.execute(
             select(func.count())
@@ -310,10 +394,11 @@ async def attach(
             f"You can attach up to {PER_OWNER} domains across your sites",
             status=403,
         )
-    await limits.hit(db, f"domain-add:{user.id}", 10, limits.HOUR)
 
     # Claim first (the unique column wins any race), then ask Vercel; undo the claim if it says no.
     site.custom_domain, site.domain_status = name, "pending"
+    site.domain_claimed_at = dt.datetime.now(dt.UTC)
+    site.domain_token = site.domain_token or secrets.token_hex(16)
     await db.commit()
     try:
         try:
@@ -368,7 +453,7 @@ async def detach(db: AsyncSession, site: Site, settings: Settings) -> None:
         raise ApiError(
             "vercel_error", "Vercel didn't answer. Try again in a minute", status=502
         ) from exc
-    site.custom_domain, site.domain_status = None, None
+    site.custom_domain = site.domain_status = site.domain_claimed_at = None
     await db.commit()
     await revalidate([host_tag(name), site_tag(site.slug)], settings)
 

@@ -87,8 +87,9 @@ async def published_site(slug: str, response: Response, db: Db) -> PublishedSite
 @router.get("/public/hosts/{host}", response_model=HostOut)
 async def host_site(host: str, response: Response, db: Db) -> HostOut:
     """D2: web's middleware sends any host that isn't Pagecraft's own here. Unknown hosts get a
-    200 with no slug, so the answer is cached the same way (web drops it on a change)."""
-    response.headers["Cache-Control"] = "public, s-maxage=300, stale-while-revalidate=60"
+    200 with no slug. Never cached at our edge (M5): web caches it under `host:{host}`, which
+    the API drops on every change, so a removal takes effect at once."""
+    response.headers["Cache-Control"] = "no-store"
     return HostOut(slug=await domains.resolve(db, host))
 
 

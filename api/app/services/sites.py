@@ -55,6 +55,31 @@ def rename_in_doc(name: str, old_name: str | None = None) -> Any:
     return edit
 
 
+async def _within_limit(db: AsyncSession, user: User) -> None:
+    if await owned_count(db, user) >= site_limit(user):
+        limit = site_limit(user)
+        plan = "Pro" if user.plan == "pro" else "free"
+        raise ApiError(
+            "plan_limit",
+            f"The {plan} plan includes {limit} sites. Delete one to make another",
+            status=402,
+            details={"limit": limit},
+        )
+
+
+async def can_create(db: AsyncSession, user: User, template_key: str, slug: str) -> Template:
+    """Every check `create_site` makes, so an import runs them before it stores an image (M3)."""
+    tpl = await db.get(Template, template_key)
+    if tpl is None:
+        raise ApiError("validation", "Unknown template", details={"fields": {"template": "?"}})
+    if tpl.premium and user.plan != "pro":
+        raise ApiError("premium_template", "That template is part of Pro", status=402)
+    if not user.demo:
+        await check_slug(db, slug)
+    await _within_limit(db, user)
+    return tpl
+
+
 async def create_site(
     db: AsyncSession,
     user: User,
@@ -68,29 +93,14 @@ async def create_site(
 ) -> Site:
     """From the template, or from `content` (a duplicate's current page, A6; an import, D4,
     keeps it exactly: `rename=False`)."""
-    tpl = await db.get(Template, template_key)
-    if tpl is None:
-        raise ApiError("validation", "Unknown template", details={"fields": {"template": "?"}})
-    if tpl.premium and user.plan != "pro":
-        raise ApiError("premium_template", "That template is part of Pro", status=402)
-
     name = name.strip()
     wanted = (slug or slugify(name)).strip().lower()
     if user.demo:  # a visitor's sandbox never claims a real-looking address (H1)
         wanted = f"demo-{secrets.token_hex(4)}"
-    await check_slug(db, wanted)
-
+    tpl = await can_create(db, user, template_key, wanted)
     # Serialise one user's creates, so parallel requests can't each pass the limit (L1).
     await db.execute(select(User.id).where(User.id == user.id).with_for_update())
-    if await owned_count(db, user) >= site_limit(user):
-        limit = site_limit(user)
-        plan = "Pro" if user.plan == "pro" else "free"
-        raise ApiError(
-            "plan_limit",
-            f"The {plan} plan includes {limit} sites. Delete one to make another",
-            status=402,
-            details={"limit": limit},
-        )
+    await _within_limit(db, user)
 
     base = tpl.snapshot if content is None else crdt.build_update(content)
     old_name = crdt.export(crdt.load(base))["site"].get("name")

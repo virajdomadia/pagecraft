@@ -174,6 +174,37 @@ async def test_export_contains(
     assert {r.url.host for r in web.seen} == {"web.test"}
 
 
+async def test_a_photo_heavy_export_stays_downloadable_and_importable(
+    db_client: AsyncClient, seeded: AsyncSession, web: FakeWeb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """H2: images go in until the budget, the rest stay linked at their Pagecraft address, so
+    the zip always fits Vercel's 4.5 MB response and import's 4 MB upload."""
+    from app.services import imports
+
+    assert export.IMAGE_BUDGET + 512 * 1024 <= imports.MAX_UPLOAD  # room for page, fonts, json
+    sid = await cafe(db_client)
+    full = unzip((await db_client.get(f"/sites/{sid}/export.zip")).content)
+    sizes = sorted(len(v) for n, v in full.items() if n.startswith("images/"))
+    monkeypatch.setattr(export, "IMAGE_BUDGET", sizes[0] + sizes[1])  # room for two
+
+    res = await db_client.get(f"/sites/{sid}/export.zip")
+    assert res.status_code == 200, res.text
+    files = unzip(res.content)
+    images = [n for n in files if n.startswith("images/")]
+    linked = int(res.headers["x-pagecraft-linked-images"])
+    assert len(images) == 2 and linked > 0 and len(files) + linked == len(full)
+    html = files["index.html"].decode()
+    assert html.count(f"{WEB}/templates/") == linked  # absolute: they load from Pagecraft
+    assert f"{linked} images" in files["README.md"].decode()
+    doc = json.loads(files["pagecraft.json"])
+    assert sorted(doc["images"].values()) == sorted(images)
+
+    res = await db_client.post(
+        "/sites/import", data={"dry_run": "true"}, files={"file": ("s.zip", res.content)}
+    )
+    assert res.status_code == 200 and res.json()["images"] == 2, res.text
+
+
 async def test_export_never_fetches_foreign_urls(db: AsyncSession, seeded: AsyncSession) -> None:
     """An image on another Blob store, or under another site, is left as a link, never fetched."""
     from tests.settings import make_settings
@@ -231,11 +262,16 @@ class FakeGithub:
         self.blobs: dict[str, bytes] = {}
         self.calls: list[str] = []
         self.auth: set[str] = set()
+        self.contents: list[str] | None = None  # the repo's root; None = empty (auto_init only)
+        self.token_reply: httpx.Response | None = None
+        self.broken = False  # 2xx answers without the keys a push needs
 
     def __call__(self, req: httpx.Request) -> httpx.Response:
         self.calls.append(f"{req.method} {req.url.path}")
         if req.url.host == "github.com" and req.url.path == "/login/oauth/access_token":
-            return httpx.Response(200, json={"access_token": "gho_fresh", "scope": "repo"})
+            return self.token_reply or httpx.Response(
+                200, json={"access_token": "gho_fresh", "scope": "public_repo"}
+            )
         assert req.url.host == "api.github.com", req.url
         self.auth.add(req.headers.get("authorization", ""))
         if self.status != 200:
@@ -244,6 +280,14 @@ class FakeGithub:
         repo = "/repos/asha-gh/chai-point-site"
         if path == "/user":
             return httpx.Response(200, json={"login": "asha-gh"})
+        if path == "/applications/gh-client/grant" and req.method == "DELETE":
+            return httpx.Response(204)
+        if self.broken:
+            return httpx.Response(200, content=b"<html>unicorn</html>")
+        if path == f"{repo}/contents/":
+            if self.contents is None:
+                return httpx.Response(404, json={"message": "This repository is empty."})
+            return httpx.Response(200, json=[{"name": n} for n in self.contents])
         if path == "/user/repos" and req.method == "GET":
             return httpx.Response(200, json=[{"full_name": "asha-gh/old-site"}])
         if path == repo:
@@ -359,14 +403,14 @@ async def test_oauth_connects_with_a_matching_state_only(
     assert res.status_code == 302
     to = httpx.URL(res.headers["location"])
     assert to.host == "github.com" and to.params["client_id"] == "gh-client"
-    assert to.params["scope"] == "repo"
+    assert to.params["scope"] == "public_repo"  # L1: the repos it makes are public
     state = to.params["state"]
 
     bad = await db_client.get("/auth/github/callback", params={"code": "x", "state": "forged"})
     assert bad.status_code == 302 and "github=error" in bad.headers["location"]
     assert (await db.execute(select(GithubConnection))).first() is None
 
-    # The state is single-use: the failed attempt spent it, so start again.
+    # The browser drops the state cookie after any callback, so start again.
     res = await db_client.get(f"/auth/github?site_id={sid}")
     state = httpx.URL(res.headers["location"]).params["state"]
     res = await db_client.get("/auth/github/callback", params={"code": "abc", "state": state})
@@ -378,11 +422,71 @@ async def test_oauth_connects_with_a_matching_state_only(
 
     status = (await db_client.get(f"/sites/{sid}/github")).json()
     assert status["repos"] == ["asha-gh/old-site"]
+    gh.calls.clear()
     assert (await db_client.delete("/auth/github")).status_code == 204
     assert (await db.execute(select(GithubConnection))).first() is None
+    assert "DELETE /applications/gh-client/grant" in gh.calls  # L1: revoked on GitHub too
 
 
 def gh_settings() -> Any:
     from tests.settings import make_settings
 
     return make_settings(github_client_secret="gh-secret")
+
+
+async def test_a_repo_that_isnt_pagecraft_needs_a_confirm(
+    db_client: AsyncClient, seeded: AsyncSession, db: AsyncSession, web: FakeWeb, gh: FakeGithub
+) -> None:
+    """M6: a push makes the repo exactly the export, so an existing repo with other files is
+    only used after the owner confirms, and two sites never share one."""
+    sid = await cafe(db_client)
+    await connect(db)
+    repo = {"repo": "asha-gh/chai-point-site", "push_on_publish": True}
+    gh.contents = ["src", "package.json", "CNAME"]
+    res = await db_client.post(f"/sites/{sid}/github", json=repo)
+    assert res.status_code == 409 and res.json()["error"]["code"] == "repo_not_empty"
+    assert "replaces everything" in res.json()["error"]["message"]
+    assert (await db_client.get(f"/sites/{sid}/github")).json()["repo"] is None
+
+    res = await db_client.post(f"/sites/{sid}/github", json={**repo, "replace": True})
+    assert res.status_code == 200, res.text
+
+    gh.contents = ["index.html", "pagecraft.json", "README.md"]  # an earlier export: fine
+    other = (await db_client.post("/sites", json={"name": "Second", "template": "cafe"})).json()
+    res = await db_client.post(f"/sites/{sid}/github", json=repo)
+    assert res.status_code == 200, res.text
+    res = await db_client.post(f"/sites/{other['id']}/github", json=repo)
+    assert res.status_code == 409 and "already pushes" in res.json()["error"]["message"]
+
+
+async def test_a_push_that_github_garbles_never_fails_publish(
+    db_client: AsyncClient, seeded: AsyncSession, db: AsyncSession, web: FakeWeb, gh: FakeGithub
+) -> None:
+    """L4: an odd 2xx from GitHub is recorded as a failed push, never a 500 after publishing."""
+    sid = await cafe(db_client)
+    await connect(db)
+    repo = {"repo": "asha-gh/chai-point-site", "push_on_publish": True}
+    assert (await db_client.post(f"/sites/{sid}/github", json=repo)).status_code == 200
+    gh.broken = True
+    res = await db_client.post(f"/sites/{sid}/publish", json={"slug": "chai-point", "seo": SEO})
+    assert res.status_code == 200, res.text
+    assert res.json()["github"]["ok"] is False
+
+
+async def test_oauth_callback_edges(
+    db_client: AsyncClient, seeded: AsyncSession, db: AsyncSession, gh: FakeGithub
+) -> None:
+    """L6: a session that ran out during consent goes to sign-in; GitHub's HTML error page is an
+    error redirect, not a 500."""
+    sid = await cafe(db_client)
+    res = await db_client.get(f"/auth/github?site_id={sid}")
+    state = httpx.URL(res.headers["location"]).params["state"]
+    gh.token_reply = httpx.Response(200, content=b"<html>oops</html>")
+    res = await db_client.get("/auth/github/callback", params={"code": "abc", "state": state})
+    assert res.status_code == 302 and "github=error" in res.headers["location"]
+
+    res = await db_client.get(f"/auth/github?site_id={sid}")
+    db_client.cookies.delete("pc_session")
+    res = await db_client.get("/auth/github/callback", params={"code": "abc", "state": "x"})
+    assert res.status_code == 302
+    assert res.headers["location"].startswith(f"{WEB}/sign-in?next=")

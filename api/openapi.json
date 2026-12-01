@@ -521,6 +521,11 @@
             "title": "Push On Publish",
             "type": "boolean"
           },
+          "replace": {
+            "default": false,
+            "title": "Replace",
+            "type": "boolean"
+          },
           "repo": {
             "anyOf": [
               {
@@ -2798,7 +2803,7 @@
     },
     "/public/hosts/{host}": {
       "get": {
-        "description": "D2: web's middleware sends any host that isn't Pagecraft's own here. Unknown hosts get a\n200 with no slug, so the answer is cached the same way (web drops it on a change).",
+        "description": "D2: web's middleware sends any host that isn't Pagecraft's own here. Unknown hosts get a\n200 with no slug. Never cached at our edge (M5): web caches it under `host:{host}`, which\nthe API drops on every change, so a removal takes effect at once.",
         "operationId": "host_site_public_hosts__host__get",
         "parameters": [
           {

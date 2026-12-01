@@ -331,7 +331,8 @@ export interface paths {
         /**
          * Host Site
          * @description D2: web's middleware sends any host that isn't Pagecraft's own here. Unknown hosts get a
-         *     200 with no slug, so the answer is cached the same way (web drops it on a change).
+         *     200 with no slug. Never cached at our edge (M5): web caches it under `host:{host}`, which
+         *     the API drops on every change, so a removal takes effect at once.
          */
         get: operations["host_site_public_hosts__host__get"];
         put?: never;
@@ -1147,6 +1148,11 @@ export interface components {
              * @default false
              */
             push_on_publish: boolean;
+            /**
+             * Replace
+             * @default false
+             */
+            replace: boolean;
             /** Repo */
             repo?: string | null;
         };

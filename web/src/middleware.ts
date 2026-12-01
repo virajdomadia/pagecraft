@@ -30,6 +30,10 @@ export function middleware(request: NextRequest) {
     return NextResponse.rewrite(url);
   }
 
+  // `/h/*` is only reached through the rewrite above; on our own hosts it would duplicate the
+  // custom domain's page and let a crawler mint an ISR entry per random string (L3).
+  if (!custom && !slug && pathname.startsWith("/h/")) return new NextResponse("Not found", { status: 404 });
+
   // `/api/*` from a published subdomain (images, the contact form, the view beacon) goes on to
   // the API like any other, below.
   if (slug && !pathname.startsWith("/api/")) {

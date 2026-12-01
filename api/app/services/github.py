@@ -2,7 +2,8 @@
 
 One commit per push through the Git Data API, no clone: blobs → one tree (the repo becomes
 exactly the export) → one commit on the branch head → move the branch. Tokens (OAuth app,
-scope `repo`) are AES-GCM encrypted at rest with a key derived from GITHUB_CLIENT_SECRET.
+scope `public_repo`: the repos it makes are public) are AES-GCM encrypted at rest with a key
+derived from GITHUB_CLIENT_SECRET.
 A failed push is recorded on the site and never blocks Publish; a refused token deletes the
 connection and turns push-on-publish off.
 """
@@ -33,6 +34,8 @@ OAUTH = "https://github.com/login/oauth"
 TIMEOUT = 20.0
 REPO = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$")
 REFUSED = "GitHub refused the saved sign-in. Reconnect GitHub to push again"
+SCOPE = "public_repo"
+STARTER = {"README.md", ".gitignore", "LICENSE"}  # what GitHub's auto_init can leave
 
 
 class GithubError(Exception):
@@ -150,11 +153,33 @@ async def exchange(settings: Settings, code: str) -> tuple[str, str]:
             },
             headers={"Accept": "application/json"},
         )
-        token = res.json().get("access_token") if res.is_success else None
+        try:
+            token = res.json().get("access_token") if res.is_success else None
+        except (ValueError, AttributeError):  # GitHub's HTML error page (L6)
+            token = None
         if not isinstance(token, str) or not token:
             raise GithubError(res.status_code, "GitHub didn't confirm the sign-in")
         user = await call(http, token, "GET", "/user")
     return str(user["login"]), token
+
+
+async def revoke(settings: Settings, token: str) -> None:
+    """L1: Disconnect also ends the grant on GitHub's side. Best effort: the row goes anyway."""
+    assert settings.github_client_secret is not None
+    async with client() as http:
+        try:
+            await http.request(
+                "DELETE",
+                f"{API}/applications/{settings.github_client_id}/grant",
+                json={"access_token": token},
+                auth=(
+                    settings.github_client_id or "",
+                    settings.github_client_secret.get_secret_value(),
+                ),
+                headers={"Accept": "application/vnd.github+json", "User-Agent": "pagecraft"},
+            )
+        except httpx.HTTPError:
+            pass
 
 
 async def repos(token: str) -> list[str]:
@@ -164,9 +189,11 @@ async def repos(token: str) -> list[str]:
     return [str(r["full_name"]) for r in rows][:100]
 
 
-async def ensure_repo(token: str, login: str, repo: str, homepage: str) -> None:
+async def ensure_repo(token: str, login: str, repo: str, homepage: str, replace: bool) -> None:
     """The repo must accept a push; `login/<new name>` is created (with a first commit, since
-    the Git Data API can't write to an empty repo)."""
+    the Git Data API can't write to an empty repo). A push makes the repo exactly the export,
+    so one holding anything but an earlier export or GitHub's starter files needs `replace`
+    (M6): 409."""
     async with client() as http:
         try:
             info = await call(http, token, "GET", f"/repos/{repo}")
@@ -187,8 +214,19 @@ async def ensure_repo(token: str, login: str, repo: str, homepage: str) -> None:
                 },
             )
             return
-    if not info.get("permissions", {}).get("push"):
-        raise GithubError(403, "You can't push to that repo")
+        if not info.get("permissions", {}).get("push"):
+            raise GithubError(403, "You can't push to that repo")
+        try:
+            root = await call(http, token, "GET", f"/repos/{repo}/contents/")
+        except GithubError as exc:
+            if exc.status != 404:  # 404: an empty repo
+                raise
+            root = []
+    names = {str(f.get("name")) for f in root if isinstance(f, dict)}
+    if not replace and "pagecraft.json" not in names and not names <= STARTER:
+        raise GithubError(
+            409, f"Pushing replaces everything in {repo} with your site. Pick a new repo instead?"
+        )
 
 
 async def push(token: str, repo: str, files: dict[str, bytes], message: str) -> dict[str, Any]:
@@ -249,7 +287,7 @@ async def push_site(db: AsyncSession, site: Site, settings: Settings) -> dict[st
         site.github_push = False
     else:
         try:
-            files, version, seo = await export.files(db, site, settings)
+            files, version, seo, _ = await export.files(db, site, settings)
             title = seo.get("title") or site.name
             commit = await push(conn[1], site.github_repo, files, f"Publish v{version}: {title}")
             last |= {
@@ -260,6 +298,8 @@ async def push_site(db: AsyncSession, site: Site, settings: Settings) -> dict[st
             }
         except ApiError as exc:
             last["message"] = exc.message
+        except (ValueError, KeyError, TypeError) as exc:  # an odd 2xx: Publish already happened
+            last["message"] = f"GitHub answered something unexpected ({type(exc).__name__})"
         except GithubError as exc:
             if exc.status == 401:
                 await db.execute(delete(GithubConnection).where(GithubConnection.user_id == owner))

@@ -194,6 +194,7 @@ class GithubStatus(ApiModel):
 class GithubIn(ApiModel):
     repo: str | None = Field(default=None, max_length=140)
     push_on_publish: bool = False
+    replace: bool = False  # the owner confirmed a push replaces an existing repo's files (M6)
 
 
 class DnsRecord(ApiModel):

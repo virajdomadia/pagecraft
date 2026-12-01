@@ -35,6 +35,9 @@ FORMAT = "pagecraft"
 TEMPLATE_URL = re.compile(r"^/templates/[A-Za-z0-9_-]+/[A-Za-z0-9_-][A-Za-z0-9_.-]*$")
 FONT_PATH = re.compile(r"^fonts/[a-z0-9-]+\.woff2$")
 EXT = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+# H2: images go in up to this, the rest stay linked at their Pagecraft address, so the zip fits
+# Vercel's 4.5 MB response and import's 4 MB upload (the page, fonts and json fit in the rest).
+IMAGE_BUDGET = 3 * 1024 * 1024 + 512 * 1024
 
 
 def image_urls(content: Any) -> list[str]:
@@ -136,7 +139,16 @@ async def owner_plan(db: AsyncSession, site_id: uuid.UUID) -> str:
     return plan or "free"
 
 
-def readme(name: str, url: str) -> str:
+def readme(name: str, url: str, linked: int) -> str:
+    note = (
+        f"""
+{linked} images didn't fit in one download, so the page links to them where Pagecraft
+keeps them: they load while the site is on Pagecraft. Save them next to `index.html` to keep
+them for good.
+"""
+        if linked
+        else ""
+    )
     return f"""# {name}
 
 This is the website made with Pagecraft at {url}, exported as plain files.
@@ -149,13 +161,13 @@ This is the website made with Pagecraft at {url}, exported as plain files.
   again. `images` in it maps each image to its file in `images/`.
 
 The contact form only sends messages from the page Pagecraft hosts.
-"""
+{note}"""
 
 
 async def files(
     db: AsyncSession, site: Site, settings: Settings
-) -> tuple[dict[str, bytes], int, dict[str, Any]]:
-    """(path → bytes, version, seo) for the zip and the GitHub push."""
+) -> tuple[dict[str, bytes], int, dict[str, Any], int]:
+    """(path → bytes, version, seo, images left linked) for the zip and the GitHub push."""
     if settings.revalidate_secret is None:
         raise ApiError("unavailable", "Export isn't switched on for this Pagecraft")
     content, seo, version = await source(db, site)
@@ -163,10 +175,14 @@ async def files(
     web = settings.web_url.rstrip("/")
     out: dict[str, bytes] = {}
     names: dict[str, str] = {}
+    room, linked = IMAGE_BUDGET, 0
     async with httpx.AsyncClient(transport=TRANSPORT, timeout=TIMEOUT) as client:
         for image in image_urls(content):
             got = await fetch(db, client, image, site.id, settings)
-            if got is not None:
+            if got is not None and len(got[0]) > room:
+                linked += 1
+            elif got is not None:
+                room -= len(got[0])
                 path = f"images/{len(names) + 1}.{got[1]}"
                 names[image], out[path] = path, got[0]
         page = rewrite(content, lambda u: names.get(u, web + u if u.startswith("/") else u))
@@ -214,9 +230,9 @@ async def files(
             f"<url><loc>{url}</loc></url></urlset>\n"
         ).encode(),
         "robots.txt": b"User-agent: *\nAllow: /\nSitemap: sitemap.xml\n",
-        "README.md": readme(str(content["site"]["name"]), url).encode(),
+        "README.md": readme(str(content["site"]["name"]), url, linked).encode(),
     }
-    return out, version, seo
+    return out, version, seo, linked
 
 
 def zip_bytes(files: dict[str, bytes]) -> bytes:

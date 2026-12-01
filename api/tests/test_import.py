@@ -3,11 +3,14 @@ site (same document, same images), and every malformed upload is refused before 
 
 import io
 import json
+import uuid
 import zipfile
 
 import pytest
 from httpx import AsyncClient
 from PIL import Image
+from pydantic import SecretStr
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services import export
@@ -156,3 +159,109 @@ async def test_import_keeps_the_plan_limit(
     assert (await post_import(db_client, data, "pagecraft.json")).status_code == 402
     await sign_up(db_client, "ravi@example.in", "Ravi")  # strangers just get their own copy
     assert (await post_import(db_client, data, "pagecraft.json")).status_code == 201
+
+
+async def test_import_errors_read_as_plain_words(
+    db_client: AsyncClient, seeded: AsyncSession, web: FakeWeb
+) -> None:
+    """UI M3: no validation-library phrases, no em-dash, the section named once."""
+    sid = await cafe(db_client)
+    doc = json.loads((await exported(db_client, sid))["pagecraft.json"])
+
+    long = json.loads(json.dumps(doc))
+    hero = next(s for s in long["content"]["sections"] if s["type"] == "hero")
+    hero["props"]["headline"] = "x" * 500
+    res = await post_import(db_client, json.dumps(long).encode(), "pagecraft.json")
+    assert res.json()["error"]["message"] == "The Hero headline is 500 characters; the limit is 90"
+
+    odd = json.loads(json.dumps(doc))
+    odd["content"]["sections"][1]["type"] = "carousel"
+    res = await post_import(db_client, json.dumps(odd).encode(), "pagecraft.json")
+    assert res.json()["error"]["message"] == "Section 2 has an unknown type (carousel)"
+
+
+async def test_import_checks_everything_before_storing_an_image(
+    db_client: AsyncClient,
+    seeded: AsyncSession,
+    db: AsyncSession,
+    web: FakeWeb,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """M3 (the rv4 probe): at the plan limit nothing reaches Blob, and each stored image counts
+    against the per-user upload limit."""
+    from app.models import RateHit
+    from app.services import sites as sites_service
+    from app.services import uploads
+
+    sid = await cafe(db_client)
+    data = export.zip_bytes(await exported(db_client, sid))
+    stored: list[str] = []
+
+    async def fake_store(_db, site_id, image, _settings, **_):  # type: ignore[no-untyped-def]
+        stored.append(str(site_id))
+        return f"/api/media/{uuid.uuid4()}.{image.ext}"
+
+    monkeypatch.setattr(uploads, "store", fake_store)
+    app_settings = db_client._transport.app.state.settings  # type: ignore[attr-defined]
+    monkeypatch.setattr(app_settings, "blob_read_write_token", SecretStr("vercel_blob_rw_s1_x"))
+
+    res = await post_import(db_client, data)
+    assert res.status_code == 201, res.text
+    count = len(stored)
+    assert count > 0
+    hits = (await db.execute(select(RateHit).where(RateHit.key.like("upload:%")))).all()
+    assert len(hits) == count
+
+    for i in range(sites_service.FREE_SITE_LIMIT - 2):
+        await db_client.post("/sites", json={"name": f"S{i}", "template": "cafe"})
+    res = await post_import(db_client, data)
+    assert res.status_code == 402 and res.json()["error"]["code"] == "plan_limit"
+    assert len(stored) == count  # nothing stored for the refused import
+
+
+async def test_import_bounds_the_decoding_work(
+    db_client: AsyncClient, seeded: AsyncSession, web: FakeWeb, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """M4: image count and total pixels are checked from the headers, before any decode; the
+    preview (dry run) checks each image is really one too (UI M2)."""
+    from app.services import imports, uploads
+
+    sid = await cafe(db_client)
+    good = await exported(db_client, sid)
+    data = export.zip_bytes(good)
+    decoded: list[int] = []
+    real = uploads.process
+    monkeypatch.setattr(uploads, "process", lambda b: decoded.append(1) or real(b))
+
+    monkeypatch.setattr(imports, "MAX_IMAGES", 2)
+    res = await post_import(db_client, data, dry_run="true")
+    assert res.status_code == 422 and "images" in res.json()["error"]["message"]
+    monkeypatch.setattr(imports, "MAX_IMAGES", 40)
+
+    monkeypatch.setattr(imports, "MAX_TOTAL_PIXELS", 100)  # the test photos are 8×6 each
+    res = await post_import(db_client, data)
+    assert res.status_code == 422 and "pixels" in res.json()["error"]["message"]
+    assert decoded == []
+
+    # A file in images/ that isn't a picture is caught by the preview, not at Create.
+    doc = json.loads(good["pagecraft.json"])
+    doc["images"] = {u: "images/1.jpg" for u in list(doc["images"])[:1]}
+    fake = make_zip({"pagecraft.json": json.dumps(doc).encode(), "images/1.jpg": b"GIF89a..."})
+    res = await post_import(db_client, fake, dry_run="true")
+    assert res.status_code == 422 and "images/1.jpg" in res.json()["error"]["message"]
+
+
+async def test_a_lying_zip_header_cannot_inflate(
+    db_client: AsyncClient, seeded: AsyncSession, web: FakeWeb
+) -> None:
+    """L5: the central directory says 10 bytes; the entry holds 5 MB. Reads stop at the
+    declared size, and the CRC then fails, so it's refused as unreadable."""
+    sid = await cafe(db_client)
+    good = await exported(db_client, sid)
+    data = bytearray(
+        make_zip({"pagecraft.json": good["pagecraft.json"], "images/1.jpg": b"\0" * 5_000_000})
+    )
+    at = data.rfind(b"PK\x01\x02")  # the last central directory entry: images/1.jpg
+    data[at + 24 : at + 28] = (10).to_bytes(4, "little")
+    res = await post_import(db_client, bytes(data))
+    assert res.status_code == 422 and res.json()["error"]["code"] == "invalid_export"
