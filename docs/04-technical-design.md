@@ -89,7 +89,7 @@ Why not WebSockets / Liveblocks: Vercel functions can't hold WebSockets; a free 
 1. `POST /sites/{id}/publish` `{ slug, seo }` → owner or editor check → compaction (§4) → `doc = Doc(); doc.apply_update(snapshot)`.
 2. `content = doc.to_py()`-style export (pycrdt `Map`/`Array`/`Text` → plain JSON) → `SiteContent` pydantic validation (types, variants, prop shapes, ≤ 30 sections, image urls on the Blob host or under `/templates/`) → 422 naming the section on failure.
 3. One transaction: `INSERT publications (site_id, version = last+1, content, slug, seo, published_by)`, `UPDATE sites SET published_slug = slug, published_at = now()`. Slug uniqueness = `sites.published_slug UNIQUE` (409 `slug_taken`).
-4. `POST {WEB_URL}/api/revalidate` `{ tag: "site:{slug}", secret }` → web calls `revalidateTag`. If web is unreachable the publish still succeeds; ISR's 60 s revalidate catches up.
+4. `POST {WEB_URL}/api/revalidate` `{ tag: "site:{slug}", secret }` → web calls `revalidateTag`. If web is unreachable the publish still succeeds; ISR's revalidate catches up (1 h since 2026-12-13; was 60 s).
 5. Unpublish: `published_slug = NULL` + revalidate.
 
 ## 7. Serving published sites (web)
@@ -105,7 +105,7 @@ Why not WebSockets / Liveblocks: Vercel functions can't hold WebSockets; a free 
 Own session auth (as Tripsmith / Frontrow): `users(email, password_hash argon2, name, plan)`, `sessions(id, user_id, expires_at)`, cookie `pc_session` HttpOnly SameSite=Lax. Access to a site = `site_members(site_id, user_id, role owner|editor)` — every `/sites/{id}/*` route resolves the member row first (404 if none). `POST /auth/demo` signs in as the seeded creator or collaborator. **As built (L3):** each demo click is a private sandbox (Deepa + Rohan + a Kaapi Corner copy, deleted after 24 h). "Open as Rohan" (`POST /auth/demo/teammate`) returns a session for the *other* user of the same sandbox in the response body; the new tab gets it in the URL fragment, keeps it in `sessionStorage` and sends it as `x-pagecraft-session`, because cookies are shared by every tab. The API honours that header for demo sessions only, so a real account's session is never script-readable.
 
 ## 10. Caching & rendering
-Editor routes: dynamic, `no-store`. Dashboard: dynamic. Published sites: ISR 60 s + tag revalidation on publish. Landing: static. API `GET /public/sites/{slug}`: `Cache-Control: s-maxage=60, stale-while-revalidate=300`.
+Editor routes: dynamic, `no-store`. Dashboard: dynamic. Published sites: ISR 1 h (60 s until 2026-12-13) + tag revalidation on publish. Landing: static. API `GET /public/sites/{slug}`: `Cache-Control: s-maxage=60, stale-while-revalidate=300`.
 
 ## 11. Failure modes worth handling
 | Failure | Behaviour |
@@ -115,7 +115,7 @@ Editor routes: dynamic, `no-store`. Dashboard: dynamic. Published sites: ISR 60 
 | Stream trimmed past `Last-Event-ID` (v2) | `resync` → client refetches `/doc`; Yjs replay is idempotent |
 | Redis down (v2) | Updates still persist to Postgres; stream returns 503 and the client falls back to polling `/doc?since=seq` every 3 s |
 | Publish validation fails | 422 names the section; the editor selects it and shows the message |
-| Web revalidate hook unreachable | Publish succeeds; ISR catches up within 60 s |
+| Web revalidate hook unreachable | Publish succeeds; ISR catches up within the hour |
 | Compaction races with a concurrent append | Compaction runs under the same `sites` row lock as appends; tail rows above `snapshot_seq` are never deleted |
 
 ## 12. Testing (only these)

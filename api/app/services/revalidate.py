@@ -1,6 +1,6 @@
 """Tell web to drop a published page from its cache: `POST {WEB_URL}/api/revalidate`
 `{ tags, secret }` (04 §6 step 4). Never raises — if web is unreachable the publish still
-succeeds and ISR's 60 s revalidate catches up — but every failure is logged."""
+succeeds and ISR's hourly revalidate catches up — but every failure is logged."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ async def revalidate(
     if not tags:
         return True
     if settings.revalidate_secret is None:
-        log.info("REVALIDATE_SECRET not set; %s will refresh within 60 s", list(tags))
+        log.info("REVALIDATE_SECRET not set; %s will refresh within the hour", list(tags))
         return False
     import httpx
 

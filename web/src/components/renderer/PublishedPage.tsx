@@ -14,17 +14,24 @@ function api(): string {
   return (process.env.API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 }
 
+/**
+ * Cached an hour (was 60 s: each refresh of a rarely visited page woke the API from cold). A
+ * publish, unpublish, rename or domain change drops `site:{slug}` at once; the hour only bounds
+ * what no purge covers: the owner's plan (the badge) and a demo sandbox's page going dark.
+ */
+export const PUBLISHED_REVALIDATE = 3600;
+
 export async function loadPublished(slug: string): Promise<PublishedSite | null> {
   if (!/^[a-z0-9-]{1,40}$/.test(slug)) return null;
-  const res = await fetch(`${api()}/public/sites/${slug}`, { next: { tags: [`site:${slug}`], revalidate: 60 } });
+  const res = await fetch(`${api()}/public/sites/${slug}`, { next: { tags: [`site:${slug}`], revalidate: PUBLISHED_REVALIDATE } });
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`API answered ${res.status} for ${slug}`);
   return (await res.json()) as PublishedSite;
 }
 
-/** The site a live custom domain serves. Cached 5 minutes; the API drops `host:{host}` on a change. */
+/** The site a live custom domain serves. Cached a day; the API drops `host:{host}` on every change. */
 export async function slugForDomain(host: string): Promise<string | null> {
-  const res = await fetch(`${api()}/public/hosts/${encodeURIComponent(host)}`, { next: { tags: [`host:${host}`], revalidate: 300 } });
+  const res = await fetch(`${api()}/public/hosts/${encodeURIComponent(host)}`, { next: { tags: [`host:${host}`], revalidate: 86400 } });
   if (!res.ok) throw new Error(`API answered ${res.status} for host ${host}`);
   return ((await res.json()) as { slug: string | null }).slug;
 }

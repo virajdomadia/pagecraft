@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { loadPublished, PublishedPage, publishedMetadata, publishedViewport } from "@/components/renderer/PublishedPage";
 
 /*
- * S9: a published site (04 §7). ISR: rendered on first visit, cached, refreshed every 60 s and
+ * S9: a published site (04 §7). ISR: rendered on first visit, cached, refreshed every hour and
  * immediately when the API's publish calls /api/revalidate with the `site:{slug}` tag. Canonical
  * and og:url point at the site's custom domain once it's live (D2).
  */
-export const revalidate = 60;
+export const revalidate = 3600; // PUBLISHED_REVALIDATE: segment config must be a literal
 export const dynamicParams = true;
 
 export async function generateStaticParams() {
