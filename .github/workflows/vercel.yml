@@ -39,6 +39,10 @@ jobs:
       - run: npm install --global vercel@52.2.1
       - run: vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
       - run: vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+      # Vercel's Python bundle has no .pyc and the function's disk is read-only, so every cold start
+      # recompiled each imported module. Runs on setup-python's interpreter: the runtime's minor version.
+      - name: Ship compiled bytecode (cold starts skip recompiling)
+        run: python scripts/vercel_pyc.py
       - run: vercel deploy --prebuilt --archive=tgz --prod --token="${{ secrets.VERCEL_TOKEN }}"
 
   web:
