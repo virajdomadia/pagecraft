@@ -14,7 +14,6 @@ import json
 import logging
 from typing import Any
 
-import httpx
 from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -55,6 +54,8 @@ def test_mode(settings: Settings) -> bool:
 
 async def create_subscription(settings: Settings, body: dict[str, Any]) -> dict[str, Any]:
     assert settings.razorpay_key_id and settings.razorpay_key_secret
+    import httpx  # here, not at module load: see app/services/revalidate.py
+
     auth = (settings.razorpay_key_id, settings.razorpay_key_secret.get_secret_value())
     try:
         async with httpx.AsyncClient(timeout=15) as client:

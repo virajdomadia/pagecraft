@@ -8,17 +8,16 @@ A failed push is recorded on the site and never blocks Publish; a refused token 
 connection and turns push-on-publish off.
 """
 
+from __future__ import annotations
+
 import base64
 import datetime as dt
 import hashlib
 import os
 import re
 import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import httpx
-from cryptography.exceptions import InvalidTag
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -27,6 +26,12 @@ from app.config import Settings
 from app.errors import ApiError
 from app.models import GithubConnection, Site, SiteMember
 from app.services import export
+
+# httpx and cryptography load on first use (see app/services/revalidate.py): only the GitHub
+# export needs them.
+if TYPE_CHECKING:
+    import httpx
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 TRANSPORT: httpx.AsyncBaseTransport | None = None  # tests swap in a mock
 API = "https://api.github.com"
@@ -54,6 +59,8 @@ def callback_url(settings: Settings) -> str:
 
 
 def _aes(settings: Settings) -> AESGCM:
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
     assert settings.github_client_secret is not None
     secret = settings.github_client_secret.get_secret_value().encode()
     return AESGCM(hashlib.sha256(b"pagecraft github token v1:" + secret).digest())
@@ -66,6 +73,8 @@ def encrypt(settings: Settings, token: str) -> bytes:
 
 def decrypt(settings: Settings, blob: bytes) -> str | None:
     """None when the key changed (secret rotated): the user reconnects."""
+    from cryptography.exceptions import InvalidTag
+
     try:
         return _aes(settings).decrypt(blob[:12], blob[12:], b"github").decode()
     except (InvalidTag, ValueError):
@@ -110,12 +119,16 @@ async def connection(
 
 
 def client() -> httpx.AsyncClient:
+    import httpx
+
     return httpx.AsyncClient(transport=TRANSPORT, timeout=TIMEOUT)
 
 
 async def call(
     http: httpx.AsyncClient, token: str, method: str, path: str, body: Any = None
 ) -> Any:
+    import httpx
+
     try:
         res = await http.request(
             method,
@@ -165,6 +178,8 @@ async def exchange(settings: Settings, code: str) -> tuple[str, str]:
 
 async def revoke(settings: Settings, token: str) -> None:
     """L1: Disconnect also ends the grant on GitHub's side. Best effort: the row goes anyway."""
+    import httpx
+
     assert settings.github_client_secret is not None
     async with client() as http:
         try:

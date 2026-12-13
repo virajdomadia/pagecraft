@@ -2,12 +2,18 @@
 `{ tags, secret }` (04 §6 step 4). Never raises — if web is unreachable the publish still
 succeeds and ISR's 60 s revalidate catches up — but every failure is logged."""
 
+from __future__ import annotations
+
 import logging
 from collections.abc import Sequence
-
-import httpx
+from typing import TYPE_CHECKING
 
 from app.config import Settings
+
+# httpx is imported where it's used, not at module load: it adds ~0.2 s to a cold start
+# that most requests (published pages, the editor) never need.
+if TYPE_CHECKING:
+    import httpx
 
 log = logging.getLogger(__name__)
 TIMEOUT_SECONDS = 5.0
@@ -28,6 +34,8 @@ async def revalidate(
     if settings.revalidate_secret is None:
         log.info("REVALIDATE_SECRET not set; %s will refresh within 60 s", list(tags))
         return False
+    import httpx
+
     url = settings.web_url.rstrip("/") + "/api/revalidate"
     body = {"secret": settings.revalidate_secret.get_secret_value(), "tags": list(tags)}
     try:

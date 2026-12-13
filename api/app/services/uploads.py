@@ -7,21 +7,29 @@ otherwise the bytes go to the `uploads` table and are served at `/media/{id}` (t
 `/api/*` rewrite: `/api/media/{id}`), so the editor works before the Blob store exists.
 """
 
+from __future__ import annotations
+
+import functools
 import io
 import logging
 import re
 import uuid
 from dataclasses import dataclass
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-import httpx
-from PIL import Image, UnidentifiedImageError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import Settings
 from app.errors import ApiError
 from app.models import Upload
+
+# httpx and Pillow load on first use, not at module load: together they add ~0.3 s to a cold
+# start, and only uploads, duplicates, imports and exports need them.
+if TYPE_CHECKING:
+    from types import ModuleType
+
+    import httpx
 
 log = logging.getLogger(__name__)
 
@@ -32,9 +40,17 @@ BLOB_API = "https://blob.vercel-storage.com"
 TIMEOUT = 15.0
 
 MAX_PIXELS = 25_000_000  # checked before decoding; ~100 MB as RGBA
-Image.MAX_IMAGE_PIXELS = (
-    MAX_PIXELS  # Pillow only *raises* at twice this; the check below won't wait
-)
+
+
+@functools.cache
+def pillow() -> ModuleType:
+    """`PIL.Image`, imported on first use with this app's pixel limit set."""
+    from PIL import Image
+
+    Image.MAX_IMAGE_PIXELS = (
+        MAX_PIXELS  # Pillow only *raises* at twice this; the check below won't wait
+    )
+    return Image
 
 
 @dataclass
@@ -53,6 +69,7 @@ def too_large_message(size: int) -> str:
 def process(data: bytes) -> Processed:
     if len(data) > MAX_BYTES:
         raise ApiError("file_too_large", too_large_message(len(data)), status=413)
+    Image = pillow()
     try:
         with Image.open(io.BytesIO(data)) as probe:
             fmt, (width, height) = probe.format, probe.size
@@ -66,7 +83,7 @@ def process(data: bytes) -> Processed:
         img = Image.open(io.BytesIO(data))
         img.draft("RGB", (MAX_SIDE, MAX_SIDE))  # JPEG: decode at a reduced scale
         img.load()
-    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+    except (Image.UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
         raise ApiError("unsupported_type", "Upload a JPEG, PNG or WebP image", status=415) from exc
     if fmt not in FORMATS:
         raise ApiError("unsupported_type", "Upload a JPEG, PNG or WebP image", status=415)
@@ -92,6 +109,8 @@ async def store(
     transport: httpx.AsyncBaseTransport | None = None,
 ) -> str:
     if settings.blob_read_write_token is not None:
+        import httpx
+
         pathname = f"sites/{site_id}/{uuid.uuid4().hex}.{image.ext}"
         headers = {
             "Authorization": f"Bearer {settings.blob_read_write_token.get_secret_value()}",
@@ -127,6 +146,8 @@ async def delete_prefix(
         "Authorization": f"Bearer {settings.blob_read_write_token.get_secret_value()}",
         "x-api-version": "7",
     }
+    import httpx
+
     try:
         async with httpx.AsyncClient(transport=transport, timeout=TIMEOUT) as client:
             params = {"prefix": f"sites/{site_id}/"}
@@ -207,6 +228,8 @@ async def copy_images(
     site (never any other URL: this runs server-side)."""
     rows: list[Upload] = []
     copied: dict[str, str] = {}
+    import httpx
+
     client = httpx.AsyncClient(transport=transport, timeout=TIMEOUT)
 
     async def copy(url: str) -> str:

@@ -10,7 +10,6 @@ dropped, never cut mid-word. Daily caps bound the cost: per user, tighter for de
 import logging
 from typing import Any, get_args, get_origin
 
-import httpx
 from pydantic import AfterValidator, BaseModel, ValidationError
 
 from app.config import Settings
@@ -96,6 +95,7 @@ async def ask(settings: Settings, system: str, prompt: str) -> list[str]:
     """One structured-output call to Gemini, retried once on the fallback model when the call
     fails; → the raw suggestions."""
     # Imported here, not at module load: the SDK adds ~1 s to a cold start (Tripsmith measured).
+    import httpx
     from google import genai
     from google.genai import errors, types
 
