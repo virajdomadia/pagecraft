@@ -22,6 +22,9 @@ export const metadata: Metadata = {
     locale: "en_IN",
   },
   twitter: { card: "summary_large_image", title: site.title, description: site.description },
+  // 2026-12-13: kept out of search on purpose, published sites included (see app/robots.ts). A
+  // page's own `robots` replaces this one, and every page that sets one also says `index: false`.
+  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = { themeColor: "#ffffff" };

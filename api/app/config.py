@@ -24,7 +24,7 @@ class Settings(BaseSettings):
     # --- Uploads (Vercel Blob) — F3. Unset → images are stored in Postgres. ---
     blob_read_write_token: SecretStr | None = None
 
-    # --- Publish → web revalidate hook (F1/F4). Unset → publish skips the hook (ISR 60 s). ---
+    # --- Publish → web revalidate hook (F1/F4). Unset → publish skips the hook (ISR 1 h). ---
     revalidate_secret: SecretStr | None = None
 
     # --- Shared with web, which forwards the visitor's address with it (limits.client_ip). ---

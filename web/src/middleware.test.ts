@@ -11,3 +11,15 @@ describe("/h/* (L3)", () => {
     expect(res.headers.get("x-middleware-rewrite")).toContain("/h/kaapicorner.in");
   });
 });
+
+describe("signed-out studio (no API call for a 401)", () => {
+  it.each(["/sites", "/sites/new", "/upgrade"])("%s goes to sign-in", (path) => {
+    const res = middleware(req(`http://localhost:3000${path}`));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(`http://localhost:3000/sign-in?next=${encodeURIComponent(path)}`);
+  });
+
+  it("leaves the landing page alone", () => {
+    expect(middleware(req("http://localhost:3000/")).headers.get("location")).toBeNull();
+  });
+});

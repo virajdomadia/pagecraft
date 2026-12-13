@@ -8,7 +8,9 @@
   Browsers without Sec-Fetch-Site (and non-browser clients) pass; the cookie is still Lax.
 - NoSniffMiddleware: `X-Content-Type-Options: nosniff` on every response, so nothing the api
   sends is ever content-sniffed into something executable. (500s render outside the middleware
-  stack; `errors.envelope` sets it on those itself.)
+  stack; `errors.envelope` sets it on those itself.) It also sends `X-Robots-Tag: noindex,
+  nofollow`: every crawler is kept out (2026-12-13; robots.txt is `public/robots.txt`, served by
+  Vercel's CDN without waking this function).
 """
 
 import re
@@ -22,6 +24,7 @@ from app.errors import envelope
 REQUEST_ID_HEADER = b"x-request-id"
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,128}$")
 NOSNIFF = (b"x-content-type-options", b"nosniff")
+NOINDEX = (b"x-robots-tag", b"noindex, nofollow")
 
 
 class RequestIdMiddleware:
@@ -76,6 +79,8 @@ class NoSniffMiddleware:
                 headers = list(message.get("headers", []))
                 if not any(k.lower() == NOSNIFF[0] for k, _ in headers):
                     headers.append(NOSNIFF)
+                if not any(k.lower() == NOINDEX[0] for k, _ in headers):
+                    headers.append(NOINDEX)
                 message["headers"] = headers
             await send(message)
 

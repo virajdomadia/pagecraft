@@ -21,6 +21,8 @@ export async function serverApi<T>(path: string): Promise<T> {
 
 /** The signed-in user, or a redirect to sign-in that comes back to `next`. */
 export async function requireMe(next: string): Promise<Me> {
+  // No cookie: no need to wake the API for its 401.
+  if (!(await cookies()).get("pc_session")) redirect(`/sign-in?next=${encodeURIComponent(next)}`);
   try {
     return await serverApi<Me>("/auth/me");
   } catch (err) {

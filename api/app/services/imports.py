@@ -16,7 +16,6 @@ import zipfile
 from dataclasses import dataclass
 from typing import Any, Literal
 
-from PIL import Image, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.errors import ApiError
@@ -140,12 +139,13 @@ def _sniff(images: dict[str, bytes], paths: dict[str, str]) -> None:
     """Headers only: each is a JPEG/PNG/WebP within the pixel limits (the preview says so too)."""
     if len(images) > MAX_IMAGES:
         raise bad(f"That export has {len(images)} images: an import takes up to {MAX_IMAGES}")
+    Image = uploads.pillow()
     total = 0
     for url, data in images.items():
         try:
             with Image.open(io.BytesIO(data)) as img:
                 fmt, (w, h) = img.format, img.size
-        except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+        except (Image.UnidentifiedImageError, OSError, Image.DecompressionBombError):
             fmt, w, h = None, 0, 0
         if fmt not in uploads.FORMATS:
             raise bad(f"{paths[url]}: Upload a JPEG, PNG or WebP image")

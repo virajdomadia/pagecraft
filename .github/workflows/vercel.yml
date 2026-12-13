@@ -18,8 +18,9 @@ env:
   SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
   NEXT_TELEMETRY_DISABLED: '1'
-  # retries any failure, incl. a brief 404 while the domain switches to the new deployment
-  SMOKE: curl --fail --silent --show-error --max-time 30 --retry 6 --retry-delay 5 --retry-all-errors -o /dev/null
+  # retries any failure, incl. a brief 404 while the domain switches to the new deployment.
+  # -A: the firewall challenges non-browser clients and lets only this user agent through.
+  SMOKE: curl -A virajdomadia-deploy-smoke --fail --silent --show-error --max-time 30 --retry 6 --retry-delay 5 --retry-all-errors -o /dev/null
 
 jobs:
   api:
@@ -39,6 +40,10 @@ jobs:
       - run: npm install --global vercel@52.2.1
       - run: vercel pull --yes --environment=production --token="${{ secrets.VERCEL_TOKEN }}"
       - run: vercel build --prod --token="${{ secrets.VERCEL_TOKEN }}"
+      # Vercel's Python bundle has no .pyc and the function's disk is read-only, so every cold start
+      # recompiled each imported module. Runs on setup-python's interpreter: the runtime's minor version.
+      - name: Ship compiled bytecode (cold starts skip recompiling)
+        run: python scripts/vercel_pyc.py
       - run: vercel deploy --prebuilt --archive=tgz --prod --token="${{ secrets.VERCEL_TOKEN }}"
 
   web:

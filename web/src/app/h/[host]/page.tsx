@@ -5,9 +5,9 @@ import { loadPublished, PublishedPage, publishedMetadata, publishedViewport, slu
 
 /*
  * D2: a custom domain. The middleware rewrites `kaapicorner.in/` here; the host → slug lookup is
- * cached (5 min, dropped on any domain or address change) and an unknown host is a 404.
+ * cached (a day, dropped on any domain or address change) and an unknown host is a 404.
  */
-export const revalidate = 60;
+export const revalidate = 3600; // PUBLISHED_REVALIDATE: segment config must be a literal
 export const dynamicParams = true;
 
 export async function generateStaticParams() {

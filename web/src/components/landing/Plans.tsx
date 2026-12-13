@@ -1,10 +1,11 @@
 import { apiUrl } from "@/lib/server-api";
 
 /** Whether Pro is on sale and custom domains are on: the API's own flags (the ones /upgrade and
- * Settings use), refreshed every 5 minutes. */
+ * Settings use), refreshed daily: they only change with the API's env, and every API deploy
+ * rebuilds this page too (.github/workflows/vercel.yml). Read once at build, after the API is live. */
 async function flags(): Promise<{ billing: boolean; domains: boolean }> {
   try {
-    const res = await fetch(`${apiUrl()}/health`, { next: { revalidate: 300 }, signal: AbortSignal.timeout(3000) });
+    const res = await fetch(`${apiUrl()}/health`, { next: { revalidate: 86400 }, signal: AbortSignal.timeout(10_000) });
     const body = res.ok ? await res.json() : {};
     return { billing: body.billing === true, domains: body.domains === true };
   } catch {

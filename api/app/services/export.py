@@ -8,6 +8,8 @@ own Blob store under this site, or the template library on WEB_URL; any other UR
 link and never fetched (this runs server-side).
 """
 
+from __future__ import annotations
+
 import base64
 import datetime as dt
 import io
@@ -16,9 +18,8 @@ import re
 import uuid
 import zipfile
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -28,6 +29,9 @@ from app.models import Publication, Site, SiteMember, Upload, User
 from app.sections import ContentError, validate_content
 from app.services import documents, uploads
 from app.services.publish import site_url
+
+if TYPE_CHECKING:
+    import httpx
 
 TRANSPORT: httpx.AsyncBaseTransport | None = None  # tests swap in a mock
 TIMEOUT = 20.0
@@ -121,6 +125,8 @@ async def fetch(
         target = settings.web_url.rstrip("/") + url
     else:
         return None
+    import httpx  # here, not at module load: see app/services/revalidate.py
+
     try:
         image = await uploads.fetch_image(client, target)
     except httpx.HTTPError:
@@ -176,6 +182,8 @@ async def files(
     out: dict[str, bytes] = {}
     names: dict[str, str] = {}
     room, linked = IMAGE_BUDGET, 0
+    import httpx
+
     async with httpx.AsyncClient(transport=TRANSPORT, timeout=TIMEOUT) as client:
         for image in image_urls(content):
             got = await fetch(db, client, image, site.id, settings)

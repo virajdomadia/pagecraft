@@ -11,15 +11,16 @@ that never goes live expires after a few days. `GET /sites/{id}/domain` is the p
 and the only place pending → live happens.
 """
 
+from __future__ import annotations
+
 import datetime as dt
 import logging
 import re
 import secrets
 import uuid
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import quote, urlsplit
 
-import httpx
 import idna
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +31,9 @@ from app.models import Site, SiteMember, User
 from app.schemas.models import DnsRecord, DomainStatus
 from app.services import limits
 from app.services.revalidate import revalidate, site_tag
+
+if TYPE_CHECKING:
+    import httpx
 
 log = logging.getLogger(__name__)
 
@@ -126,6 +130,8 @@ def host_tag(name: str) -> str:
 
 
 async def _call(settings: Settings, method: str, path: str, body: Any = None) -> dict[str, Any]:
+    import httpx  # here, not at module load: see app/services/revalidate.py
+
     assert settings.vercel_domains_token is not None
     team = settings.vercel_domains_team_id
     try:
@@ -177,6 +183,8 @@ async def _proven(name: str, token: str | None) -> bool:
     """H1: `_pagecraft.<name>` holds this site's token, so whoever runs the DNS chose this site."""
     if not token:
         return False
+    import httpx
+
     try:
         async with httpx.AsyncClient(transport=TRANSPORT, timeout=TIMEOUT) as client:
             res = await client.get(
