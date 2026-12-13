@@ -5,6 +5,7 @@ uploads, membership and the seed. Covers 04 §12's `test_publish_export`,
 import base64
 import datetime as dt
 import io
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -90,6 +91,16 @@ async def test_health(client: AsyncClient) -> None:
         "billing": False,
         "domains": False,
     }
+
+
+async def test_crawlers_kept_out(client: AsyncClient) -> None:
+    """Every response says noindex (2026-12-13), and robots.txt is a static file Vercel serves
+    from public/ before the function runs: never a route here."""
+    assert (await client.get("/health")).headers["x-robots-tag"] == "noindex, nofollow"
+    assert (await client.get("/no-such-route")).headers["x-robots-tag"] == "noindex, nofollow"
+    assert (await client.get("/robots.txt")).status_code == 404
+    robots = Path(__file__).parents[1] / "public" / "robots.txt"
+    assert robots.read_text() == "User-agent: *\nDisallow: /\n"
 
 
 async def test_sign_up_sign_in_me_sign_out(db_client: AsyncClient) -> None:

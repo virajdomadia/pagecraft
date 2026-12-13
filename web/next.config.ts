@@ -46,7 +46,9 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     // Not `/api/*`: the rewrite hands those to the API, which sets its own headers.
-    return [{ source: "/((?!api/).*)", headers: securityHeaders }];
+    // `X-Robots-Tag` (2026-12-13): kept out of search on purpose, images and published sites
+    // included — see app/robots.ts.
+    return [{ source: "/((?!api/).*)", headers: [...securityHeaders, { key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
   },
   async redirects() {
     // Swagger UI through the rewrite would fetch /openapi.json from this origin and 404.
