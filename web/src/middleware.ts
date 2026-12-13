@@ -4,8 +4,8 @@ import { customHost, slugForHost } from "@/lib/hosts";
 /**
  * Two jobs (04 §7, R1):
  * 1. `kaapi-corner.pagecraft.virajdomadia.com/…` → rewrite to `/s/kaapi-corner/…`.
- * 2. The studio (`/sites/*`) needs a session: with no `pc_session` cookie, go to sign-in and come
- *    back. A present-but-expired cookie is caught by the page itself (the API answers 401), so
+ * 2. The studio (`/sites/*`, `/upgrade`) needs a session: with no `pc_session` cookie, go to
+ *    sign-in and come back, without waking the API to hear a 401. A present-but-expired cookie is caught by the page itself (the API answers 401), so
  *    this check needs no network.
  * 2b. Any other host (D2) is a custom domain: rewrite to `/h/{host}/…`, which looks the host up
  *    (cached, dropped on a change) and renders that site or a 404. Pagecraft's own hosts never
@@ -52,7 +52,7 @@ export function middleware(request: NextRequest) {
     return NextResponse.next({ request: { headers } });
   }
 
-  if (pathname.startsWith("/sites") && !request.cookies.get("pc_session")) {
+  if ((pathname.startsWith("/sites") || pathname === "/upgrade") && !request.cookies.get("pc_session")) {
     const url = request.nextUrl.clone();
     url.pathname = "/sign-in";
     url.search = `?next=${encodeURIComponent(pathname + search)}`;
