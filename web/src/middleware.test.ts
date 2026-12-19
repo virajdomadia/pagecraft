@@ -25,9 +25,10 @@ describe("signed-out studio (no API call for a 401)", () => {
 });
 
 describe("matcher", () => {
-  it("leaves Vercel's own paths (Web Analytics) alone on every host", () => {
+  it("leaves Vercel's own paths (Web Analytics, Speed Insights) alone on every host", () => {
     const matcher = new RegExp(`^${config.matcher[0]}$`);
     expect(matcher.test("/_vercel/insights/script.js")).toBe(false);
+    expect(matcher.test("/_vercel/speed-insights/script.js")).toBe(false);
     expect(matcher.test("/sites/new")).toBe(true);
   });
 });
