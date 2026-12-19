@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { middleware } from "./middleware";
+import { config, middleware } from "./middleware";
 
 const req = (url: string) => new NextRequest(url, { headers: { host: new URL(url).host } });
 
@@ -21,5 +21,13 @@ describe("signed-out studio (no API call for a 401)", () => {
 
   it("leaves the landing page alone", () => {
     expect(middleware(req("http://localhost:3000/")).headers.get("location")).toBeNull();
+  });
+});
+
+describe("matcher", () => {
+  it("leaves Vercel's own paths (Web Analytics) alone on every host", () => {
+    const matcher = new RegExp(`^${config.matcher[0]}$`);
+    expect(matcher.test("/_vercel/insights/script.js")).toBe(false);
+    expect(matcher.test("/sites/new")).toBe(true);
   });
 });
