@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { WebAnalytics } from "@/components/WebAnalytics";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -32,7 +33,12 @@ export const viewport: Viewport = { themeColor: "#ffffff" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${sans.variable} ${mono.variable}`}>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* Published sites too. Not `process.env.VERCEL`: pages rendered at request time would read it
+            then, not at build. Off in dev, where the script is remote and the CSP blocks it. */}
+        {process.env.NODE_ENV === "production" && <WebAnalytics />}
+      </body>
     </html>
   );
 }
