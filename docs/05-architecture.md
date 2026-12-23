@@ -12,7 +12,7 @@ flowchart LR
   end
   subgraph Vercel
     WEB[web · pagecraft<br/>Next.js: studio (dynamic) · /s/slug (ISR)<br/>middleware: host → /s/slug<br/>rewrites /api/* →]
-    API[api · pagecraft-api<br/>FastAPI bom1 · pycrdt<br/>REST + SSE + webhooks]
+    API[api · pagecraft-api<br/>FastAPI sin1 · pycrdt<br/>REST + SSE + webhooks]
   end
   PG[(Neon Postgres<br/>users · sites · site_members<br/>site_updates · snapshots · publications)]
   RD[(Upstash Redis · v2<br/>stream site:{id} MAXLEN 1000)]
@@ -85,7 +85,7 @@ web/src/
 ```
 
 ## 5. Deployment topology
-- Two Vercel projects per repo (as Tripsmith / Frontrow): `pagecraft` (root `web/`) and `pagecraft-api` (root `api/`, FastAPI preset, `bom1`). `web/next.config.ts` rewrites `/api/:path*` → `API_URL`; cookies are first-party; no CORS.
+- Two Vercel projects per repo (as Tripsmith / Frontrow): `pagecraft` (root `web/`) and `pagecraft-api` (root `api/`, FastAPI preset, `sin1` (next to the Neon database)). `web/next.config.ts` rewrites `/api/:path*` → `API_URL`; cookies are first-party; no CORS.
 - Domains on the `pagecraft` project: `pagecraft.virajdomadia.com` and the wildcard `*.pagecraft.virajdomadia.com` (requires `virajdomadia.com` on Vercel DNS — added when the portfolio domain moves; `/s/{slug}` works before that). Middleware rewrites the host.
 - SSE route sets `maxDuration: 300` in `api/vercel.json` (v2); every other route 30 s. Publish and compaction stay well under.
 - Neon: one project, `main` = production, a `dev` branch for local. Upstash (v2): one Redis, region Mumbai. Blob store on the `pagecraft-api` project. Razorpay webhook (v3) → `https://pagecraft.virajdomadia.com/api/webhooks/razorpay`.
