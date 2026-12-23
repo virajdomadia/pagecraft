@@ -32,7 +32,7 @@ export function TemplatePicker({
   billing: boolean;
 }) {
   const router = useRouter();
-  const [key, setKey] = useState(templates[0]?.key ?? "cafe");
+  const [key, setKey] = useState((templates.find((t) => t.preview_url) ?? templates[0])?.key ?? "cafe");
   const [name, setName] = useState("");
   const [slugEdited, setSlugEdited] = useState(false);
   const [slugInput, setSlugInput] = useState("");
@@ -81,7 +81,7 @@ export function TemplatePicker({
         <div>
           <p className={label}>New site</p>
           <h1 className="mt-1 text-[26px] font-extrabold tracking-tight">Pick a template</h1>
-          <p className="mt-1 text-sm text-ink-2">Every section, photo and word can be changed afterwards.</p>
+          <p className="mt-1 text-sm text-ink-2">Or start from a blank site. Every section, photo and word can be changed afterwards.</p>
         </div>
 
         <fieldset>
@@ -129,7 +129,7 @@ export function TemplatePicker({
               className={input}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={tpl?.business.split(",")[0] ?? "Your business"}
+              placeholder={tpl?.preview_url ? tpl.business.split(",")[0] : "Your business"}
               maxLength={60}
               required
             />
@@ -223,7 +223,9 @@ export function TemplatePicker({
       <section aria-label={`${tpl?.name} preview`} className="min-w-0">
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
           <p className="text-sm">
-            <b>{tpl?.business}</b> <span className="text-ink-2">{tpl?.description} Sample photos.</span>
+            <b>{tpl?.business}</b> <span className="text-ink-2">{tpl?.description}
+              {tpl?.preview_url && " Sample photos."}
+            </span>
           </p>
           {tpl?.preview_url && (
             <a href={tpl.preview_url} target="_blank" rel="noopener" className="font-mono text-xs text-guide">
@@ -236,7 +238,7 @@ export function TemplatePicker({
           <div className="max-h-[78vh] overflow-y-auto rounded-[3px] bg-paper shadow-[0_20px_50px_-30px_rgba(27,27,47,.5)]">
             {content && (
               <Scaled width={1280} label={`Live preview of the ${tpl?.name} template`}>
-                <SiteRenderer content={content} as="div" />
+                <SiteRenderer content={content} as="div" outline />
               </Scaled>
             )}
           </div>

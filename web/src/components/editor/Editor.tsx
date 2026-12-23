@@ -269,7 +269,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
         <p className="border-b border-line bg-guide-soft px-4 py-2.5 text-sm text-ink-2">
           The editor needs a screen at least 1024 px wide. Here&apos;s a live preview; open this page on a desktop to edit.
         </p>
-        <SiteRenderer content={content} as="div" />
+        <SiteRenderer content={content} as="div" outline />
       </div>
     );
 

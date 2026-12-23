@@ -30,6 +30,7 @@ from app.models.base import Base, CreatedMixin, TimestampsMixin, UuidMixin
 
 ROLES = ("owner", "editor")
 TEMPLATE_KEYS = (
+    "blank",
     "cafe",
     "salon",
     "freelancer",

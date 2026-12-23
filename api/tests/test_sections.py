@@ -10,16 +10,17 @@ import pytest
 from app.models import TEMPLATE_KEYS
 from app.sections import ContentError, catalog_summary, validate_content
 from app.services import crdt
-from app.services.templates import load_templates
+from app.services.templates import load_templates, template
 
 SNAPSHOT = Path(__file__).with_name("catalog.snapshot.json")
 WEB_PUBLIC = Path(__file__).resolve().parents[2] / "web" / "public"
 
 
-def test_nine_templates_in_order_three_premium() -> None:
+def test_blank_and_nine_templates_in_order_three_premium() -> None:
     specs = load_templates()
     assert [s.key for s in specs] == list(TEMPLATE_KEYS)
-    assert len({s.showcase_slug for s in specs}) == 9
+    assert len({s.showcase_slug for s in specs if s.showcase_slug}) == 9
+    assert [s.key for s in specs if s.showcase_slug is None] == ["blank"]
     assert [s.key for s in specs if s.premium] == ["photographer", "boutique", "clinic"]
 
 
@@ -34,7 +35,7 @@ def test_template_is_a_real_crdt_snapshot(spec) -> None:  # type: ignore[no-unty
 def test_template_images_exist(spec) -> None:  # type: ignore[no-untyped-def]
     text = json.dumps(spec.content)
     urls = {u for u in _strings(spec.content) if u.startswith("/templates/")}
-    assert urls, "every template ships photos"
+    assert urls or spec.key == "blank", "every template ships photos"
     for url in urls:
         assert (WEB_PUBLIC / url.lstrip("/")).is_file(), url
     assert "lorem" not in text.lower()
@@ -52,7 +53,7 @@ def _strings(value):  # type: ignore[no-untyped-def]
 
 
 def _cafe() -> dict:
-    return copy.deepcopy(load_templates()[0].content)
+    return copy.deepcopy(template("cafe").content)
 
 
 def test_invalid_variant_names_the_section() -> None:

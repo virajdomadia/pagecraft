@@ -242,9 +242,9 @@ async def test_open_endpoints_are_rate_limited(
 async def test_seed_is_idempotent(db: AsyncSession) -> None:
     first = await seed(db, make_settings())
     second = await seed(db, make_settings())
-    assert first == {"templates": 9, "sites_created": 9, "published": 9}
-    assert second == {"templates": 9, "sites_created": 0, "published": 0}
-    assert (await db.execute(select(func.count()).select_from(Template))).scalar_one() == 9
+    assert first == {"templates": 10, "sites_created": 9, "published": 9}
+    assert second == {"templates": 10, "sites_created": 0, "published": 0}
+    assert (await db.execute(select(func.count()).select_from(Template))).scalar_one() == 10
     assert (await db.execute(select(func.count()).select_from(Site))).scalar_one() == 9
     assert (await db.execute(select(func.count()).select_from(User))).scalar_one() == 1
     assert (await db.execute(select(func.count()).select_from(Publication))).scalar_one() == 9
@@ -271,12 +271,13 @@ async def test_seed_hands_the_showcase_back_to_the_platform(db: AsyncSession) ->
     assert members == [("platform@pagecraft.app", False, "owner")]
 
 
-async def test_templates_list_nine_with_content_premium_locked_on_free(
+async def test_templates_list_blank_then_nine_premium_locked_on_free(
     db_client: AsyncClient, templates: AsyncSession
 ) -> None:
     await sign_up(db_client)
     body = (await db_client.get("/templates")).json()
     assert [t["key"] for t in body] == [
+        "blank",
         "cafe",
         "salon",
         "freelancer",
@@ -287,11 +288,27 @@ async def test_templates_list_nine_with_content_premium_locked_on_free(
         "boutique",
         "clinic",
     ]
-    assert body[0]["preview_url"] == "/s/kaapi-corner"
-    assert body[0]["content"]["site"]["theme"]["palette"] == "espresso"
+    assert body[0]["preview_url"] == ""
+    assert body[1]["preview_url"] == "/s/kaapi-corner"
+    assert body[1]["content"]["site"]["theme"]["palette"] == "espresso"
     assert [t["key"] for t in body if t["locked"]] == ["photographer", "boutique", "clinic"]
     premium = await db_client.post("/sites", json={"name": "Lens", "template": "clinic"})
     assert premium.status_code == 402
+
+
+async def test_a_blank_site_takes_the_new_name_and_can_be_published(
+    db_client: AsyncClient, templates: AsyncSession
+) -> None:
+    await sign_up(db_client)
+    made = await db_client.post("/sites", json={"name": "Chai Point", "template": "blank"})
+    assert made.status_code == 201, made.text
+    site = made.json()
+    assert site["preview"]["sections"][0]["props"]["brand"] == "Chai Point"
+    res = await db_client.post(
+        f"/sites/{site['id']}/publish",
+        json={"slug": site["slug"], "seo": {"title": "Chai Point", "description": ""}},
+    )
+    assert res.status_code == 200, res.text
 
 
 async def test_seeded_showcase_sites_are_public(
