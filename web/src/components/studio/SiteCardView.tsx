@@ -45,7 +45,7 @@ export function SiteCardView({ site, full }: { site: SiteCard; full: boolean }) 
     <article className="group overflow-hidden rounded-[4px] border border-line bg-paper transition hover:border-guide">
       <div className="relative border-b border-line">
         <Scaled width={1280} height={720} className="bg-desk">
-          <SiteRenderer content={content} as="div" />
+          <SiteRenderer content={content} as="div" outline={site.status === "draft"} />
         </Scaled>
         {/* A sibling, not a wrapper: the preview contains the site's own links. */}
         <Link href={`/sites/${site.id}/edit`} className="absolute inset-0" aria-label={`Edit ${site.name}`} />

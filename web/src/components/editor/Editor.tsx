@@ -14,7 +14,7 @@ import { TopBar } from "@/components/editor/TopBar";
 import { SiteRenderer } from "@/components/renderer/SiteRenderer";
 import { api, ApiError, errorMessage, type Me, type SiteDetail, type TeammateOut } from "@/lib/api";
 import { roots, type SiteContent } from "@/lib/doc/model";
-import { deleteSection, duplicateSection, insertSection, moveSection, replaceContent, sectionIndex, setSeo, setTheme } from "@/lib/doc/ops";
+import { deleteSection, duplicateSection, insertSection, moveSection, replaceContent, sectionIndex, setSeo, setTheme, type ThemeKey } from "@/lib/doc/ops";
 import { useSiteDoc } from "@/lib/doc/useSiteDoc";
 import { useComments } from "@/lib/comments";
 import { Comments } from "@/components/editor/Comments";
@@ -269,7 +269,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
         <p className="border-b border-line bg-guide-soft px-4 py-2.5 text-sm text-ink-2">
           The editor needs a screen at least 1024 px wide. Here&apos;s a live preview; open this page on a desktop to edit.
         </p>
-        <SiteRenderer content={content} as="div" />
+        <SiteRenderer content={content} as="div" outline />
       </div>
     );
 
@@ -378,7 +378,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
           />
           )}
         </main>
-        <aside className="min-h-0 overflow-y-auto border-l border-line bg-paper" aria-label="Inspector">
+        <aside className="relative min-h-0 overflow-y-auto border-l border-line bg-paper" aria-label="Inspector">
           {preview ? (
             <p className="p-4 text-sm text-ink-2">You&apos;re previewing an older version. Go back to editing to change the page.</p>
           ) : current ? (
@@ -404,7 +404,11 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
               />
             </>
           ) : (
-            <ThemePanel theme={content.site.theme} onChange={(k, v) => change((r) => setTheme(r, k, v))} />
+            <ThemePanel theme={content.site.theme} onChange={(values) =>
+                change((r) => {
+                  for (const [k, v] of Object.entries(values)) setTheme(r, k as ThemeKey, v);
+                })
+              } />
           )}
         </aside>
       </div>

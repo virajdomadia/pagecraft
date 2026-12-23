@@ -1,3 +1,4 @@
+import { banner } from "@/sections/banner";
 import { contact, cta, faq, footer } from "@/sections/closing";
 import { features, gallery, pricing, testimonials } from "@/sections/content";
 import { COMMON, type Field, fieldAt, schemaFor, summaryFor } from "@/sections/fields";
@@ -22,6 +23,7 @@ export const REGISTRY: Record<SectionType, SectionDef> = {
   pricing,
   faq,
   contact,
+  banner,
   cta,
   footer,
 };
@@ -61,7 +63,7 @@ export function validateSection(section: SectionJson): Issue | null {
 
 export function catalogSummary() {
   return {
-    palettes: [...PALETTE_KEYS],
+    palettes: [...PALETTE_KEYS, "custom"],
     fonts: [...FONT_PAIR_KEYS],
     radii: [...RADII],
     icons: [...ICON_KEYS],

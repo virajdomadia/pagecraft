@@ -7,7 +7,8 @@
     "graphite",
     "bistro",
     "sage",
-    "midnight"
+    "midnight",
+    "custom"
   ],
   "fonts": [
     "fraunces-inter",
@@ -51,7 +52,11 @@
     "nav": {
       "variants": [
         "inline",
-        "centered"
+        "centered",
+        "pill",
+        "split",
+        "bold",
+        "menu"
       ],
       "props": {
         "anchor": {
@@ -107,7 +112,16 @@
       "variants": [
         "split",
         "full",
-        "centered"
+        "centered",
+        "photo-left",
+        "panel",
+        "panel-center",
+        "text",
+        "top-photo",
+        "overlap",
+        "framed",
+        "circle",
+        "tall"
       ],
       "props": {
         "anchor": {
@@ -179,7 +193,15 @@
       "variants": [
         "grid-3",
         "icons",
-        "rows"
+        "rows",
+        "grid-2",
+        "steps",
+        "list",
+        "centered",
+        "columns",
+        "filled",
+        "timeline",
+        "two-side"
       ],
       "props": {
         "anchor": {
@@ -261,7 +283,15 @@
       "variants": [
         "grid",
         "mosaic",
-        "strip"
+        "strip",
+        "pair",
+        "banner",
+        "masonry",
+        "polaroid",
+        "circles",
+        "full",
+        "zigzag",
+        "tall"
       ],
       "props": {
         "anchor": {
@@ -311,7 +341,12 @@
     "testimonials": {
       "variants": [
         "cards",
-        "spotlight"
+        "spotlight",
+        "strip",
+        "big",
+        "two",
+        "bubbles",
+        "lines"
       ],
       "props": {
         "anchor": {
@@ -361,7 +396,11 @@
     "pricing": {
       "variants": [
         "cards",
-        "table"
+        "table",
+        "list",
+        "centered",
+        "filled",
+        "minimal"
       ],
       "props": {
         "anchor": {
@@ -439,7 +478,12 @@
     "faq": {
       "variants": [
         "accordion",
-        "two-column"
+        "two-column",
+        "cards",
+        "boxes",
+        "centered",
+        "numbered",
+        "three"
       ],
       "props": {
         "anchor": {
@@ -485,7 +529,12 @@
     "contact": {
       "variants": [
         "details",
-        "split"
+        "split",
+        "centered",
+        "photo-left",
+        "boxes",
+        "form-side",
+        "bar"
       ],
       "props": {
         "anchor": {
@@ -559,10 +608,90 @@
         }
       }
     },
+    "banner": {
+      "variants": [
+        "center",
+        "left",
+        "bottom",
+        "box",
+        "frame",
+        "half",
+        "half-left",
+        "slant",
+        "colour",
+        "gradient",
+        "strip"
+      ],
+      "props": {
+        "anchor": {
+          "kind": "text",
+          "max": null
+        },
+        "tone": {
+          "kind": "enum",
+          "values": [
+            "default",
+            "surface",
+            "accent"
+          ]
+        },
+        "size": {
+          "kind": "enum",
+          "values": [
+            "small",
+            "medium",
+            "large",
+            "full"
+          ]
+        },
+        "eyebrow": {
+          "kind": "text",
+          "max": 60
+        },
+        "heading": {
+          "kind": "text",
+          "max": 90
+        },
+        "body": {
+          "kind": "text",
+          "max": 280
+        },
+        "image": {
+          "kind": "object",
+          "fields": {
+            "url": {
+              "kind": "text",
+              "max": 300
+            },
+            "alt": {
+              "kind": "text",
+              "max": 140
+            }
+          }
+        },
+        "cta": {
+          "kind": "object",
+          "fields": {
+            "label": {
+              "kind": "text",
+              "max": 32
+            },
+            "href": {
+              "kind": "text",
+              "max": 300
+            }
+          }
+        }
+      }
+    },
     "cta": {
       "variants": [
         "band",
-        "card"
+        "card",
+        "plain",
+        "filled",
+        "outline",
+        "left"
       ],
       "props": {
         "anchor": {
@@ -603,7 +732,11 @@
     "footer": {
       "variants": [
         "simple",
-        "columns"
+        "columns",
+        "centered",
+        "big",
+        "bar",
+        "bold"
       ],
       "props": {
         "anchor": {

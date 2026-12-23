@@ -1,5 +1,5 @@
-"""The seeded templates (R7; three Pro-only since v3): `seed/templates/*.json` → real Yjs
-snapshots built with pycrdt.
+"""The seeded templates (R7; three Pro-only since v3, plus a blank one):
+`seed/templates/*.json` → real Yjs snapshots built with pycrdt.
 
 Each JSON file is `{ meta, content }`; `content` is exactly the shape a publication stores,
 validated against the section contract before it is turned into a document, so a template that
@@ -26,7 +26,7 @@ class TemplateSpec:
     description: str
     sort: int
     premium: bool
-    showcase_slug: str
+    showcase_slug: str | None  # the blank one has no live example
     content: dict[str, Any]
 
     def snapshot(self) -> bytes:
@@ -48,7 +48,7 @@ def load_templates() -> tuple[TemplateSpec, ...]:
                 description=meta["description"],
                 sort=int(meta["sort"]),
                 premium=bool(meta.get("premium", False)),
-                showcase_slug=meta["showcase_slug"],
+                showcase_slug=meta.get("showcase_slug"),
                 content=content,
             )
         )

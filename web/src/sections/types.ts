@@ -12,6 +12,7 @@ export const SECTION_TYPES = [
   "pricing",
   "faq",
   "contact",
+  "banner",
   "cta",
   "footer",
 ] as const;

@@ -1,0 +1,67 @@
+{
+  "meta": {
+    "key": "blank",
+    "name": "Blank site",
+    "business": "Empty sections, ready to fill in",
+    "description": "A menu bar, a headline, three points, photos and contact details, all empty. Whatever you leave empty stays off the published page.",
+    "sort": 0
+  },
+  "content": {
+    "site": {
+      "name": "My site",
+      "theme": { "palette": "graphite", "fonts": "spacegrotesk-inter", "radius": "soft" },
+      "seo": { "title": "My site", "description": "", "og_image": "" }
+    },
+    "sections": [
+      {
+        "id": "s_nav01", "type": "nav", "variant": "inline",
+        "props": { "anchor": "", "tone": "default", "brand": "My site", "links": [], "cta": { "label": "", "href": "" } }
+      },
+      {
+        "id": "s_hero01", "type": "hero", "variant": "split",
+        "props": {
+          "anchor": "", "tone": "default", "eyebrow": "", "headline": "", "body": "",
+          "image": { "url": "", "alt": "" },
+          "cta": { "label": "", "href": "" },
+          "cta2": { "label": "", "href": "" }
+        }
+      },
+      {
+        "id": "s_points01", "type": "features", "variant": "grid-3",
+        "props": {
+          "anchor": "about", "tone": "surface", "kicker": "", "heading": "", "intro": "",
+          "items": [
+            { "id": "i_p1", "icon": "star", "title": "", "body": "", "meta": "" },
+            { "id": "i_p2", "icon": "heart", "title": "", "body": "", "meta": "" },
+            { "id": "i_p3", "icon": "check", "title": "", "body": "", "meta": "" }
+          ]
+        }
+      },
+      {
+        "id": "s_photos01", "type": "gallery", "variant": "grid",
+        "props": {
+          "anchor": "photos", "tone": "default", "kicker": "", "heading": "",
+          "images": [
+            { "id": "i_g1", "url": "", "alt": "", "caption": "" },
+            { "id": "i_g2", "url": "", "alt": "", "caption": "" },
+            { "id": "i_g3", "url": "", "alt": "", "caption": "" }
+          ]
+        }
+      },
+      {
+        "id": "s_contact01", "type": "contact", "variant": "details",
+        "props": {
+          "anchor": "contact", "tone": "surface", "kicker": "", "heading": "", "body": "",
+          "address": "", "hours": "", "phone": "", "email": "",
+          "cta": { "label": "", "href": "" },
+          "image": { "url": "", "alt": "" },
+          "form": false
+        }
+      },
+      {
+        "id": "s_foot01", "type": "footer", "variant": "simple",
+        "props": { "anchor": "", "tone": "default", "brand": "My site", "tagline": "", "links": [], "note": "" }
+      }
+    ]
+  }
+}

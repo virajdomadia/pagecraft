@@ -62,7 +62,7 @@ export default async function Dashboard() {
           <div className="bp-grid bp-corners mt-10 grid place-items-center rounded-[4px] border border-dashed border-guide/50 px-6 py-16 text-center">
             <div className="max-w-md">
               <h2 className="text-xl font-extrabold">No sites yet</h2>
-              <p className="mt-2 text-ink-2">Start from one of six templates (a café, a salon, a portfolio and more) and make it yours.</p>
+              <p className="mt-2 text-ink-2">Start from one of six templates (a café, a salon, a portfolio and more), or from a blank site, and make it yours.</p>
               <Link
                 href="/sites/new"
                 className="mt-5 inline-flex min-h-11 items-center rounded-[3px] bg-guide px-4 font-bold text-white no-underline hover:bg-guide-hover"

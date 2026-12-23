@@ -6,7 +6,8 @@ import { Badge } from "@/components/renderer/Badge";
 import type { SiteContent } from "@/lib/doc/model";
 import { FONT_FILES, fontVars, pairVars } from "@/lib/font-pairs";
 import { secretOk } from "@/lib/secret";
-import { normaliseTheme, PALETTES, themeVars } from "@/lib/themes";
+import { normaliseTheme, paletteOf, themeVars } from "@/lib/themes";
+import { withoutBlanks } from "@/sections/blank";
 import { isSectionType, REGISTRY } from "@/sections/registry";
 
 /**
@@ -54,7 +55,8 @@ export async function POST(request: Request) {
   // Imported here, not at the top: Next refuses a static react-dom/server import in app/ code.
   const { renderToStaticMarkup } = await import("react-dom/server");
   const theme = normaliseTheme(content.site.theme);
-  const firstVisual = content.sections.findIndex((s) => s.type === "hero");
+  const sections = withoutBlanks(content.sections);
+  const firstVisual = sections.findIndex((s) => s.type === "hero");
   const title = body.seo?.title || content.site.name;
   const description = body.seo?.description;
   const url = typeof body.url === "string" ? body.url : "";
@@ -69,7 +71,7 @@ export async function POST(request: Request) {
       h("title", null, title),
       description ? h("meta", { name: "description", content: description }) : null,
       h("meta", { property: "og:title", content: title }),
-      h("meta", { name: "theme-color", content: PALETTES[theme.palette].bg }),
+      h("meta", { name: "theme-color", content: paletteOf(theme).bg }),
       h("link", { rel: "stylesheet", href: "styles.css" }),
     ),
     h(
@@ -78,7 +80,7 @@ export async function POST(request: Request) {
       h(
         "main",
         { className: "pc-site", style: { ...themeVars(theme), ...fontVars(theme.fonts) } },
-        content.sections.map((s, i) =>
+        sections.map((s, i) =>
           isSectionType(s.type)
             ? h(REGISTRY[s.type].Component, { key: s.id, id: s.id, variant: s.variant, props: s.props, priority: i === firstVisual })
             : null,

@@ -5,12 +5,12 @@
 
 - users: the platform account (no password; it owns every showcase site). The landing page's
   demo logins are per-visitor sandboxes made by `POST /auth/demo`, not seeded.
-- templates: nine (three Pro-only), each a real Yjs snapshot built by pycrdt from
+- templates: nine (three Pro-only) and a blank one, each a real Yjs snapshot built by pycrdt from
   `seed/templates/*.json` (snapshots are refreshed on every run, so editing a JSON file and
   re-seeding is enough).
-- showcase sites: one per template, published through `services/publish.py` (export +
-  validate, exactly like the editor's Publish), all owned by the platform account and nobody
-  else — so no demo visitor can edit what the landing page links to.
+- showcase sites: one per template except the blank one, published through
+  `services/publish.py` (export + validate, exactly like the editor's Publish), all owned by
+  the platform account and nobody else — so no demo visitor can edit what the landing page links to.
 
 Database: `DATABASE_URL` (api/.env.local or the environment).
 """
@@ -53,11 +53,13 @@ async def seed(db: AsyncSession, settings: Settings, *, reset: bool = False) -> 
             db.add(tpl)
         tpl.name, tpl.business, tpl.description = spec.name, spec.business, spec.description
         tpl.sort, tpl.premium, tpl.snapshot = spec.sort, spec.premium, snapshot
-        tpl.preview_url = f"/s/{spec.showcase_slug}"
+        tpl.preview_url = f"/s/{spec.showcase_slug}" if spec.showcase_slug else ""
         counts["templates"] += 1
     await db.commit()
 
     for spec in load_templates():
+        if spec.showcase_slug is None:
+            continue
         site = (
             await db.execute(select(Site).where(Site.slug == spec.showcase_slug))
         ).scalar_one_or_none()
