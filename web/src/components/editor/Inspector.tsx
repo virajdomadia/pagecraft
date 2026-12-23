@@ -84,7 +84,7 @@ export function Inspector({
       <details className="group rounded-[3px] border border-line bg-paper">
         <summary className="cursor-pointer list-none px-3 py-2 text-[13px] font-semibold">Section settings</summary>
         <div className="grid gap-4 border-t border-line p-3">
-          <Fields fields={COMMON} value={section.props} path={[]} set={set} change={change} section={section} siteId={siteId} />
+          <Fields fields={section.type === "banner" ? COMMON.filter((f) => f.key !== "tone") : COMMON} value={section.props} path={[]} set={set} change={change} section={section} siteId={siteId} />
         </div>
       </details>
 

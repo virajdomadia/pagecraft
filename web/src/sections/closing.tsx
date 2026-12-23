@@ -13,8 +13,8 @@ function FaqSection({ props, variant, edit }: SectionProps<FaqProps>) {
   return (
     <Section common={props} type="faq" variant={variant}>
       <div className="pc-wrap pc-faq__wrap">
-        <Head edit={edit} kicker={props.kicker} heading={props.heading} />
-        {variant === "accordion" && !edit ? (
+        <Head edit={edit} kicker={props.kicker} heading={props.heading} center={variant === "centered"} />
+        {["accordion", "boxes", "centered"].includes(variant) && !edit ? (
           <div className="pc-faq__list">
             {items.map((q) => (
               <details key={q.id} className="pc-faq__item">
@@ -50,6 +50,10 @@ export const faq: SectionDef = {
     { key: "accordion", label: "Accordion", thumb: [[8, 6, 40, 8, "head"], [8, 22, 104, 10, "box"], [8, 36, 104, 10, "box"], [8, 50, 104, 10, "box"]] },
     { key: "two-column", label: "Two columns", thumb: [[8, 6, 40, 8, "head"], [8, 22, 48, 6, "head"], [8, 31, 48, 10], [64, 22, 48, 6, "head"], [64, 31, 48, 10], [8, 48, 48, 6, "head"], [64, 48, 48, 6, "head"]] },
     { key: "cards", label: "Cards", thumb: [[8, 6, 40, 8, "head"], [8, 20, 50, 22, "box"], [62, 20, 50, 22, "box"], [8, 46, 50, 22, "box"], [62, 46, 50, 22, "box"]] },
+    { key: "boxes", label: "Tap to open boxes", thumb: [[8, 6, 40, 8, "head"], [8, 20, 104, 13, "box"], [98, 25, 6, 3, "btn"], [8, 37, 104, 13, "box"], [98, 42, 6, 3, "btn"], [8, 54, 104, 13, "box"], [98, 59, 6, 3, "btn"]] },
+    { key: "centered", label: "Centred", thumb: [[36, 6, 48, 8, "head"], [22, 24, 76, 1, "head"], [22, 30, 56, 5], [22, 40, 76, 1, "head"], [22, 46, 56, 5], [22, 56, 76, 1, "head"], [22, 61, 56, 5]] },
+    { key: "numbered", label: "Numbered", thumb: [[8, 6, 40, 8, "head"], [8, 23, 8, 8, "btn"], [22, 25, 84, 5], [8, 39, 8, 8, "btn"], [22, 41, 84, 5], [8, 55, 8, 8, "btn"], [22, 57, 84, 5]] },
+    { key: "three", label: "Three columns", thumb: [[8, 6, 40, 8, "head"], [8, 24, 28, 6, "head"], [8, 34, 32, 20], [46, 24, 28, 6, "head"], [46, 34, 32, 20], [84, 24, 28, 6, "head"], [84, 34, 32, 20]] },
   ],
   fields: [
     text("kicker", "Kicker", 40),
@@ -121,6 +125,7 @@ function ContactForm({ edit }: { edit: boolean }) {
 }
 
 function Contact({ props, variant, edit }: SectionProps<ContactProps>) {
+  const photo = variant === "split" || variant === "photo-left";
   const tel = props.phone ? `tel:${props.phone.replace(/[^+0-9]/g, "")}` : undefined;
   const block = (key: "address" | "hours" | "phone" | "email", label: string, icon: string, hrefValue?: string) =>
     has(edit, props[key]) && (
@@ -156,9 +161,9 @@ function Contact({ props, variant, edit }: SectionProps<ContactProps>) {
   );
   return (
     <Section common={props} type="contact" variant={variant}>
-      <div className={`pc-wrap ${variant === "split" ? "pc-contact__split" : ""}`}>
+      <div className={`pc-wrap ${photo ? "pc-contact__split" : ""}`}>
         {info}
-        {variant === "split" && has(edit, props.image?.url) && (
+        {photo && has(edit, props.image?.url) && (
           <Img image={props.image} edit={edit} sizes="(min-width: 900px) 45vw, 92vw" className="pc-contact__img" ratio="4 / 5" />
         )}
       </div>
@@ -174,6 +179,10 @@ export const contact: SectionDef = {
     { key: "details", label: "Details", thumb: [[8, 6, 40, 8, "head"], [8, 22, 50, 18, "box"], [62, 22, 50, 18, "box"], [8, 44, 50, 18, "box"], [62, 44, 50, 18, "box"]] },
     { key: "split", label: "With photo", thumb: [[8, 8, 40, 8, "head"], [8, 22, 48, 5], [8, 32, 48, 5], [8, 42, 48, 5], [8, 54, 24, 10, "btn"], [66, 8, 46, 58, "img"]] },
     { key: "centered", label: "Centred", thumb: [[40, 6, 40, 8, "head"], [32, 20, 56, 5], [14, 34, 26, 16, "box"], [47, 34, 26, 16, "box"], [80, 34, 26, 16, "box"], [46, 57, 28, 10, "btn"]] },
+    { key: "photo-left", label: "Photo left", thumb: [[8, 8, 46, 58, "img"], [64, 8, 40, 8, "head"], [64, 22, 48, 5], [64, 32, 48, 5], [64, 42, 48, 5], [64, 54, 24, 10, "btn"]] },
+    { key: "boxes", label: "Boxes", thumb: [[8, 6, 40, 8, "head"], [8, 20, 50, 21, "box"], [62, 20, 50, 21, "box"], [8, 45, 50, 21, "box"], [62, 45, 50, 21, "box"]] },
+    { key: "form-side", label: "Form beside", thumb: [[8, 10, 40, 8, "head"], [8, 26, 44, 5], [8, 36, 44, 5], [8, 46, 44, 5], [64, 8, 48, 58, "box"], [70, 16, 36, 7], [70, 28, 36, 7], [70, 50, 20, 9, "btn"]] },
+    { key: "bar", label: "One row", thumb: [[8, 18, 32, 10, "head"], [46, 18, 1, 36, "head"], [52, 20, 26, 5], [84, 20, 26, 5], [52, 38, 26, 5], [84, 38, 26, 5]] },
   ],
   fields: [
     text("kicker", "Kicker", 40),
@@ -184,7 +193,7 @@ export const contact: SectionDef = {
     text("phone", "Phone", 40),
     text("email", "Email", 80),
     link("cta", "Button"),
-    image("image", "Photo (With photo layout)"),
+    image("image", "Photo (layouts with a photo)"),
     { kind: "bool", key: "form", label: "Show a message form (messages go to your inbox)" },
   ],
   defaults: () => ({
@@ -232,6 +241,9 @@ export const cta: SectionDef = {
     { key: "band", label: "Band", thumb: [[0, 16, 120, 40, "box"], [10, 26, 60, 10, "head"], [10, 40, 44, 5], [84, 28, 28, 14, "btn"]] },
     { key: "card", label: "Card", thumb: [[16, 10, 88, 52, "box"], [30, 20, 60, 10, "head"], [36, 34, 48, 5], [46, 44, 28, 10, "btn"]] },
     { key: "plain", label: "Big and centred", thumb: [[14, 14, 92, 14, "head"], [32, 34, 56, 5], [42, 46, 36, 12, "btn"]] },
+    { key: "filled", label: "Colour card", thumb: [[8, 10, 104, 52, "btn"], [26, 20, 68, 10, "box"], [40, 44, 40, 10, "box"]] },
+    { key: "outline", label: "Thick outline", thumb: [[8, 12, 104, 48, "box"], [10, 14, 100, 44, "box"], [18, 24, 50, 10, "head"], [18, 40, 40, 5], [80, 28, 24, 14, "btn"]] },
+    { key: "left", label: "Big, left", thumb: [[8, 12, 84, 14, "head"], [8, 32, 56, 5], [8, 46, 32, 12, "btn"]] },
   ],
   fields: [text("heading", "Heading", 90), text("body", "Body", 200, { multiline: true }), link("cta", "Button")],
   defaults: () => ({ anchor: "", tone: "accent", heading: "Ready when you are.", body: "Tell people exactly what to do next.", cta: { label: "Book now", href: "#contact" } }),
@@ -280,6 +292,9 @@ export const footer: SectionDef = {
     { key: "simple", label: "Simple", thumb: [[8, 26, 30, 8, "head"], [8, 38, 44, 5], [70, 28, 14, 5], [88, 28, 14, 5], [8, 56, 30, 4]] },
     { key: "columns", label: "Columns", thumb: [[8, 14, 30, 8, "head"], [8, 26, 40, 5], [64, 14, 20, 5], [64, 24, 20, 5], [64, 34, 20, 5], [8, 58, 104, 1, "box"]] },
     { key: "centered", label: "Centred", thumb: [[40, 14, 40, 8, "head"], [34, 27, 52, 5], [28, 40, 18, 5], [51, 40, 18, 5], [74, 40, 18, 5], [44, 56, 32, 4]] },
+    { key: "big", label: "Big name", thumb: [[8, 12, 104, 28, "head"], [8, 48, 40, 5], [80, 48, 14, 5], [98, 48, 14, 5], [8, 60, 30, 4]] },
+    { key: "bar", label: "One line", thumb: [[8, 33, 24, 8, "head"], [48, 35, 12, 5], [64, 35, 12, 5], [88, 35, 24, 4]] },
+    { key: "bold", label: "Colour block", thumb: [[0, 10, 120, 62, "btn"], [10, 26, 34, 10, "box"], [70, 28, 14, 5], [90, 28, 14, 5]] },
   ],
   fields: [
     text("brand", "Brand", 40),

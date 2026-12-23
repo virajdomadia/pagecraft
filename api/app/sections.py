@@ -73,16 +73,66 @@ ICONS = (
 )
 
 VARIANTS: dict[str, tuple[str, ...]] = {
-    "nav": ("inline", "centered", "pill"),
-    "hero": ("split", "full", "centered", "photo-left", "panel"),
-    "features": ("grid-3", "icons", "rows", "grid-2", "steps"),
-    "gallery": ("grid", "mosaic", "strip", "pair", "banner"),
-    "testimonials": ("cards", "spotlight", "strip"),
-    "pricing": ("cards", "table", "list"),
-    "faq": ("accordion", "two-column", "cards"),
-    "contact": ("details", "split", "centered"),
-    "cta": ("band", "card", "plain"),
-    "footer": ("simple", "columns", "centered"),
+    "nav": ("inline", "centered", "pill", "split", "bold", "menu"),
+    "hero": (
+        "split",
+        "full",
+        "centered",
+        "photo-left",
+        "panel",
+        "panel-center",
+        "text",
+        "top-photo",
+        "overlap",
+        "framed",
+        "circle",
+        "tall",
+    ),
+    "features": (
+        "grid-3",
+        "icons",
+        "rows",
+        "grid-2",
+        "steps",
+        "list",
+        "centered",
+        "columns",
+        "filled",
+        "timeline",
+        "two-side",
+    ),
+    "gallery": (
+        "grid",
+        "mosaic",
+        "strip",
+        "pair",
+        "banner",
+        "masonry",
+        "polaroid",
+        "circles",
+        "full",
+        "zigzag",
+        "tall",
+    ),
+    "testimonials": ("cards", "spotlight", "strip", "big", "two", "bubbles", "lines"),
+    "pricing": ("cards", "table", "list", "centered", "filled", "minimal"),
+    "faq": ("accordion", "two-column", "cards", "boxes", "centered", "numbered", "three"),
+    "contact": ("details", "split", "centered", "photo-left", "boxes", "form-side", "bar"),
+    "banner": (
+        "center",
+        "left",
+        "bottom",
+        "box",
+        "frame",
+        "half",
+        "half-left",
+        "slant",
+        "colour",
+        "gradient",
+        "strip",
+    ),
+    "cta": ("band", "card", "plain", "filled", "outline", "left"),
+    "footer": ("simple", "columns", "centered", "big", "bar", "bold"),
 }
 
 _LINK_RE = re.compile(r"^(#[A-Za-z0-9_-]*|https?://[^\s<>\"]+|mailto:[^\s<>\"]+|tel:[+0-9 ()-]+)$")
@@ -288,6 +338,15 @@ class ContactProps(Common):
     form: bool = False  # v3 A2: a message form posting to the site's inbox
 
 
+class BannerProps(Common):
+    size: Literal["small", "medium", "large", "full"] = "medium"
+    eyebrow: T60 = ""
+    heading: T90 = ""
+    body: T280 = ""
+    image: Image = Field(default_factory=Image)
+    cta: Link = Field(default_factory=Link)
+
+
 class CtaProps(Common):
     heading: T90
     body: T200 = ""
@@ -310,6 +369,7 @@ PROPS: dict[str, type[Common]] = {
     "pricing": PricingProps,
     "faq": FaqProps,
     "contact": ContactProps,
+    "banner": BannerProps,
     "cta": CtaProps,
     "footer": FooterProps,
 }
@@ -323,6 +383,7 @@ SectionType = Literal[
     "pricing",
     "faq",
     "contact",
+    "banner",
     "cta",
     "footer",
 ]

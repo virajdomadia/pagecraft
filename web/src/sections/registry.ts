@@ -1,3 +1,4 @@
+import { banner } from "@/sections/banner";
 import { contact, cta, faq, footer } from "@/sections/closing";
 import { features, gallery, pricing, testimonials } from "@/sections/content";
 import { COMMON, type Field, fieldAt, schemaFor, summaryFor } from "@/sections/fields";
@@ -22,6 +23,7 @@ export const REGISTRY: Record<SectionType, SectionDef> = {
   pricing,
   faq,
   contact,
+  banner,
   cta,
   footer,
 };

@@ -53,7 +53,10 @@
       "variants": [
         "inline",
         "centered",
-        "pill"
+        "pill",
+        "split",
+        "bold",
+        "menu"
       ],
       "props": {
         "anchor": {
@@ -111,7 +114,14 @@
         "full",
         "centered",
         "photo-left",
-        "panel"
+        "panel",
+        "panel-center",
+        "text",
+        "top-photo",
+        "overlap",
+        "framed",
+        "circle",
+        "tall"
       ],
       "props": {
         "anchor": {
@@ -185,7 +195,13 @@
         "icons",
         "rows",
         "grid-2",
-        "steps"
+        "steps",
+        "list",
+        "centered",
+        "columns",
+        "filled",
+        "timeline",
+        "two-side"
       ],
       "props": {
         "anchor": {
@@ -269,7 +285,13 @@
         "mosaic",
         "strip",
         "pair",
-        "banner"
+        "banner",
+        "masonry",
+        "polaroid",
+        "circles",
+        "full",
+        "zigzag",
+        "tall"
       ],
       "props": {
         "anchor": {
@@ -320,7 +342,11 @@
       "variants": [
         "cards",
         "spotlight",
-        "strip"
+        "strip",
+        "big",
+        "two",
+        "bubbles",
+        "lines"
       ],
       "props": {
         "anchor": {
@@ -371,7 +397,10 @@
       "variants": [
         "cards",
         "table",
-        "list"
+        "list",
+        "centered",
+        "filled",
+        "minimal"
       ],
       "props": {
         "anchor": {
@@ -450,7 +479,11 @@
       "variants": [
         "accordion",
         "two-column",
-        "cards"
+        "cards",
+        "boxes",
+        "centered",
+        "numbered",
+        "three"
       ],
       "props": {
         "anchor": {
@@ -497,7 +530,11 @@
       "variants": [
         "details",
         "split",
-        "centered"
+        "centered",
+        "photo-left",
+        "boxes",
+        "form-side",
+        "bar"
       ],
       "props": {
         "anchor": {
@@ -571,11 +608,90 @@
         }
       }
     },
+    "banner": {
+      "variants": [
+        "center",
+        "left",
+        "bottom",
+        "box",
+        "frame",
+        "half",
+        "half-left",
+        "slant",
+        "colour",
+        "gradient",
+        "strip"
+      ],
+      "props": {
+        "anchor": {
+          "kind": "text",
+          "max": null
+        },
+        "tone": {
+          "kind": "enum",
+          "values": [
+            "default",
+            "surface",
+            "accent"
+          ]
+        },
+        "size": {
+          "kind": "enum",
+          "values": [
+            "small",
+            "medium",
+            "large",
+            "full"
+          ]
+        },
+        "eyebrow": {
+          "kind": "text",
+          "max": 60
+        },
+        "heading": {
+          "kind": "text",
+          "max": 90
+        },
+        "body": {
+          "kind": "text",
+          "max": 280
+        },
+        "image": {
+          "kind": "object",
+          "fields": {
+            "url": {
+              "kind": "text",
+              "max": 300
+            },
+            "alt": {
+              "kind": "text",
+              "max": 140
+            }
+          }
+        },
+        "cta": {
+          "kind": "object",
+          "fields": {
+            "label": {
+              "kind": "text",
+              "max": 32
+            },
+            "href": {
+              "kind": "text",
+              "max": 300
+            }
+          }
+        }
+      }
+    },
     "cta": {
       "variants": [
         "band",
         "card",
-        "plain"
+        "plain",
+        "filled",
+        "outline",
+        "left"
       ],
       "props": {
         "anchor": {
@@ -617,7 +733,10 @@
       "variants": [
         "simple",
         "columns",
-        "centered"
+        "centered",
+        "big",
+        "bar",
+        "bold"
       ],
       "props": {
         "anchor": {

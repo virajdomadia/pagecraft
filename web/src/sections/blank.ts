@@ -1,7 +1,7 @@
 import type { SectionJson } from "@/lib/doc/model";
 
 /** Settings, not content: a card with only these set still has nothing to read or look at. */
-const SETTINGS = new Set(["id", "anchor", "tone", "icon", "href", "alt", "featured"]);
+const SETTINGS = new Set(["id", "anchor", "tone", "icon", "href", "alt", "featured", "size"]);
 
 function filled(value: unknown): boolean {
   if (typeof value === "string") return value.trim() !== "";
