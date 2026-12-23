@@ -1,7 +1,8 @@
 "use client";
 
 import { flushSync } from "react-dom";
-import { type CSSProperties, useState } from "react";
+import type { CSSProperties } from "react";
+import { ColourInput } from "@/components/editor/ColourInput";
 import { fontVars, siteFontVariables } from "@/lib/site-fonts";
 import type { ThemeKey } from "@/lib/doc/ops";
 import { contrast, FONT_PAIR_KEYS, FONT_PAIRS, isColour, normaliseTheme, PALETTE_KEYS, PALETTES, paletteOf, RADII } from "@/lib/themes";
@@ -91,8 +92,8 @@ export function ThemePanel({
         </button>
         {theme.palette === "custom" && (
           <div className="mt-2 grid gap-2.5 rounded-[3px] border border-line bg-desk/60 p-2.5">
-            <Colour label="Brand colour" hint="Buttons and highlights" value={theme.accent!} onChange={(accent) => onChange({ accent })} />
-            <Colour label="Background" value={theme.background!} onChange={(background) => onChange({ background })} />
+            <ColourInput label="Brand colour" hint="Buttons and highlights" value={theme.accent!} onChange={(accent) => onChange({ accent })} />
+            <ColourInput label="Background" value={theme.background!} onChange={(background) => onChange({ background })} />
             <p className="text-xs text-ink-2">
               {contrast(theme.accent!, theme.background!) < 1.5
                 ? "These two are very close, so buttons will be hard to see. Try a darker or lighter brand colour."
@@ -156,42 +157,6 @@ export function ThemePanel({
           })}
         </div>
       </fieldset>
-    </div>
-  );
-}
-
-function Colour({ label, hint, value, onChange }: { label: string; hint?: string; value: string; onChange: (hex: string) => void }) {
-  // What is being typed, until it is a whole colour: "#2F" must not reach the site.
-  const [typed, setTyped] = useState<string | null>(null);
-  const pick = (v: string) => {
-    const hex = v.startsWith("#") ? v : `#${v}`;
-    if (isColour(hex)) {
-      setTyped(null);
-      onChange(hex.toLowerCase());
-    } else setTyped(v);
-  };
-  return (
-    <div className="flex items-center gap-2.5">
-      <input
-        type="color"
-        aria-label={label}
-        value={value}
-        onChange={(e) => pick(e.target.value)}
-        className="h-9 w-11 shrink-0 cursor-pointer rounded-[3px] border border-line bg-paper p-0.5"
-      />
-      <label className="min-w-0 flex-1">
-        <span className="block text-xs font-semibold">
-          {label} {hint && <span className="font-normal text-ink-2">· {hint}</span>}
-        </span>
-        <input
-          className="mt-0.5 block w-full rounded-[3px] border border-line bg-paper px-2 py-1 font-mono text-[13px] outline-none focus:border-guide"
-          value={typed ?? value}
-          maxLength={7}
-          spellCheck={false}
-          onChange={(e) => pick(e.target.value.trim())}
-          onBlur={() => setTyped(null)}
-        />
-      </label>
     </div>
   );
 }

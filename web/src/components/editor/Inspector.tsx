@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from "react";
 import { AiContext, AiRewrite } from "@/components/editor/AiRewrite";
+import { DesignPanel } from "@/components/editor/DesignPanel";
 import { ImageField } from "@/components/editor/ImageField";
 import { Thumb } from "@/components/editor/Thumb";
 import type { Json, Path, roots, SectionJson } from "@/lib/doc/model";
@@ -26,9 +27,16 @@ export function Inspector({
   onDuplicate,
   onDelete,
   comments,
+  theme,
+  tab,
+  onTab,
 }: {
   section: SectionJson;
   siteId: string;
+  theme: Record<string, unknown> | undefined;
+  /** Kept by the editor, so moving between sections stays on the same tab. */
+  tab: "content" | "design";
+  onTab: (tab: "content" | "design") => void;
   ai: boolean;
   change: Change;
   onDuplicate: () => void;
@@ -43,6 +51,23 @@ export function Inspector({
 
   return (
     <AiContext.Provider value={{ on: ai, siteId, sectionId: section.id }}>
+    <div role="tablist" aria-label="Section" className="sticky top-0 z-10 grid grid-cols-2 border-b border-line bg-paper">
+      {(["content", "design"] as const).map((t) => (
+        <button
+          key={t}
+          type="button"
+          role="tab"
+          aria-selected={tab === t}
+          onClick={() => onTab(t)}
+          className={`border-b-2 py-2.5 text-[13px] font-bold capitalize ${tab === t ? "border-guide text-guide" : "border-transparent text-ink-2 hover:text-ink"}`}
+        >
+          {t}
+        </button>
+      ))}
+    </div>
+    {tab === "design" ? (
+      <DesignPanel section={section} siteId={siteId} theme={theme} change={change} />
+    ) : (
     <div className="grid gap-5 p-4">
       <header>
         <p className={lbl}>Section</p>
@@ -99,6 +124,7 @@ export function Inspector({
         </button>
       </div>
     </div>
+    )}
     </AiContext.Provider>
   );
 }
@@ -278,6 +304,8 @@ function FieldInput({
           {f.label}
         </label>
       );
+    case "design":
+      return null; // the Design tab
     case "list":
       return <ListInput field={f} items={(Array.isArray(v) ? v : []) as Record<string, Json>[]} path={here} set={set} change={change} section={section} siteId={siteId} />;
   }

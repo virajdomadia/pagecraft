@@ -56,6 +56,42 @@ def test_an_owners_own_colours() -> None:
             validate_content(own)
 
 
+def test_a_sections_own_design_is_stored_only_when_it_says_something() -> None:
+    content = _cafe()
+    hero = next(s for s in content["sections"] if s["type"] == "hero")
+
+    def stored() -> dict | None:
+        out = validate_content(content)["sections"]
+        return next(s for s in out if s["id"] == hero["id"])["props"].get("design")
+
+    assert stored() is None
+    hero["props"]["design"] = {"align": "", "cols": None, "hideText": False}
+    assert stored() is None  # all Auto
+    look = {
+        "bg": "photo",
+        "bgPhoto": {"url": "/templates/cafe/beans.jpg"},
+        "bgShade": 0,
+        "headColour": "#ffffff",
+        "headSize": 120.0,  # what a Yjs number arrives as
+        "hidePhone": True,
+    }
+    hero["props"]["design"] = look
+    assert stored() == look
+    assert crdt.export(crdt.load(crdt.build_update(content))) == content
+
+    for bad in (
+        {"cols": 7},
+        {"padTop": -1},
+        {"headColour": "red"},
+        {"bg": "video"},
+        {"bgPhoto": {"url": "https://evil.example/x.jpg"}},
+        {"zIndex": 5},
+    ):
+        hero["props"]["design"] = bad
+        with pytest.raises(ContentError):
+            validate_content(content)
+
+
 def _strings(value):  # type: ignore[no-untyped-def]
     if isinstance(value, dict):
         for v in value.values():

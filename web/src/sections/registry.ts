@@ -1,7 +1,7 @@
 import { banner } from "@/sections/banner";
 import { contact, cta, faq, footer } from "@/sections/closing";
 import { features, gallery, pricing, testimonials } from "@/sections/content";
-import { COMMON, type Field, fieldAt, schemaFor, summaryFor } from "@/sections/fields";
+import { COMMON, DESIGN, type Field, fieldAt, schemaFor, summaryFor } from "@/sections/fields";
 import { ICON_KEYS } from "@/sections/icons";
 import { hero, nav } from "@/sections/nav-hero";
 import type { SectionDef, SectionType } from "@/sections/types";
@@ -35,7 +35,7 @@ export function isSectionType(t: string): t is SectionType {
 }
 
 export function allFields(type: SectionType): Field[] {
-  return [...COMMON, ...REGISTRY[type].fields];
+  return [...COMMON, DESIGN, ...REGISTRY[type].fields];
 }
 
 export function fieldFor(type: string, path: (string | number)[]): Field | undefined {

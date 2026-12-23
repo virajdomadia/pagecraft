@@ -32,6 +32,23 @@ ATOMIC_KEYS = frozenset(
         "radius",
         "accent",
         "background",
+        # a section's own design (app.sections.Design)
+        "bg",
+        "bgDirection",
+        "bgTint",
+        "bgFocus",
+        "align",
+        "photoShape",
+        "photoFocus",
+        "btnStyle",
+        "btnShape",
+        "btnSize",
+        "bgColour",
+        "bgColour2",
+        "headColour",
+        "textColour",
+        "cardColour",
+        "btnColour",
         "og_image",
     }
 )

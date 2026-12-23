@@ -71,6 +71,225 @@
             "accent"
           ]
         },
+        "design": {
+          "kind": "object",
+          "fields": {
+            "bg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "colour",
+                "fade",
+                "photo"
+              ]
+            },
+            "bgColour": {
+              "kind": "text",
+              "max": null
+            },
+            "bgColour2": {
+              "kind": "text",
+              "max": null
+            },
+            "bgDirection": {
+              "kind": "enum",
+              "values": [
+                "",
+                "down",
+                "right",
+                "diagonal"
+              ]
+            },
+            "bgPhoto": {
+              "kind": "object",
+              "fields": {
+                "url": {
+                  "kind": "text",
+                  "max": 300
+                }
+              }
+            },
+            "bgTint": {
+              "kind": "enum",
+              "values": [
+                "",
+                "dark",
+                "light"
+              ]
+            },
+            "bgShade": {
+              "kind": "number",
+              "min": 0,
+              "max": 90
+            },
+            "bgFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "headColour": {
+              "kind": "text",
+              "max": null
+            },
+            "textColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardColour": {
+              "kind": "text",
+              "max": null
+            },
+            "headSize": {
+              "kind": "number",
+              "min": 60,
+              "max": 200
+            },
+            "textSize": {
+              "kind": "number",
+              "min": 80,
+              "max": 150
+            },
+            "align": {
+              "kind": "enum",
+              "values": [
+                "",
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padTop": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "padBottom": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "height": {
+              "kind": "number",
+              "min": 0,
+              "max": 100
+            },
+            "width": {
+              "kind": "number",
+              "min": 480,
+              "max": 1600
+            },
+            "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 96
+            },
+            "cols": {
+              "kind": "number",
+              "min": 1,
+              "max": 6
+            },
+            "colsPhone": {
+              "kind": "number",
+              "min": 1,
+              "max": 3
+            },
+            "photoShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "natural",
+                "wide",
+                "standard",
+                "square",
+                "tall",
+                "circle"
+              ]
+            },
+            "photoRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 80
+            },
+            "photoFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "btnColour": {
+              "kind": "text",
+              "max": null
+            },
+            "btnStyle": {
+              "kind": "enum",
+              "values": [
+                "",
+                "filled",
+                "outline",
+                "link"
+              ]
+            },
+            "btnShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "square",
+                "soft",
+                "pill"
+              ]
+            },
+            "btnSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "hideKicker": {
+              "kind": "bool"
+            },
+            "hideHeading": {
+              "kind": "bool"
+            },
+            "hideText": {
+              "kind": "bool"
+            },
+            "hideButtons": {
+              "kind": "bool"
+            },
+            "hidePhotos": {
+              "kind": "bool"
+            },
+            "hideIcons": {
+              "kind": "bool"
+            },
+            "hidePrices": {
+              "kind": "bool"
+            },
+            "hideCaptions": {
+              "kind": "bool"
+            },
+            "hidePhone": {
+              "kind": "bool"
+            },
+            "hideDesktop": {
+              "kind": "bool"
+            }
+          }
+        },
         "brand": {
           "kind": "text",
           "max": 40
@@ -135,6 +354,225 @@
             "surface",
             "accent"
           ]
+        },
+        "design": {
+          "kind": "object",
+          "fields": {
+            "bg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "colour",
+                "fade",
+                "photo"
+              ]
+            },
+            "bgColour": {
+              "kind": "text",
+              "max": null
+            },
+            "bgColour2": {
+              "kind": "text",
+              "max": null
+            },
+            "bgDirection": {
+              "kind": "enum",
+              "values": [
+                "",
+                "down",
+                "right",
+                "diagonal"
+              ]
+            },
+            "bgPhoto": {
+              "kind": "object",
+              "fields": {
+                "url": {
+                  "kind": "text",
+                  "max": 300
+                }
+              }
+            },
+            "bgTint": {
+              "kind": "enum",
+              "values": [
+                "",
+                "dark",
+                "light"
+              ]
+            },
+            "bgShade": {
+              "kind": "number",
+              "min": 0,
+              "max": 90
+            },
+            "bgFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "headColour": {
+              "kind": "text",
+              "max": null
+            },
+            "textColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardColour": {
+              "kind": "text",
+              "max": null
+            },
+            "headSize": {
+              "kind": "number",
+              "min": 60,
+              "max": 200
+            },
+            "textSize": {
+              "kind": "number",
+              "min": 80,
+              "max": 150
+            },
+            "align": {
+              "kind": "enum",
+              "values": [
+                "",
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padTop": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "padBottom": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "height": {
+              "kind": "number",
+              "min": 0,
+              "max": 100
+            },
+            "width": {
+              "kind": "number",
+              "min": 480,
+              "max": 1600
+            },
+            "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 96
+            },
+            "cols": {
+              "kind": "number",
+              "min": 1,
+              "max": 6
+            },
+            "colsPhone": {
+              "kind": "number",
+              "min": 1,
+              "max": 3
+            },
+            "photoShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "natural",
+                "wide",
+                "standard",
+                "square",
+                "tall",
+                "circle"
+              ]
+            },
+            "photoRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 80
+            },
+            "photoFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "btnColour": {
+              "kind": "text",
+              "max": null
+            },
+            "btnStyle": {
+              "kind": "enum",
+              "values": [
+                "",
+                "filled",
+                "outline",
+                "link"
+              ]
+            },
+            "btnShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "square",
+                "soft",
+                "pill"
+              ]
+            },
+            "btnSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "hideKicker": {
+              "kind": "bool"
+            },
+            "hideHeading": {
+              "kind": "bool"
+            },
+            "hideText": {
+              "kind": "bool"
+            },
+            "hideButtons": {
+              "kind": "bool"
+            },
+            "hidePhotos": {
+              "kind": "bool"
+            },
+            "hideIcons": {
+              "kind": "bool"
+            },
+            "hidePrices": {
+              "kind": "bool"
+            },
+            "hideCaptions": {
+              "kind": "bool"
+            },
+            "hidePhone": {
+              "kind": "bool"
+            },
+            "hideDesktop": {
+              "kind": "bool"
+            }
+          }
         },
         "eyebrow": {
           "kind": "text",
@@ -215,6 +653,225 @@
             "surface",
             "accent"
           ]
+        },
+        "design": {
+          "kind": "object",
+          "fields": {
+            "bg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "colour",
+                "fade",
+                "photo"
+              ]
+            },
+            "bgColour": {
+              "kind": "text",
+              "max": null
+            },
+            "bgColour2": {
+              "kind": "text",
+              "max": null
+            },
+            "bgDirection": {
+              "kind": "enum",
+              "values": [
+                "",
+                "down",
+                "right",
+                "diagonal"
+              ]
+            },
+            "bgPhoto": {
+              "kind": "object",
+              "fields": {
+                "url": {
+                  "kind": "text",
+                  "max": 300
+                }
+              }
+            },
+            "bgTint": {
+              "kind": "enum",
+              "values": [
+                "",
+                "dark",
+                "light"
+              ]
+            },
+            "bgShade": {
+              "kind": "number",
+              "min": 0,
+              "max": 90
+            },
+            "bgFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "headColour": {
+              "kind": "text",
+              "max": null
+            },
+            "textColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardColour": {
+              "kind": "text",
+              "max": null
+            },
+            "headSize": {
+              "kind": "number",
+              "min": 60,
+              "max": 200
+            },
+            "textSize": {
+              "kind": "number",
+              "min": 80,
+              "max": 150
+            },
+            "align": {
+              "kind": "enum",
+              "values": [
+                "",
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padTop": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "padBottom": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "height": {
+              "kind": "number",
+              "min": 0,
+              "max": 100
+            },
+            "width": {
+              "kind": "number",
+              "min": 480,
+              "max": 1600
+            },
+            "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 96
+            },
+            "cols": {
+              "kind": "number",
+              "min": 1,
+              "max": 6
+            },
+            "colsPhone": {
+              "kind": "number",
+              "min": 1,
+              "max": 3
+            },
+            "photoShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "natural",
+                "wide",
+                "standard",
+                "square",
+                "tall",
+                "circle"
+              ]
+            },
+            "photoRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 80
+            },
+            "photoFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "btnColour": {
+              "kind": "text",
+              "max": null
+            },
+            "btnStyle": {
+              "kind": "enum",
+              "values": [
+                "",
+                "filled",
+                "outline",
+                "link"
+              ]
+            },
+            "btnShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "square",
+                "soft",
+                "pill"
+              ]
+            },
+            "btnSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "hideKicker": {
+              "kind": "bool"
+            },
+            "hideHeading": {
+              "kind": "bool"
+            },
+            "hideText": {
+              "kind": "bool"
+            },
+            "hideButtons": {
+              "kind": "bool"
+            },
+            "hidePhotos": {
+              "kind": "bool"
+            },
+            "hideIcons": {
+              "kind": "bool"
+            },
+            "hidePrices": {
+              "kind": "bool"
+            },
+            "hideCaptions": {
+              "kind": "bool"
+            },
+            "hidePhone": {
+              "kind": "bool"
+            },
+            "hideDesktop": {
+              "kind": "bool"
+            }
+          }
         },
         "kicker": {
           "kind": "text",
@@ -306,6 +963,225 @@
             "accent"
           ]
         },
+        "design": {
+          "kind": "object",
+          "fields": {
+            "bg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "colour",
+                "fade",
+                "photo"
+              ]
+            },
+            "bgColour": {
+              "kind": "text",
+              "max": null
+            },
+            "bgColour2": {
+              "kind": "text",
+              "max": null
+            },
+            "bgDirection": {
+              "kind": "enum",
+              "values": [
+                "",
+                "down",
+                "right",
+                "diagonal"
+              ]
+            },
+            "bgPhoto": {
+              "kind": "object",
+              "fields": {
+                "url": {
+                  "kind": "text",
+                  "max": 300
+                }
+              }
+            },
+            "bgTint": {
+              "kind": "enum",
+              "values": [
+                "",
+                "dark",
+                "light"
+              ]
+            },
+            "bgShade": {
+              "kind": "number",
+              "min": 0,
+              "max": 90
+            },
+            "bgFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "headColour": {
+              "kind": "text",
+              "max": null
+            },
+            "textColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardColour": {
+              "kind": "text",
+              "max": null
+            },
+            "headSize": {
+              "kind": "number",
+              "min": 60,
+              "max": 200
+            },
+            "textSize": {
+              "kind": "number",
+              "min": 80,
+              "max": 150
+            },
+            "align": {
+              "kind": "enum",
+              "values": [
+                "",
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padTop": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "padBottom": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "height": {
+              "kind": "number",
+              "min": 0,
+              "max": 100
+            },
+            "width": {
+              "kind": "number",
+              "min": 480,
+              "max": 1600
+            },
+            "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 96
+            },
+            "cols": {
+              "kind": "number",
+              "min": 1,
+              "max": 6
+            },
+            "colsPhone": {
+              "kind": "number",
+              "min": 1,
+              "max": 3
+            },
+            "photoShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "natural",
+                "wide",
+                "standard",
+                "square",
+                "tall",
+                "circle"
+              ]
+            },
+            "photoRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 80
+            },
+            "photoFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "btnColour": {
+              "kind": "text",
+              "max": null
+            },
+            "btnStyle": {
+              "kind": "enum",
+              "values": [
+                "",
+                "filled",
+                "outline",
+                "link"
+              ]
+            },
+            "btnShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "square",
+                "soft",
+                "pill"
+              ]
+            },
+            "btnSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "hideKicker": {
+              "kind": "bool"
+            },
+            "hideHeading": {
+              "kind": "bool"
+            },
+            "hideText": {
+              "kind": "bool"
+            },
+            "hideButtons": {
+              "kind": "bool"
+            },
+            "hidePhotos": {
+              "kind": "bool"
+            },
+            "hideIcons": {
+              "kind": "bool"
+            },
+            "hidePrices": {
+              "kind": "bool"
+            },
+            "hideCaptions": {
+              "kind": "bool"
+            },
+            "hidePhone": {
+              "kind": "bool"
+            },
+            "hideDesktop": {
+              "kind": "bool"
+            }
+          }
+        },
         "kicker": {
           "kind": "text",
           "max": 40
@@ -361,6 +1237,225 @@
             "accent"
           ]
         },
+        "design": {
+          "kind": "object",
+          "fields": {
+            "bg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "colour",
+                "fade",
+                "photo"
+              ]
+            },
+            "bgColour": {
+              "kind": "text",
+              "max": null
+            },
+            "bgColour2": {
+              "kind": "text",
+              "max": null
+            },
+            "bgDirection": {
+              "kind": "enum",
+              "values": [
+                "",
+                "down",
+                "right",
+                "diagonal"
+              ]
+            },
+            "bgPhoto": {
+              "kind": "object",
+              "fields": {
+                "url": {
+                  "kind": "text",
+                  "max": 300
+                }
+              }
+            },
+            "bgTint": {
+              "kind": "enum",
+              "values": [
+                "",
+                "dark",
+                "light"
+              ]
+            },
+            "bgShade": {
+              "kind": "number",
+              "min": 0,
+              "max": 90
+            },
+            "bgFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "headColour": {
+              "kind": "text",
+              "max": null
+            },
+            "textColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardColour": {
+              "kind": "text",
+              "max": null
+            },
+            "headSize": {
+              "kind": "number",
+              "min": 60,
+              "max": 200
+            },
+            "textSize": {
+              "kind": "number",
+              "min": 80,
+              "max": 150
+            },
+            "align": {
+              "kind": "enum",
+              "values": [
+                "",
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padTop": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "padBottom": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "height": {
+              "kind": "number",
+              "min": 0,
+              "max": 100
+            },
+            "width": {
+              "kind": "number",
+              "min": 480,
+              "max": 1600
+            },
+            "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 96
+            },
+            "cols": {
+              "kind": "number",
+              "min": 1,
+              "max": 6
+            },
+            "colsPhone": {
+              "kind": "number",
+              "min": 1,
+              "max": 3
+            },
+            "photoShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "natural",
+                "wide",
+                "standard",
+                "square",
+                "tall",
+                "circle"
+              ]
+            },
+            "photoRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 80
+            },
+            "photoFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "btnColour": {
+              "kind": "text",
+              "max": null
+            },
+            "btnStyle": {
+              "kind": "enum",
+              "values": [
+                "",
+                "filled",
+                "outline",
+                "link"
+              ]
+            },
+            "btnShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "square",
+                "soft",
+                "pill"
+              ]
+            },
+            "btnSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "hideKicker": {
+              "kind": "bool"
+            },
+            "hideHeading": {
+              "kind": "bool"
+            },
+            "hideText": {
+              "kind": "bool"
+            },
+            "hideButtons": {
+              "kind": "bool"
+            },
+            "hidePhotos": {
+              "kind": "bool"
+            },
+            "hideIcons": {
+              "kind": "bool"
+            },
+            "hidePrices": {
+              "kind": "bool"
+            },
+            "hideCaptions": {
+              "kind": "bool"
+            },
+            "hidePhone": {
+              "kind": "bool"
+            },
+            "hideDesktop": {
+              "kind": "bool"
+            }
+          }
+        },
         "kicker": {
           "kind": "text",
           "max": 40
@@ -414,6 +1509,225 @@
             "surface",
             "accent"
           ]
+        },
+        "design": {
+          "kind": "object",
+          "fields": {
+            "bg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "colour",
+                "fade",
+                "photo"
+              ]
+            },
+            "bgColour": {
+              "kind": "text",
+              "max": null
+            },
+            "bgColour2": {
+              "kind": "text",
+              "max": null
+            },
+            "bgDirection": {
+              "kind": "enum",
+              "values": [
+                "",
+                "down",
+                "right",
+                "diagonal"
+              ]
+            },
+            "bgPhoto": {
+              "kind": "object",
+              "fields": {
+                "url": {
+                  "kind": "text",
+                  "max": 300
+                }
+              }
+            },
+            "bgTint": {
+              "kind": "enum",
+              "values": [
+                "",
+                "dark",
+                "light"
+              ]
+            },
+            "bgShade": {
+              "kind": "number",
+              "min": 0,
+              "max": 90
+            },
+            "bgFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "headColour": {
+              "kind": "text",
+              "max": null
+            },
+            "textColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardColour": {
+              "kind": "text",
+              "max": null
+            },
+            "headSize": {
+              "kind": "number",
+              "min": 60,
+              "max": 200
+            },
+            "textSize": {
+              "kind": "number",
+              "min": 80,
+              "max": 150
+            },
+            "align": {
+              "kind": "enum",
+              "values": [
+                "",
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padTop": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "padBottom": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "height": {
+              "kind": "number",
+              "min": 0,
+              "max": 100
+            },
+            "width": {
+              "kind": "number",
+              "min": 480,
+              "max": 1600
+            },
+            "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 96
+            },
+            "cols": {
+              "kind": "number",
+              "min": 1,
+              "max": 6
+            },
+            "colsPhone": {
+              "kind": "number",
+              "min": 1,
+              "max": 3
+            },
+            "photoShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "natural",
+                "wide",
+                "standard",
+                "square",
+                "tall",
+                "circle"
+              ]
+            },
+            "photoRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 80
+            },
+            "photoFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "btnColour": {
+              "kind": "text",
+              "max": null
+            },
+            "btnStyle": {
+              "kind": "enum",
+              "values": [
+                "",
+                "filled",
+                "outline",
+                "link"
+              ]
+            },
+            "btnShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "square",
+                "soft",
+                "pill"
+              ]
+            },
+            "btnSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "hideKicker": {
+              "kind": "bool"
+            },
+            "hideHeading": {
+              "kind": "bool"
+            },
+            "hideText": {
+              "kind": "bool"
+            },
+            "hideButtons": {
+              "kind": "bool"
+            },
+            "hidePhotos": {
+              "kind": "bool"
+            },
+            "hideIcons": {
+              "kind": "bool"
+            },
+            "hidePrices": {
+              "kind": "bool"
+            },
+            "hideCaptions": {
+              "kind": "bool"
+            },
+            "hidePhone": {
+              "kind": "bool"
+            },
+            "hideDesktop": {
+              "kind": "bool"
+            }
+          }
         },
         "kicker": {
           "kind": "text",
@@ -498,6 +1812,225 @@
             "accent"
           ]
         },
+        "design": {
+          "kind": "object",
+          "fields": {
+            "bg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "colour",
+                "fade",
+                "photo"
+              ]
+            },
+            "bgColour": {
+              "kind": "text",
+              "max": null
+            },
+            "bgColour2": {
+              "kind": "text",
+              "max": null
+            },
+            "bgDirection": {
+              "kind": "enum",
+              "values": [
+                "",
+                "down",
+                "right",
+                "diagonal"
+              ]
+            },
+            "bgPhoto": {
+              "kind": "object",
+              "fields": {
+                "url": {
+                  "kind": "text",
+                  "max": 300
+                }
+              }
+            },
+            "bgTint": {
+              "kind": "enum",
+              "values": [
+                "",
+                "dark",
+                "light"
+              ]
+            },
+            "bgShade": {
+              "kind": "number",
+              "min": 0,
+              "max": 90
+            },
+            "bgFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "headColour": {
+              "kind": "text",
+              "max": null
+            },
+            "textColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardColour": {
+              "kind": "text",
+              "max": null
+            },
+            "headSize": {
+              "kind": "number",
+              "min": 60,
+              "max": 200
+            },
+            "textSize": {
+              "kind": "number",
+              "min": 80,
+              "max": 150
+            },
+            "align": {
+              "kind": "enum",
+              "values": [
+                "",
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padTop": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "padBottom": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "height": {
+              "kind": "number",
+              "min": 0,
+              "max": 100
+            },
+            "width": {
+              "kind": "number",
+              "min": 480,
+              "max": 1600
+            },
+            "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 96
+            },
+            "cols": {
+              "kind": "number",
+              "min": 1,
+              "max": 6
+            },
+            "colsPhone": {
+              "kind": "number",
+              "min": 1,
+              "max": 3
+            },
+            "photoShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "natural",
+                "wide",
+                "standard",
+                "square",
+                "tall",
+                "circle"
+              ]
+            },
+            "photoRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 80
+            },
+            "photoFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "btnColour": {
+              "kind": "text",
+              "max": null
+            },
+            "btnStyle": {
+              "kind": "enum",
+              "values": [
+                "",
+                "filled",
+                "outline",
+                "link"
+              ]
+            },
+            "btnShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "square",
+                "soft",
+                "pill"
+              ]
+            },
+            "btnSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "hideKicker": {
+              "kind": "bool"
+            },
+            "hideHeading": {
+              "kind": "bool"
+            },
+            "hideText": {
+              "kind": "bool"
+            },
+            "hideButtons": {
+              "kind": "bool"
+            },
+            "hidePhotos": {
+              "kind": "bool"
+            },
+            "hideIcons": {
+              "kind": "bool"
+            },
+            "hidePrices": {
+              "kind": "bool"
+            },
+            "hideCaptions": {
+              "kind": "bool"
+            },
+            "hidePhone": {
+              "kind": "bool"
+            },
+            "hideDesktop": {
+              "kind": "bool"
+            }
+          }
+        },
         "kicker": {
           "kind": "text",
           "max": 40
@@ -548,6 +2081,225 @@
             "surface",
             "accent"
           ]
+        },
+        "design": {
+          "kind": "object",
+          "fields": {
+            "bg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "colour",
+                "fade",
+                "photo"
+              ]
+            },
+            "bgColour": {
+              "kind": "text",
+              "max": null
+            },
+            "bgColour2": {
+              "kind": "text",
+              "max": null
+            },
+            "bgDirection": {
+              "kind": "enum",
+              "values": [
+                "",
+                "down",
+                "right",
+                "diagonal"
+              ]
+            },
+            "bgPhoto": {
+              "kind": "object",
+              "fields": {
+                "url": {
+                  "kind": "text",
+                  "max": 300
+                }
+              }
+            },
+            "bgTint": {
+              "kind": "enum",
+              "values": [
+                "",
+                "dark",
+                "light"
+              ]
+            },
+            "bgShade": {
+              "kind": "number",
+              "min": 0,
+              "max": 90
+            },
+            "bgFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "headColour": {
+              "kind": "text",
+              "max": null
+            },
+            "textColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardColour": {
+              "kind": "text",
+              "max": null
+            },
+            "headSize": {
+              "kind": "number",
+              "min": 60,
+              "max": 200
+            },
+            "textSize": {
+              "kind": "number",
+              "min": 80,
+              "max": 150
+            },
+            "align": {
+              "kind": "enum",
+              "values": [
+                "",
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padTop": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "padBottom": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "height": {
+              "kind": "number",
+              "min": 0,
+              "max": 100
+            },
+            "width": {
+              "kind": "number",
+              "min": 480,
+              "max": 1600
+            },
+            "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 96
+            },
+            "cols": {
+              "kind": "number",
+              "min": 1,
+              "max": 6
+            },
+            "colsPhone": {
+              "kind": "number",
+              "min": 1,
+              "max": 3
+            },
+            "photoShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "natural",
+                "wide",
+                "standard",
+                "square",
+                "tall",
+                "circle"
+              ]
+            },
+            "photoRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 80
+            },
+            "photoFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "btnColour": {
+              "kind": "text",
+              "max": null
+            },
+            "btnStyle": {
+              "kind": "enum",
+              "values": [
+                "",
+                "filled",
+                "outline",
+                "link"
+              ]
+            },
+            "btnShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "square",
+                "soft",
+                "pill"
+              ]
+            },
+            "btnSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "hideKicker": {
+              "kind": "bool"
+            },
+            "hideHeading": {
+              "kind": "bool"
+            },
+            "hideText": {
+              "kind": "bool"
+            },
+            "hideButtons": {
+              "kind": "bool"
+            },
+            "hidePhotos": {
+              "kind": "bool"
+            },
+            "hideIcons": {
+              "kind": "bool"
+            },
+            "hidePrices": {
+              "kind": "bool"
+            },
+            "hideCaptions": {
+              "kind": "bool"
+            },
+            "hidePhone": {
+              "kind": "bool"
+            },
+            "hideDesktop": {
+              "kind": "bool"
+            }
+          }
         },
         "kicker": {
           "kind": "text",
@@ -635,6 +2387,225 @@
             "accent"
           ]
         },
+        "design": {
+          "kind": "object",
+          "fields": {
+            "bg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "colour",
+                "fade",
+                "photo"
+              ]
+            },
+            "bgColour": {
+              "kind": "text",
+              "max": null
+            },
+            "bgColour2": {
+              "kind": "text",
+              "max": null
+            },
+            "bgDirection": {
+              "kind": "enum",
+              "values": [
+                "",
+                "down",
+                "right",
+                "diagonal"
+              ]
+            },
+            "bgPhoto": {
+              "kind": "object",
+              "fields": {
+                "url": {
+                  "kind": "text",
+                  "max": 300
+                }
+              }
+            },
+            "bgTint": {
+              "kind": "enum",
+              "values": [
+                "",
+                "dark",
+                "light"
+              ]
+            },
+            "bgShade": {
+              "kind": "number",
+              "min": 0,
+              "max": 90
+            },
+            "bgFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "headColour": {
+              "kind": "text",
+              "max": null
+            },
+            "textColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardColour": {
+              "kind": "text",
+              "max": null
+            },
+            "headSize": {
+              "kind": "number",
+              "min": 60,
+              "max": 200
+            },
+            "textSize": {
+              "kind": "number",
+              "min": 80,
+              "max": 150
+            },
+            "align": {
+              "kind": "enum",
+              "values": [
+                "",
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padTop": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "padBottom": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "height": {
+              "kind": "number",
+              "min": 0,
+              "max": 100
+            },
+            "width": {
+              "kind": "number",
+              "min": 480,
+              "max": 1600
+            },
+            "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 96
+            },
+            "cols": {
+              "kind": "number",
+              "min": 1,
+              "max": 6
+            },
+            "colsPhone": {
+              "kind": "number",
+              "min": 1,
+              "max": 3
+            },
+            "photoShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "natural",
+                "wide",
+                "standard",
+                "square",
+                "tall",
+                "circle"
+              ]
+            },
+            "photoRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 80
+            },
+            "photoFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "btnColour": {
+              "kind": "text",
+              "max": null
+            },
+            "btnStyle": {
+              "kind": "enum",
+              "values": [
+                "",
+                "filled",
+                "outline",
+                "link"
+              ]
+            },
+            "btnShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "square",
+                "soft",
+                "pill"
+              ]
+            },
+            "btnSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "hideKicker": {
+              "kind": "bool"
+            },
+            "hideHeading": {
+              "kind": "bool"
+            },
+            "hideText": {
+              "kind": "bool"
+            },
+            "hideButtons": {
+              "kind": "bool"
+            },
+            "hidePhotos": {
+              "kind": "bool"
+            },
+            "hideIcons": {
+              "kind": "bool"
+            },
+            "hidePrices": {
+              "kind": "bool"
+            },
+            "hideCaptions": {
+              "kind": "bool"
+            },
+            "hidePhone": {
+              "kind": "bool"
+            },
+            "hideDesktop": {
+              "kind": "bool"
+            }
+          }
+        },
         "size": {
           "kind": "enum",
           "values": [
@@ -706,6 +2677,225 @@
             "accent"
           ]
         },
+        "design": {
+          "kind": "object",
+          "fields": {
+            "bg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "colour",
+                "fade",
+                "photo"
+              ]
+            },
+            "bgColour": {
+              "kind": "text",
+              "max": null
+            },
+            "bgColour2": {
+              "kind": "text",
+              "max": null
+            },
+            "bgDirection": {
+              "kind": "enum",
+              "values": [
+                "",
+                "down",
+                "right",
+                "diagonal"
+              ]
+            },
+            "bgPhoto": {
+              "kind": "object",
+              "fields": {
+                "url": {
+                  "kind": "text",
+                  "max": 300
+                }
+              }
+            },
+            "bgTint": {
+              "kind": "enum",
+              "values": [
+                "",
+                "dark",
+                "light"
+              ]
+            },
+            "bgShade": {
+              "kind": "number",
+              "min": 0,
+              "max": 90
+            },
+            "bgFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "headColour": {
+              "kind": "text",
+              "max": null
+            },
+            "textColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardColour": {
+              "kind": "text",
+              "max": null
+            },
+            "headSize": {
+              "kind": "number",
+              "min": 60,
+              "max": 200
+            },
+            "textSize": {
+              "kind": "number",
+              "min": 80,
+              "max": 150
+            },
+            "align": {
+              "kind": "enum",
+              "values": [
+                "",
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padTop": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "padBottom": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "height": {
+              "kind": "number",
+              "min": 0,
+              "max": 100
+            },
+            "width": {
+              "kind": "number",
+              "min": 480,
+              "max": 1600
+            },
+            "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 96
+            },
+            "cols": {
+              "kind": "number",
+              "min": 1,
+              "max": 6
+            },
+            "colsPhone": {
+              "kind": "number",
+              "min": 1,
+              "max": 3
+            },
+            "photoShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "natural",
+                "wide",
+                "standard",
+                "square",
+                "tall",
+                "circle"
+              ]
+            },
+            "photoRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 80
+            },
+            "photoFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "btnColour": {
+              "kind": "text",
+              "max": null
+            },
+            "btnStyle": {
+              "kind": "enum",
+              "values": [
+                "",
+                "filled",
+                "outline",
+                "link"
+              ]
+            },
+            "btnShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "square",
+                "soft",
+                "pill"
+              ]
+            },
+            "btnSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "hideKicker": {
+              "kind": "bool"
+            },
+            "hideHeading": {
+              "kind": "bool"
+            },
+            "hideText": {
+              "kind": "bool"
+            },
+            "hideButtons": {
+              "kind": "bool"
+            },
+            "hidePhotos": {
+              "kind": "bool"
+            },
+            "hideIcons": {
+              "kind": "bool"
+            },
+            "hidePrices": {
+              "kind": "bool"
+            },
+            "hideCaptions": {
+              "kind": "bool"
+            },
+            "hidePhone": {
+              "kind": "bool"
+            },
+            "hideDesktop": {
+              "kind": "bool"
+            }
+          }
+        },
         "heading": {
           "kind": "text",
           "max": 90
@@ -750,6 +2940,225 @@
             "surface",
             "accent"
           ]
+        },
+        "design": {
+          "kind": "object",
+          "fields": {
+            "bg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "colour",
+                "fade",
+                "photo"
+              ]
+            },
+            "bgColour": {
+              "kind": "text",
+              "max": null
+            },
+            "bgColour2": {
+              "kind": "text",
+              "max": null
+            },
+            "bgDirection": {
+              "kind": "enum",
+              "values": [
+                "",
+                "down",
+                "right",
+                "diagonal"
+              ]
+            },
+            "bgPhoto": {
+              "kind": "object",
+              "fields": {
+                "url": {
+                  "kind": "text",
+                  "max": 300
+                }
+              }
+            },
+            "bgTint": {
+              "kind": "enum",
+              "values": [
+                "",
+                "dark",
+                "light"
+              ]
+            },
+            "bgShade": {
+              "kind": "number",
+              "min": 0,
+              "max": 90
+            },
+            "bgFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "headColour": {
+              "kind": "text",
+              "max": null
+            },
+            "textColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardColour": {
+              "kind": "text",
+              "max": null
+            },
+            "headSize": {
+              "kind": "number",
+              "min": 60,
+              "max": 200
+            },
+            "textSize": {
+              "kind": "number",
+              "min": 80,
+              "max": 150
+            },
+            "align": {
+              "kind": "enum",
+              "values": [
+                "",
+                "left",
+                "center",
+                "right"
+              ]
+            },
+            "padTop": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "padBottom": {
+              "kind": "number",
+              "min": 0,
+              "max": 240
+            },
+            "height": {
+              "kind": "number",
+              "min": 0,
+              "max": 100
+            },
+            "width": {
+              "kind": "number",
+              "min": 480,
+              "max": 1600
+            },
+            "gap": {
+              "kind": "number",
+              "min": 0,
+              "max": 96
+            },
+            "cols": {
+              "kind": "number",
+              "min": 1,
+              "max": 6
+            },
+            "colsPhone": {
+              "kind": "number",
+              "min": 1,
+              "max": 3
+            },
+            "photoShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "natural",
+                "wide",
+                "standard",
+                "square",
+                "tall",
+                "circle"
+              ]
+            },
+            "photoRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 80
+            },
+            "photoFocus": {
+              "kind": "enum",
+              "values": [
+                "",
+                "center",
+                "top",
+                "bottom",
+                "left",
+                "right"
+              ]
+            },
+            "btnColour": {
+              "kind": "text",
+              "max": null
+            },
+            "btnStyle": {
+              "kind": "enum",
+              "values": [
+                "",
+                "filled",
+                "outline",
+                "link"
+              ]
+            },
+            "btnShape": {
+              "kind": "enum",
+              "values": [
+                "",
+                "square",
+                "soft",
+                "pill"
+              ]
+            },
+            "btnSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "hideKicker": {
+              "kind": "bool"
+            },
+            "hideHeading": {
+              "kind": "bool"
+            },
+            "hideText": {
+              "kind": "bool"
+            },
+            "hideButtons": {
+              "kind": "bool"
+            },
+            "hidePhotos": {
+              "kind": "bool"
+            },
+            "hideIcons": {
+              "kind": "bool"
+            },
+            "hidePrices": {
+              "kind": "bool"
+            },
+            "hideCaptions": {
+              "kind": "bool"
+            },
+            "hidePhone": {
+              "kind": "bool"
+            },
+            "hideDesktop": {
+              "kind": "bool"
+            }
+          }
         },
         "brand": {
           "kind": "text",

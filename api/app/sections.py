@@ -13,7 +13,8 @@ store. Alt text is required whenever an image is set.
 """
 
 import re
-from typing import Annotated, Any, Literal
+from types import UnionType
+from typing import Annotated, Any, Literal, get_args, get_origin
 
 from pydantic import (
     AfterValidator,
@@ -272,9 +273,61 @@ class Faq(Strict):
     answer: T600
 
 
+class DesignPhoto(Strict):
+    url: ImageUrl = ""  # decoration behind the words, so it has no alt text
+
+
+Focus = Literal["", "center", "top", "bottom", "left", "right"]
+
+
+class Design(Strict):
+    """How an owner changed one section's look; the web draws it (web/src/sections/design.ts).
+    An empty string, None or False is Auto: the layout and the theme decide."""
+
+    bg: Literal["", "colour", "fade", "photo"] = ""
+    bgColour: Colour = ""
+    bgColour2: Colour = ""
+    bgDirection: Literal["", "down", "right", "diagonal"] = ""
+    bgPhoto: DesignPhoto = Field(default_factory=DesignPhoto)
+    bgTint: Literal["", "dark", "light"] = ""
+    bgShade: Annotated[int, Field(ge=0, le=90)] | None = None
+    bgFocus: Focus = ""
+    headColour: Colour = ""
+    textColour: Colour = ""
+    cardColour: Colour = ""
+    headSize: Annotated[int, Field(ge=60, le=200)] | None = None
+    textSize: Annotated[int, Field(ge=80, le=150)] | None = None
+    align: Literal["", "left", "center", "right"] = ""
+    padTop: Annotated[int, Field(ge=0, le=240)] | None = None
+    padBottom: Annotated[int, Field(ge=0, le=240)] | None = None
+    height: Annotated[int, Field(ge=0, le=100)] | None = None
+    width: Annotated[int, Field(ge=480, le=1600)] | None = None
+    gap: Annotated[int, Field(ge=0, le=96)] | None = None
+    cols: Annotated[int, Field(ge=1, le=6)] | None = None
+    colsPhone: Annotated[int, Field(ge=1, le=3)] | None = None
+    photoShape: Literal["", "natural", "wide", "standard", "square", "tall", "circle"] = ""
+    photoRadius: Annotated[int, Field(ge=0, le=80)] | None = None
+    photoFocus: Focus = ""
+    btnColour: Colour = ""
+    btnStyle: Literal["", "filled", "outline", "link"] = ""
+    btnShape: Literal["", "square", "soft", "pill"] = ""
+    btnSize: Literal["", "small", "medium", "large"] = ""
+    hideKicker: bool = False
+    hideHeading: bool = False
+    hideText: bool = False
+    hideButtons: bool = False
+    hidePhotos: bool = False
+    hideIcons: bool = False
+    hidePrices: bool = False
+    hideCaptions: bool = False
+    hidePhone: bool = False
+    hideDesktop: bool = False
+
+
 class Common(Strict):
     anchor: Anchor = ""
     tone: Tone = "default"
+    design: Design = Field(default_factory=Design)
 
 
 class NavProps(Common):
@@ -492,12 +545,17 @@ def validate_content(content: Any) -> dict[str, Any]:
             path, msg = _first_error(exc)
             label = section.type.capitalize()
             raise ContentError(f"The {label} {_words(path)}{msg}", section.id, path) from exc
+        dumped = props.model_dump()
+        # Only what the owner changed is stored: a section on Auto keeps the shape it always had.
+        dumped["design"] = props.design.model_dump(exclude_defaults=True)
+        if not dumped["design"]:
+            del dumped["design"]
         sections.append(
             {
                 "id": section.id,
                 "type": section.type,
                 "variant": section.variant,
-                "props": props.model_dump(),
+                "props": dumped,
             }
         )
     site = doc.site.model_dump()
@@ -545,6 +603,9 @@ def _field_summary(model: type[BaseModel]) -> dict[str, Any]:
         elif getattr(ann, "__origin__", None) is list:
             (inner,) = ann.__args__  # type: ignore[union-attr]
             out[name] = {"kind": "list", "max": max_len, "item": _field_summary(inner)}
+        elif get_origin(ann) is UnionType or type(None) in get_args(ann):  # a number, or Auto
+            limits = {type(m).__name__: m for m in get_args(get_args(ann)[0])[1].metadata}
+            out[name] = {"kind": "number", "min": limits["Ge"].ge, "max": limits["Le"].le}
         elif ann is bool:
             out[name] = {"kind": "bool"}
         elif getattr(ann, "__origin__", None) is Literal:
