@@ -378,7 +378,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
           />
           )}
         </main>
-        <aside className="min-h-0 overflow-y-auto border-l border-line bg-paper" aria-label="Inspector">
+        <aside className="relative min-h-0 overflow-y-auto border-l border-line bg-paper" aria-label="Inspector">
           {preview ? (
             <p className="p-4 text-sm text-ink-2">You&apos;re previewing an older version. Go back to editing to change the page.</p>
           ) : current ? (
