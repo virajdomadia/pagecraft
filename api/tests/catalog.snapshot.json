@@ -7,7 +7,8 @@
     "graphite",
     "bistro",
     "sage",
-    "midnight"
+    "midnight",
+    "custom"
   ],
   "fonts": [
     "fraunces-inter",
@@ -51,7 +52,8 @@
     "nav": {
       "variants": [
         "inline",
-        "centered"
+        "centered",
+        "pill"
       ],
       "props": {
         "anchor": {
@@ -107,7 +109,9 @@
       "variants": [
         "split",
         "full",
-        "centered"
+        "centered",
+        "photo-left",
+        "panel"
       ],
       "props": {
         "anchor": {
@@ -179,7 +183,9 @@
       "variants": [
         "grid-3",
         "icons",
-        "rows"
+        "rows",
+        "grid-2",
+        "steps"
       ],
       "props": {
         "anchor": {
@@ -261,7 +267,9 @@
       "variants": [
         "grid",
         "mosaic",
-        "strip"
+        "strip",
+        "pair",
+        "banner"
       ],
       "props": {
         "anchor": {
@@ -311,7 +319,8 @@
     "testimonials": {
       "variants": [
         "cards",
-        "spotlight"
+        "spotlight",
+        "strip"
       ],
       "props": {
         "anchor": {
@@ -361,7 +370,8 @@
     "pricing": {
       "variants": [
         "cards",
-        "table"
+        "table",
+        "list"
       ],
       "props": {
         "anchor": {
@@ -439,7 +449,8 @@
     "faq": {
       "variants": [
         "accordion",
-        "two-column"
+        "two-column",
+        "cards"
       ],
       "props": {
         "anchor": {
@@ -485,7 +496,8 @@
     "contact": {
       "variants": [
         "details",
-        "split"
+        "split",
+        "centered"
       ],
       "props": {
         "anchor": {
@@ -562,7 +574,8 @@
     "cta": {
       "variants": [
         "band",
-        "card"
+        "card",
+        "plain"
       ],
       "props": {
         "anchor": {
@@ -603,7 +616,8 @@
     "footer": {
       "variants": [
         "simple",
-        "columns"
+        "columns",
+        "centered"
       ],
       "props": {
         "anchor": {

@@ -6,7 +6,7 @@ import { Badge } from "@/components/renderer/Badge";
 import type { SiteContent } from "@/lib/doc/model";
 import { FONT_FILES, fontVars, pairVars } from "@/lib/font-pairs";
 import { secretOk } from "@/lib/secret";
-import { normaliseTheme, PALETTES, themeVars } from "@/lib/themes";
+import { normaliseTheme, paletteOf, themeVars } from "@/lib/themes";
 import { withoutBlanks } from "@/sections/blank";
 import { isSectionType, REGISTRY } from "@/sections/registry";
 
@@ -71,7 +71,7 @@ export async function POST(request: Request) {
       h("title", null, title),
       description ? h("meta", { name: "description", content: description }) : null,
       h("meta", { property: "og:title", content: title }),
-      h("meta", { name: "theme-color", content: PALETTES[theme.palette].bg }),
+      h("meta", { name: "theme-color", content: paletteOf(theme).bg }),
       h("link", { rel: "stylesheet", href: "styles.css" }),
     ),
     h(

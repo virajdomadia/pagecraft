@@ -25,6 +25,8 @@ export const ATOMIC_KEYS = new Set([
   "palette",
   "fonts",
   "radius",
+  "accent",
+  "background",
   "og_image",
 ]);
 

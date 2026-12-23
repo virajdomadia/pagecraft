@@ -41,6 +41,21 @@ def test_template_images_exist(spec) -> None:  # type: ignore[no-untyped-def]
     assert "lorem" not in text.lower()
 
 
+def test_an_owners_own_colours() -> None:
+    plain = validate_content(_cafe())["site"]["theme"]
+    assert plain == {"palette": "espresso", "fonts": "fraunces-inter", "radius": "soft"}
+
+    own = _cafe()
+    own["site"]["theme"] |= {"palette": "custom", "accent": "#c2410c", "background": "#ffffff"}
+    assert validate_content(own)["site"]["theme"] == own["site"]["theme"]
+    assert crdt.export(crdt.load(crdt.build_update(own))) == own  # plain values, like the palette
+
+    for bad in ("red", "#fff", "#12345g", "#ffffff;}"):
+        own["site"]["theme"]["accent"] = bad
+        with pytest.raises(ContentError, match="Colours look like"):
+            validate_content(own)
+
+
 def _strings(value):  # type: ignore[no-untyped-def]
     if isinstance(value, dict):
         for v in value.values():

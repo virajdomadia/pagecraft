@@ -5,7 +5,7 @@ import { SiteScript } from "@/components/renderer/SiteScript";
 import type { PublishedSite } from "@/lib/api";
 import type { SiteContent } from "@/lib/doc/model";
 import { jsonLd } from "@/lib/jsonld";
-import { normaliseTheme, PALETTES } from "@/lib/themes";
+import { normaliseTheme, paletteOf } from "@/lib/themes";
 import { site as pagecraft } from "@/lib/site";
 
 /** S9, shared by `/s/{slug}` and a custom domain's `/h/{host}` (D2). */
@@ -66,7 +66,7 @@ export function publishedMetadata(site: PublishedSite | null): Metadata {
 
 export function publishedViewport(site: PublishedSite | null): Viewport {
   const theme = normaliseTheme((site?.content as unknown as SiteContent | undefined)?.site.theme);
-  return { themeColor: PALETTES[theme.palette].bg };
+  return { themeColor: paletteOf(theme).bg };
 }
 
 export function PublishedPage({ site }: { site: PublishedSite }) {

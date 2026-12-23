@@ -26,7 +26,17 @@ from pydantic import (
 
 MAX_SECTIONS = 30
 
-PALETTES = ("espresso", "blush", "paper", "iron", "graphite", "bistro", "sage", "midnight")
+PALETTES = (
+    "espresso",
+    "blush",
+    "paper",
+    "iron",
+    "graphite",
+    "bistro",
+    "sage",
+    "midnight",
+    "custom",  # the owner's own `accent` and `background`; the web derives the rest
+)
 FONT_PAIRS = (
     "fraunces-inter",
     "playfair-karla",
@@ -63,16 +73,16 @@ ICONS = (
 )
 
 VARIANTS: dict[str, tuple[str, ...]] = {
-    "nav": ("inline", "centered"),
-    "hero": ("split", "full", "centered"),
-    "features": ("grid-3", "icons", "rows"),
-    "gallery": ("grid", "mosaic", "strip"),
-    "testimonials": ("cards", "spotlight"),
-    "pricing": ("cards", "table"),
-    "faq": ("accordion", "two-column"),
-    "contact": ("details", "split"),
-    "cta": ("band", "card"),
-    "footer": ("simple", "columns"),
+    "nav": ("inline", "centered", "pill"),
+    "hero": ("split", "full", "centered", "photo-left", "panel"),
+    "features": ("grid-3", "icons", "rows", "grid-2", "steps"),
+    "gallery": ("grid", "mosaic", "strip", "pair", "banner"),
+    "testimonials": ("cards", "spotlight", "strip"),
+    "pricing": ("cards", "table", "list"),
+    "faq": ("accordion", "two-column", "cards"),
+    "contact": ("details", "split", "centered"),
+    "cta": ("band", "card", "plain"),
+    "footer": ("simple", "columns", "centered"),
 }
 
 _LINK_RE = re.compile(r"^(#[A-Za-z0-9_-]*|https?://[^\s<>\"]+|mailto:[^\s<>\"]+|tel:[+0-9 ()-]+)$")
@@ -82,6 +92,7 @@ _IMAGE_RE = re.compile(
 )
 _ANCHOR_RE = re.compile(r"^[a-z0-9-]{0,40}$")
 _ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+_COLOUR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
 def _link(value: str) -> str:
@@ -108,6 +119,12 @@ def _item_id(value: str) -> str:
     return value
 
 
+def _colour(value: str) -> str:
+    if value and not _COLOUR_RE.match(value):
+        raise ValueError("Colours look like #2F5D45")
+    return value
+
+
 # Plain-text fields (a `Y.Text` in the document), by maximum length.
 T24 = Annotated[str, Field(max_length=24)]
 T32 = Annotated[str, Field(max_length=32)]
@@ -130,6 +147,7 @@ Href = Annotated[str, Field(max_length=300), AfterValidator(_link)]
 ImageUrl = Annotated[str, Field(max_length=300), AfterValidator(_image_url)]
 Anchor = Annotated[str, AfterValidator(_anchor)]
 ItemId = Annotated[str, AfterValidator(_item_id)]
+Colour = Annotated[str, AfterValidator(_colour)]
 Tone = Literal["default", "surface", "accent"]
 Icon = Literal[ICONS]  # type: ignore[valid-type]
 
@@ -321,6 +339,8 @@ class Theme(Strict):
     palette: Literal[PALETTES]  # type: ignore[valid-type]
     fonts: Literal[FONT_PAIRS]  # type: ignore[valid-type]
     radius: Literal[RADII]  # type: ignore[valid-type]
+    accent: Colour = ""
+    background: Colour = ""
 
 
 class Seo(Strict):
@@ -419,7 +439,11 @@ def validate_content(content: Any) -> dict[str, Any]:
                 "props": props.model_dump(),
             }
         )
-    return {"site": doc.site.model_dump(), "sections": sections}
+    site = doc.site.model_dump()
+    # Only a site with its own colours stores them: an untouched theme stays as it was, so the
+    # publish diff doesn't call it changed.
+    site["theme"] = {k: v for k, v in site["theme"].items() if v}
+    return {"site": site, "sections": sections}
 
 
 def shape_problem(content: dict[str, Any]) -> str | None:

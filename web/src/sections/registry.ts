@@ -61,7 +61,7 @@ export function validateSection(section: SectionJson): Issue | null {
 
 export function catalogSummary() {
   return {
-    palettes: [...PALETTE_KEYS],
+    palettes: [...PALETTE_KEYS, "custom"],
     fonts: [...FONT_PAIR_KEYS],
     radii: [...RADII],
     icons: [...ICON_KEYS],

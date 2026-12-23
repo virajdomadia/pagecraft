@@ -1,5 +1,5 @@
 /**
- * Site themes (R3): 8 palettes × 6 font pairs × 3 radii. A theme is applied as CSS variables on
+ * Site themes (R3): 8 palettes (or the owner's own colours) × 6 font pairs × 3 radii. A theme is applied as CSS variables on
  * the site root, so a palette change re-renders every section with no per-section work. Every
  * palette is checked for ≥ 4.5:1 on each text/background pairing the sections use
  * (themes.test.ts) — published sites aim for Lighthouse a11y 100.
@@ -8,7 +8,7 @@
  */
 
 export type Palette = {
-  key: PaletteKey;
+  key: PaletteKey | "custom";
   name: string;
   bg: string;
   surface: string;
@@ -16,6 +16,8 @@ export type Palette = {
   muted: string;
   accent: string;
   accentInk: string;
+  /** The accent as small text; only an owner's own colour ever needs a different shade. */
+  accentText?: string;
   line: string;
 };
 
@@ -70,11 +72,16 @@ export const RADIUS_PX: Record<Radius, { box: string; button: string }> = {
   round: { box: "22px", button: "999px" },
 };
 
-export type Theme = { palette: PaletteKey; fonts: FontPairKey; radius: Radius };
+/** `accent` and `background` count only while `palette` is "custom". */
+export type Theme = { palette: PaletteKey | "custom"; fonts: FontPairKey; radius: Radius; accent?: string; background?: string };
+
+const COLOUR_RE = /^#[0-9A-Fa-f]{6}$/;
+export const isColour = (v: unknown): v is string => typeof v === "string" && COLOUR_RE.test(v);
 
 export const DEFAULT_THEME: Theme = { palette: "graphite", fonts: "spacegrotesk-inter", radius: "soft" };
 
 export function normaliseTheme(theme: Partial<Record<keyof Theme, unknown>> | undefined): Theme {
+  const own = theme?.palette === "custom" && isColour(theme.accent) && isColour(theme.background);
   const palette = PALETTE_KEYS.includes(theme?.palette as PaletteKey)
     ? (theme!.palette as PaletteKey)
     : DEFAULT_THEME.palette;
@@ -82,12 +89,13 @@ export function normaliseTheme(theme: Partial<Record<keyof Theme, unknown>> | un
     ? (theme!.fonts as FontPairKey)
     : DEFAULT_THEME.fonts;
   const radius = RADII.includes(theme?.radius as Radius) ? (theme!.radius as Radius) : DEFAULT_THEME.radius;
+  if (own) return { palette: "custom", fonts, radius, accent: theme!.accent as string, background: theme!.background as string };
   return { palette, fonts, radius };
 }
 
 /** The CSS variables a site root carries. Font families come from lib/site-fonts.ts. */
 export function themeVars(theme: Theme): Record<string, string> {
-  const p = PALETTES[theme.palette];
+  const p = paletteOf(theme);
   const r = RADIUS_PX[theme.radius];
   return {
     "--pc-bg": p.bg,
@@ -96,6 +104,7 @@ export function themeVars(theme: Theme): Record<string, string> {
     "--pc-muted": p.muted,
     "--pc-accent": p.accent,
     "--pc-accent-ink": p.accentInk,
+    ...(p.accentText ? { "--pc-accent-text": p.accentText } : {}),
     "--pc-line": p.line,
     "--pc-radius": r.box,
     "--pc-btn-radius": r.button,
@@ -120,3 +129,48 @@ export function contrast(a: string, b: string): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
+
+// --- the owner's own colours --------------------------------------------------------------------
+
+const READABLE = 4.5;
+
+/** `a` moved `t` of the way towards `b`. */
+function mix(a: string, b: string, t: number): string {
+  const at = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(at(a, i) + (at(b, i) - at(a, i)) * t).toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Black or white, whichever reads better: one of them always reaches 4.5:1. */
+const textOn = (bg: string) => (contrast("#000000", bg) >= contrast("#ffffff", bg) ? "#000000" : "#ffffff");
+
+/**
+ * A whole palette from the two colours an owner picks. They can pick anything; every text colour
+ * is worked out here, so the site stays readable.
+ */
+export function customPalette(accent: string, background: string): Palette {
+  const pole = textOn(background);
+  const tint = mix(background, pole, 0.05);
+  // A mid-tone page has no room to tint towards its text colour, so it tints away from it.
+  const surface = contrast(pole, tint) >= READABLE + 0.6 ? tint : mix(background, pole === "#000000" ? "#ffffff" : "#000000", 0.1);
+  const reads = (c: string) => contrast(c, background) >= READABLE && contrast(c, surface) >= READABLE;
+  /** `from`, moved towards the text colour only as far as it takes to be readable. */
+  const readable = (from: string) => {
+    for (let t = 0; t < 1; t += 0.04) if (reads(mix(from, pole, t))) return mix(from, pole, t);
+    return pole;
+  };
+  return {
+    key: "custom",
+    name: "Your colours",
+    bg: background,
+    surface,
+    ink: readable(mix(background, pole, 0.9)),
+    muted: readable(mix(background, pole, 0.62)),
+    accent,
+    accentInk: textOn(accent),
+    accentText: readable(accent),
+    line: mix(background, pole, 0.14),
+  };
+}
+
+export const paletteOf = (theme: Theme): Palette =>
+  theme.palette === "custom" ? customPalette(theme.accent!, theme.background!) : PALETTES[theme.palette];

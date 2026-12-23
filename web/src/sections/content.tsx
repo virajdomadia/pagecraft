@@ -23,7 +23,7 @@ function Features({ props, variant, edit }: SectionProps<FeaturesProps>) {
             <li key={it.id} className="pc-feature">
               {variant !== "rows" && (
                 <span className="pc-feature__icon">
-                  <Icon name={it.icon} />
+                  {variant === "steps" ? i + 1 : <Icon name={it.icon} />}
                 </span>
               )}
               <div className="pc-feature__top">
@@ -51,6 +51,8 @@ export const features: SectionDef = {
     { key: "grid-3", label: "Cards", thumb: [[8, 6, 50, 8, "head"], [8, 22, 32, 44, "box"], [44, 22, 32, 44, "box"], [80, 22, 32, 44, "box"]] },
     { key: "icons", label: "Icons", thumb: [[8, 6, 50, 8, "head"], [10, 26, 10, 10, "img"], [38, 26, 10, 10, "img"], [66, 26, 10, 10, "img"], [94, 26, 10, 10, "img"], [8, 42, 22, 5], [36, 42, 22, 5], [64, 42, 22, 5], [92, 42, 22, 5]] },
     { key: "rows", label: "Menu rows", thumb: [[8, 6, 50, 8, "head"], [8, 24, 46, 5], [8, 36, 46, 5], [8, 48, 46, 5], [66, 24, 46, 5], [66, 36, 46, 5], [66, 48, 46, 5]] },
+    { key: "grid-2", label: "Big cards", thumb: [[8, 6, 50, 8, "head"], [8, 20, 50, 21, "box"], [62, 20, 50, 21, "box"], [8, 46, 50, 21, "box"], [62, 46, 50, 21, "box"]] },
+    { key: "steps", label: "Steps 1, 2, 3", thumb: [[8, 6, 50, 8, "head"], [8, 22, 11, 11, "btn"], [26, 25, 80, 5], [8, 38, 11, 11, "btn"], [26, 41, 80, 5], [8, 54, 11, 11, "btn"], [26, 57, 80, 5]] },
   ],
   fields: [
     ...heading,
@@ -89,7 +91,7 @@ type GalleryProps = Common & { kicker: string; heading: string; images: Photo[] 
 function Gallery({ props, variant, edit }: SectionProps<GalleryProps>) {
   const images = (props.images ?? []).filter((p) => edit || p.url);
   const sizes =
-    variant === "strip" ? "(min-width: 900px) 40vw, 80vw" : variant === "mosaic" ? "(min-width: 900px) 50vw, 92vw" : "(min-width: 900px) 33vw, 92vw";
+    variant === "strip" ? "(min-width: 900px) 40vw, 80vw" : variant === "mosaic" || variant === "pair" ? "(min-width: 900px) 50vw, 92vw" : variant === "banner" ? "92vw" : "(min-width: 900px) 33vw, 92vw";
   return (
     <Section common={props} type="gallery" variant={variant}>
       <div className="pc-wrap">
@@ -127,6 +129,8 @@ export const gallery: SectionDef = {
     { key: "grid", label: "Grid", thumb: [[8, 6, 40, 8, "head"], [8, 20, 32, 22, "img"], [44, 20, 32, 22, "img"], [80, 20, 32, 22, "img"], [8, 46, 32, 22, "img"], [44, 46, 32, 22, "img"], [80, 46, 32, 22, "img"]] },
     { key: "mosaic", label: "Mosaic", thumb: [[8, 6, 40, 8, "head"], [8, 20, 52, 48, "img"], [64, 20, 22, 22, "img"], [90, 20, 22, 22, "img"], [64, 46, 48, 22, "img"]] },
     { key: "strip", label: "Strip", thumb: [[8, 6, 40, 8, "head"], [8, 20, 34, 46, "img"], [46, 20, 34, 46, "img"], [84, 20, 36, 46, "img"]] },
+    { key: "pair", label: "Large pairs", thumb: [[8, 6, 40, 8, "head"], [8, 20, 50, 46, "img"], [62, 20, 50, 46, "img"]] },
+    { key: "banner", label: "One big photo", thumb: [[8, 6, 40, 8, "head"], [8, 18, 104, 30, "img"], [8, 52, 32, 16, "img"], [44, 52, 32, 16, "img"], [80, 52, 32, 16, "img"]] },
   ],
   fields: [
     ...heading,
@@ -184,6 +188,7 @@ export const testimonials: SectionDef = {
   variants: [
     { key: "cards", label: "Cards", thumb: [[8, 6, 40, 8, "head"], [8, 22, 32, 40, "box"], [44, 22, 32, 40, "box"], [80, 22, 32, 40, "box"]] },
     { key: "spotlight", label: "Spotlight", thumb: [[40, 6, 40, 8, "head"], [18, 22, 84, 10, "head"], [36, 36, 48, 5], [14, 50, 28, 14, "box"], [46, 50, 28, 14, "box"], [78, 50, 28, 14, "box"]] },
+    { key: "strip", label: "Side scroll", thumb: [[8, 6, 40, 8, "head"], [8, 22, 46, 42, "box"], [60, 22, 46, 42, "box"], [112, 22, 8, 42, "box"]] },
   ],
   fields: [
     ...heading,
@@ -262,6 +267,7 @@ export const pricing: SectionDef = {
   variants: [
     { key: "cards", label: "Cards", thumb: [[8, 6, 40, 8, "head"], [8, 20, 32, 48, "box"], [44, 16, 32, 52, "box"], [80, 20, 32, 48, "box"]] },
     { key: "table", label: "Table", thumb: [[8, 6, 40, 8, "head"], [8, 22, 104, 12, "box"], [8, 38, 104, 12, "box"], [8, 54, 104, 12, "box"]] },
+    { key: "list", label: "Price list", thumb: [[8, 6, 40, 8, "head"], [8, 24, 50, 6], [96, 24, 16, 6, "head"], [8, 40, 50, 6], [96, 40, 16, 6, "head"], [8, 56, 50, 6], [96, 56, 16, 6, "head"]] },
   ],
   fields: [
     ...heading,

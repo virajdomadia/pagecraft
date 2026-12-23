@@ -30,6 +30,8 @@ ATOMIC_KEYS = frozenset(
         "palette",
         "fonts",
         "radius",
+        "accent",
+        "background",
         "og_image",
     }
 )

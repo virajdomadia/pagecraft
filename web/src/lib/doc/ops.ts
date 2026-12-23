@@ -79,7 +79,9 @@ export function moveItem(r: Roots, id: string, path: Path, from: number, to: num
   arr.insert(to, [toY(json) as Y.Map<unknown>]);
 }
 
-export function setTheme(r: Roots, key: "palette" | "fonts" | "radius", value: string): void {
+export type ThemeKey = "palette" | "fonts" | "radius" | "accent" | "background";
+
+export function setTheme(r: Roots, key: ThemeKey, value: string): void {
   let theme = r.site.get("theme");
   if (!(theme instanceof Y.Map)) {
     theme = new Y.Map();

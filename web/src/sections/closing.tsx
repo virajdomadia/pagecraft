@@ -49,6 +49,7 @@ export const faq: SectionDef = {
   variants: [
     { key: "accordion", label: "Accordion", thumb: [[8, 6, 40, 8, "head"], [8, 22, 104, 10, "box"], [8, 36, 104, 10, "box"], [8, 50, 104, 10, "box"]] },
     { key: "two-column", label: "Two columns", thumb: [[8, 6, 40, 8, "head"], [8, 22, 48, 6, "head"], [8, 31, 48, 10], [64, 22, 48, 6, "head"], [64, 31, 48, 10], [8, 48, 48, 6, "head"], [64, 48, 48, 6, "head"]] },
+    { key: "cards", label: "Cards", thumb: [[8, 6, 40, 8, "head"], [8, 20, 50, 22, "box"], [62, 20, 50, 22, "box"], [8, 46, 50, 22, "box"], [62, 46, 50, 22, "box"]] },
   ],
   fields: [
     text("kicker", "Kicker", 40),
@@ -172,6 +173,7 @@ export const contact: SectionDef = {
   variants: [
     { key: "details", label: "Details", thumb: [[8, 6, 40, 8, "head"], [8, 22, 50, 18, "box"], [62, 22, 50, 18, "box"], [8, 44, 50, 18, "box"], [62, 44, 50, 18, "box"]] },
     { key: "split", label: "With photo", thumb: [[8, 8, 40, 8, "head"], [8, 22, 48, 5], [8, 32, 48, 5], [8, 42, 48, 5], [8, 54, 24, 10, "btn"], [66, 8, 46, 58, "img"]] },
+    { key: "centered", label: "Centred", thumb: [[40, 6, 40, 8, "head"], [32, 20, 56, 5], [14, 34, 26, 16, "box"], [47, 34, 26, 16, "box"], [80, 34, 26, 16, "box"], [46, 57, 28, 10, "btn"]] },
   ],
   fields: [
     text("kicker", "Kicker", 40),
@@ -229,6 +231,7 @@ export const cta: SectionDef = {
   variants: [
     { key: "band", label: "Band", thumb: [[0, 16, 120, 40, "box"], [10, 26, 60, 10, "head"], [10, 40, 44, 5], [84, 28, 28, 14, "btn"]] },
     { key: "card", label: "Card", thumb: [[16, 10, 88, 52, "box"], [30, 20, 60, 10, "head"], [36, 34, 48, 5], [46, 44, 28, 10, "btn"]] },
+    { key: "plain", label: "Big and centred", thumb: [[14, 14, 92, 14, "head"], [32, 34, 56, 5], [42, 46, 36, 12, "btn"]] },
   ],
   fields: [text("heading", "Heading", 90), text("body", "Body", 200, { multiline: true }), link("cta", "Button")],
   defaults: () => ({ anchor: "", tone: "accent", heading: "Ready when you are.", body: "Tell people exactly what to do next.", cta: { label: "Book now", href: "#contact" } }),
@@ -276,6 +279,7 @@ export const footer: SectionDef = {
   variants: [
     { key: "simple", label: "Simple", thumb: [[8, 26, 30, 8, "head"], [8, 38, 44, 5], [70, 28, 14, 5], [88, 28, 14, 5], [8, 56, 30, 4]] },
     { key: "columns", label: "Columns", thumb: [[8, 14, 30, 8, "head"], [8, 26, 40, 5], [64, 14, 20, 5], [64, 24, 20, 5], [64, 34, 20, 5], [8, 58, 104, 1, "box"]] },
+    { key: "centered", label: "Centred", thumb: [[40, 14, 40, 8, "head"], [34, 27, 52, 5], [28, 40, 18, 5], [51, 40, 18, 5], [74, 40, 18, 5], [44, 56, 32, 4]] },
   ],
   fields: [
     text("brand", "Brand", 40),

@@ -102,7 +102,7 @@
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--pc-accent);
+  color: var(--pc-accent-text, var(--pc-accent));
   margin-bottom: 14px;
 }
 .pc-sec[data-tone="accent"] .pc-kicker,
@@ -399,7 +399,7 @@
   height: 46px;
   border-radius: var(--pc-btn-radius);
   background: color-mix(in srgb, var(--pc-accent) 12%, transparent);
-  color: var(--pc-accent);
+  color: var(--pc-accent-text, var(--pc-accent));
   flex: none;
 }
 .pc-sec[data-tone="accent"] .pc-feature__icon {
@@ -729,8 +729,11 @@
   content: "+";
   font-size: 1.4rem;
   line-height: 1;
-  color: var(--pc-accent);
+  color: var(--pc-accent-text, var(--pc-accent));
   transition: transform 200ms ease;
+}
+.pc-sec[data-tone="accent"] .pc-faq__item summary::after {
+  color: var(--pc-accent-ink);
 }
 .pc-faq__item[open] summary::after {
   transform: rotate(45deg);
@@ -960,6 +963,230 @@ a.pc-contact__value {
     grid-column: 1 / -1;
     padding-top: 20px;
     border-top: 1px solid var(--pc-line);
+  }
+}
+
+/* --- more layouts (2026-12-23) ---------------------------------------------------------------- */
+.pc-nav--pill {
+  border-bottom: 0;
+  padding-block: 20px;
+}
+.pc-nav--pill .pc-nav__bar {
+  padding: 8px 10px 8px 22px;
+  border: 1px solid var(--pc-line);
+  border-radius: max(var(--pc-btn-radius), 14px);
+  background: var(--pc-surface);
+}
+.pc-hero--panel {
+  position: relative;
+  padding-block: 0;
+  min-height: 560px;
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+}
+.pc-hero--panel .pc-hero__media {
+  position: absolute;
+  inset: 0;
+  background: var(--pc-surface);
+}
+.pc-hero--panel .pc-hero__media .pc-img {
+  border-radius: 0;
+}
+.pc-hero--panel .pc-hero__over {
+  position: relative;
+  padding-block: 180px 28px;
+}
+.pc-hero--panel .pc-hero__copy {
+  max-width: 600px;
+  padding: 28px;
+  border-radius: var(--pc-radius);
+  background: var(--pc-bg);
+}
+.pc-hero--panel[data-tone="surface"] .pc-hero__copy {
+  background: var(--pc-surface);
+}
+.pc-hero--panel[data-tone="accent"] .pc-hero__copy {
+  background: var(--pc-accent);
+}
+.pc-hero--photo-left .pc-hero__side .pc-img {
+  aspect-ratio: 4 / 3;
+}
+.pc-features--grid-2 .pc-feature {
+  background: var(--pc-bg);
+  border: 1px solid var(--pc-line);
+  border-radius: var(--pc-radius);
+  padding: 30px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+.pc-features--grid-2[data-tone="accent"] .pc-feature,
+.pc-faq--cards[data-tone="accent"] .pc-faq__item {
+  background: transparent;
+}
+.pc-features--steps .pc-feature {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 20px;
+  padding-block: 18px;
+}
+.pc-features--steps .pc-feature__icon {
+  grid-row: span 2;
+  border-radius: 999px;
+  background: var(--pc-accent);
+  color: var(--pc-accent-ink);
+  font-weight: 700;
+}
+.pc-features--steps[data-tone="accent"] .pc-feature__icon {
+  background: var(--pc-accent-ink);
+  color: var(--pc-accent);
+}
+.pc-gallery--banner .pc-photo:first-child .pc-img {
+  aspect-ratio: 16 / 9;
+}
+.pc-testimonials--strip .pc-quotes {
+  grid-auto-flow: column;
+  grid-auto-columns: min(84%, 440px);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 14px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--pc-muted) var(--pc-line);
+}
+.pc-testimonials--strip .pc-quote {
+  scroll-snap-align: start;
+}
+.pc-pricing--list .pc-plans {
+  gap: 0;
+  max-width: 760px;
+  border-top: 1px solid var(--pc-line);
+}
+.pc-pricing--list .pc-plan {
+  grid-template-columns: 1fr auto;
+  grid-template-rows: auto;
+  align-items: baseline;
+  gap: 6px 24px;
+  padding: 20px 0;
+  border: 0;
+  border-bottom: 1px solid var(--pc-line);
+  border-radius: 0;
+  background: transparent;
+}
+.pc-pricing--list .pc-plan__flag {
+  position: static;
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+.pc-pricing--list .pc-plan__price {
+  justify-content: end;
+}
+.pc-pricing--list .pc-plan__amount {
+  font-size: 1.35rem;
+}
+.pc-pricing--list .pc-plan__features,
+.pc-pricing--list .pc-plan__edit,
+.pc-pricing--list .pc-plan__cta {
+  grid-column: 1 / -1;
+}
+.pc-pricing--list .pc-plan__cta {
+  width: auto;
+  justify-self: start;
+}
+.pc-faq--cards .pc-faq__list {
+  gap: 18px;
+  border-top: 0;
+}
+.pc-faq--cards .pc-faq__item {
+  align-content: start;
+  padding: 26px;
+  border: 1px solid var(--pc-line);
+  border-radius: var(--pc-radius);
+  background: var(--pc-surface);
+}
+.pc-faq--cards[data-tone="surface"] .pc-faq__item {
+  background: var(--pc-bg);
+}
+.pc-contact--centered .pc-contact__info {
+  justify-items: center;
+  text-align: center;
+}
+.pc-contact--centered .pc-head,
+.pc-contact--centered .pc-intro {
+  margin-inline: auto;
+}
+.pc-contact--centered .pc-contact__grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 28px 44px;
+}
+.pc-contact--centered .pc-contact__item {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 240px;
+}
+.pc-contact--centered .pc-btn {
+  justify-self: center;
+}
+.pc-contact--centered .pc-form {
+  width: min(640px, 100%);
+}
+.pc-contact--centered .pc-form__field {
+  text-align: left;
+}
+.pc-cta--plain .pc-cta__box {
+  justify-items: center;
+  text-align: center;
+}
+.pc-cta--plain .pc-h2 {
+  font-size: clamp(2.2rem, 1.5rem + 3cqi, 4rem);
+}
+.pc-cta--plain .pc-intro {
+  margin-inline: auto;
+}
+.pc-footer--centered .pc-footer__grid,
+.pc-footer--centered .pc-footer__brand {
+  justify-items: center;
+  text-align: center;
+}
+.pc-footer--centered .pc-footer__links {
+  justify-content: center;
+}
+@container pc-site (min-width: 700px) {
+  .pc-features--grid-2 .pc-features__list,
+  .pc-gallery--pair .pc-gallery__list,
+  .pc-faq--cards .pc-faq__list {
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+  }
+  .pc-gallery--banner .pc-gallery__list {
+    grid-template-columns: repeat(6, 1fr);
+    gap: 18px;
+  }
+  .pc-gallery--banner .pc-photo {
+    grid-column: span 2;
+  }
+  .pc-gallery--banner .pc-photo:first-child {
+    grid-column: 1 / -1;
+  }
+}
+@container pc-site (min-width: 860px) {
+  .pc-hero--photo-left .pc-hero__grid {
+    grid-template-columns: 1fr 1.05fr;
+  }
+  .pc-hero--photo-left .pc-hero__side {
+    order: -1;
+  }
+  .pc-hero--panel {
+    min-height: 660px;
+  }
+  .pc-hero--panel .pc-hero__over {
+    padding-block: 96px 56px;
+  }
+  .pc-hero--panel .pc-hero__copy {
+    padding: 44px;
   }
 }
 
