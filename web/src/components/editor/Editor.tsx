@@ -48,6 +48,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
   const { content, doc, change } = sd;
   const wide = useWide();
   const [selected, setSelected] = useState<string | null>(null);
+  const [tab, setTab] = useState<"content" | "design">("content");
   const [thread, setThread] = useState<{ id: string; n: number } | null>(null); // pin → thread
   const [width, setWidth] = useState<Width>("desktop");
   const [panel, setPanel] = useState<"layers" | "library" | "history">("layers");
@@ -373,6 +374,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
             comments={notes.open}
             onComments={(id) => {
               setSelected(id);
+              setTab("content"); // where the thread is
               setThread((t) => ({ id, n: (t?.n ?? 0) + 1 }));
             }}
           />
@@ -388,6 +390,9 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
                 section={current}
                 siteId={site.id}
                 ai={site.ai_copy}
+                theme={content.site.theme}
+                tab={tab}
+                onTab={setTab}
                 change={change}
                 onDuplicate={() => duplicate(current.id)}
                 onDelete={() => remove(current.id)}

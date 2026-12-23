@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { designSchema, designSummary } from "@/sections/design";
 
 /**
  * Field specs: one description per section prop that drives three things —
@@ -37,7 +38,10 @@ export type ListField = {
   itemLabel: (item: Record<string, unknown>, index: number) => string;
   newItem: () => Record<string, unknown>;
 };
+/** A section's own look (sections/design.ts): edited in the Design tab, not as a form field. */
+export type DesignField = { kind: "design"; key: string; label: string };
 export type Field =
+  | DesignField
   | TextField
   | HrefField
   | AnchorField
@@ -85,6 +89,8 @@ function fieldSchema(f: Field): z.ZodTypeAny {
       return z.enum(f.options.map((o) => o.value) as [string, ...string[]]);
     case "bool":
       return z.boolean().optional(); // absent = false, like the API's default (older documents)
+    case "design":
+      return designSchema(imageUrlSchema);
     case "list":
       return z.array(itemSchema(f.item)).max(f.max, `${f.label}: at most ${f.max}`);
   }
@@ -141,6 +147,8 @@ function summarise(f: Field): Summary | Record<string, Summary> {
       return { kind: "enum", values: f.options.map((o) => o.value) };
     case "bool":
       return { kind: "bool" };
+    case "design":
+      return designSummary();
     case "list": {
       const item: Record<string, unknown> = { id: { kind: "text", max: null } };
       for (const sub of f.item) {
@@ -182,6 +190,8 @@ export const COMMON: Field[] = [
   { kind: "anchor", key: "anchor", label: "Anchor", hint: "Lets links jump here, e.g. #menu" },
   { kind: "enum", key: "tone", label: "Background", options: TONES, display: "segmented" },
 ];
+
+export const DESIGN: Field = { kind: "design", key: "design", label: "Design" };
 
 /** Find a field by a props path (`["items", 2, "title"]` → the list item's `title` field). */
 export function fieldAt(fields: Field[], path: (string | number)[]): Field | undefined {

@@ -16,6 +16,7 @@ export function ImageField({
   alt,
   onChange,
   compact,
+  decorative,
 }: {
   siteId: string;
   label: string;
@@ -23,6 +24,8 @@ export function ImageField({
   alt: string;
   onChange: (next: { url: string; alt: string }) => void;
   compact?: boolean;
+  /** A background: nothing to describe, so no alt text. */
+  decorative?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -129,7 +132,7 @@ export function ImageField({
           ))}
         </ul>
       )}
-      {url && (
+      {url && !decorative && (
         <label className="block">
           <span className="font-mono text-xs text-muted">Alt text: describe the photo for screen readers</span>
           <input

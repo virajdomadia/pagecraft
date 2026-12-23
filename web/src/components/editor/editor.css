@@ -303,3 +303,15 @@
     transition: none;
   }
 }
+
+/* A section hidden on this screen size (its Design tab): faded here, gone on the real page. */
+@container pc-site (max-width: 699.98px) {
+  .pc-frame .pc-sec[data-design~="hidePhone"] {
+    opacity: 0.3;
+  }
+}
+@container pc-site (min-width: 700px) {
+  .pc-frame .pc-sec[data-design~="hideDesktop"] {
+    opacity: 0.3;
+  }
+}

@@ -1,5 +1,6 @@
 import type { CSSProperties, ElementType, ReactNode } from "react";
 import type { Path } from "@/lib/doc/model";
+import { type Design, drawDesign } from "@/sections/design";
 import { Icon } from "@/sections/icons";
 
 /**
@@ -33,7 +34,7 @@ export type SectionProps<P> = {
 
 export type Link = { label: string; href: string };
 export type ImageValue = { url: string; alt: string };
-export type Common = { anchor: string; tone: "default" | "surface" | "accent" };
+export type Common = { anchor: string; tone: "default" | "surface" | "accent"; design?: Design };
 
 export function Txt({
   edit,
@@ -76,13 +77,22 @@ export function Section({
   className?: string;
   style?: CSSProperties;
 }) {
+  const design = drawDesign(common.design, type, variant);
   return (
     <section
       id={common.anchor || undefined}
       className={`pc-sec pc-${type} pc-${type}--${variant} ${className}`}
-      data-tone={common.tone && common.tone !== "default" ? common.tone : undefined}
-      style={style}
+      data-tone={common.tone && common.tone !== "default" && !design.ownGround ? common.tone : undefined}
+      data-design={design.tokens}
+      style={design.style ? { ...style, ...design.style } : style}
     >
+      {design.photo && (
+        <div className="pc-ground" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={design.photo.url} alt="" loading="lazy" decoding="async" style={{ objectPosition: design.photo.focus }} />
+          <i style={{ background: design.photo.shade }} />
+        </div>
+      )}
       {children}
     </section>
   );

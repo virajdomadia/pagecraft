@@ -135,20 +135,19 @@ export function contrast(a: string, b: string): number {
 const READABLE = 4.5;
 
 /** `a` moved `t` of the way towards `b`. */
-function mix(a: string, b: string, t: number): string {
+export function mix(a: string, b: string, t: number): string {
   const at = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
   return `#${[0, 1, 2].map((i) => Math.round(at(a, i) + (at(b, i) - at(a, i)) * t).toString(16).padStart(2, "0")).join("")}`;
 }
 
 /** Black or white, whichever reads better: one of them always reaches 4.5:1. */
-const textOn = (bg: string) => (contrast("#000000", bg) >= contrast("#ffffff", bg) ? "#000000" : "#ffffff");
+export const textOn = (bg: string) => (contrast("#000000", bg) >= contrast("#ffffff", bg) ? "#000000" : "#ffffff");
 
 /**
  * A whole palette from the two colours an owner picks. They can pick anything; every text colour
  * is worked out here, so the site stays readable.
  */
-export function customPalette(accent: string, background: string): Palette {
-  const pole = textOn(background);
+export function customPalette(accent: string, background: string, pole = textOn(background)): Palette {
   const tint = mix(background, pole, 0.05);
   // A mid-tone page has no room to tint towards its text colour, so it tints away from it.
   const surface = contrast(pole, tint) >= READABLE + 0.6 ? tint : mix(background, pole === "#000000" ? "#ffffff" : "#000000", 0.1);
@@ -170,6 +169,17 @@ export function customPalette(accent: string, background: string): Palette {
     accentText: readable(accent),
     line: mix(background, pole, 0.14),
   };
+}
+
+/**
+ * Text, card and line colours for a section's own background: one colour, or both ends of a
+ * fade. They are worked out against the end that is hardest to read on, so both ends pass.
+ */
+export function groundPalette(colours: string[]): Palette {
+  const worst = (pole: string) => Math.min(...colours.map((c) => contrast(pole, c)));
+  const pole = worst("#000000") >= worst("#ffffff") ? "#000000" : "#ffffff";
+  const hardest = colours.reduce((a, b) => (contrast(pole, b) < contrast(pole, a) ? b : a));
+  return customPalette(pole, hardest, pole);
 }
 
 export const paletteOf = (theme: Theme): Palette =>

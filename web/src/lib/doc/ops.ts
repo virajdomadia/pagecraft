@@ -79,6 +79,31 @@ export function moveItem(r: Roots, id: string, path: Path, from: number, to: num
   arr.insert(to, [toY(json) as Y.Map<unknown>]);
 }
 
+/** Change a section's own design; `undefined` puts a setting back on Auto. */
+export function setDesign(r: Roots, id: string, values: Record<string, Json | undefined>): void {
+  const props = propsMap(r, id);
+  if (!props) return;
+  let design = props.get("design");
+  if (!(design instanceof Y.Map)) {
+    design = new Y.Map();
+    props.set("design", design);
+  }
+  const map = design as Y.Map<unknown>;
+  for (const [k, v] of Object.entries(values)) {
+    if (v === undefined) map.delete(k);
+    else map.set(k, toY(v, k));
+  }
+  if (map.size === 0) props.delete("design");
+}
+
+/** Everything back on Auto, or the whole look of another section. */
+export function replaceDesign(r: Roots, id: string, design?: Record<string, Json>): void {
+  const props = propsMap(r, id);
+  if (!props) return;
+  if (design) props.set("design", toY(design));
+  else props.delete("design");
+}
+
 export type ThemeKey = "palette" | "fonts" | "radius" | "accent" | "background";
 
 export function setTheme(r: Roots, key: ThemeKey, value: string): void {

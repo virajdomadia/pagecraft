@@ -80,19 +80,19 @@
   text-wrap: balance;
 }
 .pc-h1 {
-  font-size: clamp(2.4rem, 1.6rem + 3.4cqi, 4.4rem);
+  font-size: calc(clamp(2.4rem, 1.6rem + 3.4cqi, 4.4rem) * var(--pc-hs, 1));
   line-height: 1.04;
 }
 .pc-h2 {
-  font-size: clamp(1.9rem, 1.4rem + 2cqi, 3rem);
+  font-size: calc(clamp(1.9rem, 1.4rem + 2cqi, 3rem) * var(--pc-hs, 1));
   line-height: 1.1;
 }
 .pc-h3 {
-  font-size: 1.2rem;
+  font-size: calc(1.2rem * var(--pc-hs, 1));
   line-height: 1.3;
 }
 .pc-brand {
-  font-size: 1.35rem;
+  font-size: calc(1.35rem * var(--pc-hs, 1));
   line-height: 1.2;
   font-weight: 700;
 }
@@ -110,7 +110,7 @@
   color: var(--pc-accent-ink);
 }
 .pc-lead {
-  font-size: 1.15rem;
+  font-size: calc(1.15rem * var(--pc-ts, 1));
   color: var(--pc-muted);
   max-width: 40ch;
   margin-top: 18px;
@@ -132,7 +132,7 @@
 }
 .pc-note {
   color: var(--pc-muted);
-  font-size: 0.92rem;
+  font-size: calc(0.92rem * var(--pc-ts, 1));
   margin-top: 28px;
 }
 .pc-head {
@@ -299,7 +299,7 @@
     gap: 6px;
   }
   .pc-nav--centered .pc-brand {
-    font-size: 1.8rem;
+    font-size: calc(1.8rem * var(--pc-hs, 1));
   }
   .pc-nav--centered .pc-nav__links {
     margin-left: 0;
@@ -486,7 +486,7 @@
   height: 100%;
 }
 .pc-photo figcaption {
-  font-size: 0.9rem;
+  font-size: calc(0.9rem * var(--pc-ts, 1));
   color: var(--pc-muted);
 }
 .pc-photo .pc-img {
@@ -564,7 +564,7 @@
   background: var(--pc-bg);
 }
 .pc-quote blockquote p {
-  font-size: 1.05rem;
+  font-size: calc(1.05rem * var(--pc-ts, 1));
   white-space: pre-line;
 }
 .pc-quote blockquote p::before {
@@ -582,7 +582,7 @@
 }
 .pc-quote__role {
   color: var(--pc-muted);
-  font-size: 0.9rem;
+  font-size: calc(0.9rem * var(--pc-ts, 1));
 }
 @container pc-site (min-width: 900px) {
   .pc-testimonials--cards .pc-quotes {
@@ -603,7 +603,7 @@
 }
 .pc-testimonials--spotlight .pc-quote:first-child blockquote p {
   font-family: var(--pc-font-head);
-  font-size: clamp(1.5rem, 1.1rem + 1.6cqi, 2.3rem);
+  font-size: calc(clamp(1.5rem, 1.1rem + 1.6cqi, 2.3rem) * var(--pc-ts, 1));
   line-height: 1.25;
   max-width: 28ch;
   margin-inline: auto;
@@ -656,7 +656,7 @@
 }
 .pc-plan__period {
   color: var(--pc-muted);
-  font-size: 0.95rem;
+  font-size: calc(0.95rem * var(--pc-ts, 1));
 }
 .pc-plan__features {
   display: grid;
@@ -731,14 +731,14 @@
   gap: 20px;
   padding: 22px 0;
   font-weight: 600;
-  font-size: 1.08rem;
+  font-size: calc(1.08rem * var(--pc-ts, 1));
 }
 .pc-faq__item summary::-webkit-details-marker {
   display: none;
 }
 .pc-faq__item summary::after {
   content: "+";
-  font-size: 1.4rem;
+  font-size: calc(1.4rem * var(--pc-ts, 1));
   line-height: 1;
   color: var(--pc-accent-text, var(--pc-accent));
   transition: transform 200ms ease;
@@ -1152,7 +1152,7 @@ a.pc-contact__value {
   text-align: center;
 }
 .pc-cta--plain .pc-h2 {
-  font-size: clamp(2.2rem, 1.5rem + 3cqi, 4rem);
+  font-size: calc(clamp(2.2rem, 1.5rem + 3cqi, 4rem) * var(--pc-hs, 1));
 }
 .pc-cta--plain .pc-intro {
   margin-inline: auto;
@@ -1212,7 +1212,7 @@ a.pc-contact__value {
     margin-left: 0;
   }
   .pc-nav--split .pc-brand {
-    font-size: 1.6rem;
+    font-size: calc(1.6rem * var(--pc-hs, 1));
   }
   .pc-nav--split .pc-nav__cta {
     justify-self: end;
@@ -1268,12 +1268,12 @@ a.pc-contact__value {
   align-items: center;
 }
 .pc-hero--text .pc-h1 {
-  font-size: clamp(3rem, 1.4rem + 7.4cqi, 7.2rem);
+  font-size: calc(clamp(3rem, 1.4rem + 7.4cqi, 7.2rem) * var(--pc-hs, 1));
   line-height: 0.98;
 }
 .pc-hero--text .pc-lead {
   max-width: 52ch;
-  font-size: 1.25rem;
+  font-size: calc(1.25rem * var(--pc-ts, 1));
 }
 .pc-hero--top-photo {
   padding-top: 0;
@@ -1450,10 +1450,10 @@ a.pc-contact__value {
   border-top: 1px solid var(--pc-line);
 }
 .pc-features--two-side .pc-h3 {
-  font-size: 1.5rem;
+  font-size: calc(1.5rem * var(--pc-hs, 1));
 }
 .pc-features--two-side .pc-body {
-  font-size: 1.08rem;
+  font-size: calc(1.08rem * var(--pc-ts, 1));
 }
 @container pc-site (min-width: 600px) {
   :is(.pc-features--centered, .pc-features--columns, .pc-features--filled) .pc-features__list {
@@ -1607,7 +1607,7 @@ a.pc-contact__value {
 }
 .pc-testimonials--big .pc-quote blockquote p {
   font-family: var(--pc-font-head);
-  font-size: clamp(1.5rem, 1.1rem + 1.7cqi, 2.4rem);
+  font-size: calc(clamp(1.5rem, 1.1rem + 1.7cqi, 2.4rem) * var(--pc-ts, 1));
   line-height: 1.28;
   max-width: 32ch;
   text-wrap: balance;
@@ -1900,7 +1900,7 @@ a.pc-contact__value {
   gap: 32px;
 }
 .pc-cta--left .pc-h2 {
-  font-size: clamp(2.2rem, 1.5rem + 3.4cqi, 4.4rem);
+  font-size: calc(clamp(2.2rem, 1.5rem + 3.4cqi, 4.4rem) * var(--pc-hs, 1));
   max-width: 18ch;
 }
 @container pc-site (min-width: 760px) {
@@ -1913,7 +1913,7 @@ a.pc-contact__value {
 
 /* footer */
 .pc-footer--big .pc-brand {
-  font-size: clamp(2.8rem, 1rem + 9cqi, 8.5rem);
+  font-size: calc(clamp(2.8rem, 1rem + 9cqi, 8.5rem) * var(--pc-hs, 1));
   line-height: 1;
   overflow-wrap: anywhere;
 }
@@ -1921,7 +1921,7 @@ a.pc-contact__value {
   padding-block: 22px;
 }
 .pc-footer--bar .pc-footer__brand .pc-body {
-  font-size: 0.9rem;
+  font-size: calc(0.9rem * var(--pc-ts, 1));
 }
 @container pc-site (min-width: 760px) {
   .pc-footer--big .pc-footer__grid,
@@ -2021,7 +2021,7 @@ a.pc-contact__value {
 }
 .pc-banner--small .pc-lead {
   margin-top: 10px;
-  font-size: 1.05rem;
+  font-size: calc(1.05rem * var(--pc-ts, 1));
 }
 :is(.pc-banner--large, .pc-banner--full) .pc-banner__title {
   font-size: clamp(2.4rem, 1.4rem + 4.4cqi, 5.2rem);
@@ -2097,12 +2097,12 @@ a.pc-contact__value {
   padding-block: calc(var(--band) / 14);
 }
 .pc-banner--strip .pc-banner__title {
-  font-size: 1.25rem;
+  font-size: calc(1.25rem * var(--pc-hs, 1));
 }
 .pc-banner--strip .pc-lead,
 .pc-banner--strip .pc-eyebrow {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: calc(0.95rem * var(--pc-ts, 1));
 }
 @container pc-site (min-width: 760px) {
   .pc-banner--box .pc-banner__copy {
@@ -2163,6 +2163,326 @@ a.pc-contact__value {
   }
   .pc-banner--strip .pc-banner__cta {
     margin: 0 0 0 auto;
+  }
+}
+
+/* --- a section's own design (sections/design.ts) ----------------------------------------------- */
+/* The owner asked for these by hand, so they win over every layout: hence !important. */
+.pc-sec[data-design~="bg"] {
+  position: relative;
+  isolation: isolate;
+}
+.pc-nav[data-design~="bg"] {
+  z-index: 5; /* its menu opens over the next section */
+}
+.pc-ground {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+.pc-ground img,
+.pc-ground i {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pc-sec[data-design~="bg"] .pc-feature__icon {
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  color: var(--pc-ink);
+}
+/* A button in the brand colour still shows on a background of the same colour. */
+.pc-sec[data-design~="bg"] .pc-btn--solid {
+  border-color: color-mix(in srgb, var(--pc-accent-ink) 45%, var(--pc-accent));
+}
+.pc-sec[data-design~="bg"] .pc-btn--line {
+  color: var(--pc-ink);
+  border-color: currentColor;
+}
+
+.pc-sec[data-design~="text"] {
+  color: var(--d-text) !important;
+  --pc-muted: var(--d-text) !important;
+}
+.pc-sec[data-design~="text"] :is(.pc-lead, .pc-intro, .pc-body, .pc-note, .pc-photo figcaption) {
+  color: var(--d-text) !important;
+}
+:is(.pc-features--grid-3, .pc-features--grid-2, .pc-features--filled)[data-design~="card"] .pc-feature,
+:is(.pc-testimonials--cards, .pc-testimonials--strip, .pc-testimonials--two)[data-design~="card"] .pc-quote figure,
+.pc-testimonials--spotlight[data-design~="card"] .pc-quote:not(:first-child) figure,
+.pc-testimonials--bubbles[data-design~="card"] .pc-quote blockquote,
+:is(.pc-pricing--cards, .pc-pricing--table, .pc-pricing--centered, .pc-pricing--filled)[data-design~="card"] .pc-plan,
+:is(.pc-faq--cards, .pc-faq--boxes)[data-design~="card"] .pc-faq__item,
+.pc-contact--boxes[data-design~="card"] .pc-contact__item,
+:is(.pc-hero--panel, .pc-hero--panel-center, .pc-hero--overlap)[data-design~="card"] .pc-hero__copy,
+.pc-hero--framed[data-design~="card"] .pc-hero__grid,
+.pc-banner--box[data-design~="card"] .pc-banner__copy,
+:is(.pc-cta--card, .pc-cta--filled, .pc-cta--outline)[data-design~="card"] .pc-cta__box,
+.pc-nav--pill[data-design~="card"] .pc-nav__bar {
+  background: var(--d-card) !important;
+  color: var(--d-card-ink) !important;
+  --pc-ink: var(--d-card-ink);
+  --pc-muted: var(--d-card-muted);
+  --pc-accent-text: var(--d-card-ink);
+}
+.pc-sec[data-design~="card"] .pc-feature__icon {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+/* Filled layouts colour what's inside to suit the accent; on the owner's colour it follows that. */
+.pc-pricing--filled[data-design~="card"] .pc-plan--featured .pc-plan__flag,
+.pc-pricing--filled[data-design~="card"] .pc-plan--featured .pc-btn,
+.pc-cta--filled[data-design~="card"] .pc-btn {
+  background: var(--d-card-ink);
+  border-color: var(--d-card-ink);
+  color: var(--d-card);
+}
+.pc-pricing--filled[data-design~="card"] .pc-plan--featured .pc-plan__features li::before {
+  border-color: var(--d-card-ink);
+}
+.pc-sec[data-design~="head"] :is(.pc-h1, .pc-h2, .pc-h3, .pc-brand) {
+  color: var(--d-head) !important;
+}
+.pc-sec[data-design~="size"] {
+  font-size: calc(17px * var(--pc-ts, 1));
+}
+
+.pc-sec[data-design~="align"] .pc-wrap {
+  text-align: var(--d-align);
+}
+.pc-sec[data-design~="align"]
+  :is(.pc-head, .pc-lead, .pc-intro, .pc-hero__copy, .pc-banner__copy, .pc-quote blockquote p, .pc-cta .pc-h2, .pc-plans, .pc-features__list, .pc-faq__list) {
+  margin-left: var(--d-ml) !important;
+  margin-right: var(--d-mr) !important;
+  text-align: var(--d-align) !important;
+}
+.pc-sec[data-design~="align"] .pc-actions {
+  justify-content: var(--d-align) !important;
+}
+.pc-sec[data-design~="align"] :is(.pc-feature, .pc-quote figure, .pc-plan, .pc-cta__box, .pc-contact__info, .pc-contact__item, .pc-footer__grid, .pc-footer__brand) {
+  justify-items: var(--d-align) !important;
+  text-align: var(--d-align) !important;
+}
+.pc-sec[data-design~="align"] :is(.pc-plan__price, .pc-footer__links, .pc-contact__item, .pc-contact__grid) {
+  justify-content: var(--d-align) !important;
+}
+.pc-sec[data-design~="align"] :is(.pc-contact__info, .pc-plan__cta, .pc-cta__box) > .pc-btn {
+  justify-self: var(--d-align) !important;
+}
+.pc-sec[data-design~="align"] .pc-form {
+  width: 100%;
+  text-align: left;
+}
+
+/* Phones get two thirds of the space, or a big number leaves a hole between sections. */
+.pc-sec[data-design~="top"]:not(.pc-banner, .pc-hero--full, .pc-hero--panel, .pc-hero--panel-center),
+.pc-sec[data-design~="top"] :is(.pc-banner__wrap, .pc-hero__over) {
+  padding-top: calc(var(--d-top) * var(--d-room, 0.66)) !important;
+}
+.pc-sec[data-design~="bottom"]:not(.pc-banner, .pc-hero--full, .pc-hero--panel, .pc-hero--panel-center),
+.pc-sec[data-design~="bottom"] :is(.pc-banner__wrap, .pc-hero__over) {
+  padding-bottom: calc(var(--d-bottom) * var(--d-room, 0.66)) !important;
+}
+.pc-sec[data-design~="height"] {
+  display: grid;
+  align-content: center;
+  min-height: min(var(--d-height), 1100px) !important;
+}
+:is(.pc-banner, .pc-hero--full, .pc-hero--panel, .pc-hero--panel-center)[data-design~="height"] {
+  align-content: stretch;
+}
+.pc-sec[data-design~="width"] .pc-wrap {
+  width: min(var(--d-width), 100% - 40px) !important;
+}
+
+.pc-sec[data-design~="gap"] :is(.pc-features__list, .pc-gallery__list, .pc-quotes, .pc-plans, .pc-faq__list, .pc-contact__grid) {
+  gap: var(--d-gap) !important;
+  column-gap: var(--d-gap) !important;
+}
+.pc-gallery--masonry[data-design~="gap"] .pc-photo {
+  margin-bottom: var(--d-gap) !important;
+}
+@container pc-site (max-width: 699.98px) {
+  .pc-sec[data-design~="cols-phone"] :is(.pc-features__list, .pc-gallery__list, .pc-quotes, .pc-plans, .pc-faq__list, .pc-contact__grid) {
+    display: grid !important;
+    grid-auto-flow: row !important;
+    grid-template-columns: repeat(var(--d-cols-phone), minmax(0, 1fr)) !important;
+    max-width: none;
+    overflow: visible;
+  }
+  /* Two across on a phone is about 165px each: icons go above the words, and padding shrinks. */
+  .pc-sec[data-design~="cols-phone-many"]:not([data-design~="gap"])
+    :is(.pc-features__list, .pc-quotes, .pc-plans, .pc-faq__list, .pc-contact__grid) {
+    column-gap: 16px !important;
+  }
+  .pc-sec[data-design~="cols-phone-many"] :is(.pc-feature, .pc-plan, .pc-faq__item, .pc-contact__item, .pc-quote > *) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  :is(.pc-features--steps, .pc-features--list, .pc-features--timeline, .pc-features--two-side)[data-design~="cols-phone-many"] .pc-feature,
+  .pc-pricing--list[data-design~="cols-phone-many"] .pc-plan {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .pc-pricing--list[data-design~="cols-phone-many"] .pc-plan__price {
+    justify-content: start;
+  }
+  .pc-features--timeline[data-design~="cols-phone-many"] .pc-feature::before {
+    display: none;
+  }
+  .pc-sec[data-design~="cols-phone-many"] .pc-contact__item {
+    display: grid;
+    gap: 8px;
+  }
+  .pc-faq--numbered[data-design~="cols-phone-many"] .pc-faq__item {
+    padding-left: 0;
+  }
+  .pc-faq--numbered[data-design~="cols-phone-many"] .pc-faq__item::before {
+    position: static;
+  }
+  :is(.pc-features--grid-3, .pc-features--grid-2, .pc-features--filled)[data-design~="cols-phone-many"] .pc-feature,
+  :is(.pc-pricing--cards, .pc-pricing--table, .pc-pricing--centered, .pc-pricing--filled)[data-design~="cols-phone-many"] .pc-plan,
+  :is(.pc-faq--cards, .pc-faq--boxes)[data-design~="cols-phone-many"] .pc-faq__item,
+  .pc-contact--boxes[data-design~="cols-phone-many"] .pc-contact__item {
+    padding-inline: 14px;
+  }
+  .pc-sec[data-design~="cols-phone-many"] .pc-plan .pc-btn {
+    padding-inline: 12px;
+  }
+}
+@container pc-site (min-width: 700px) {
+  .pc-sec[data-design] {
+    --d-room: 1;
+  }
+  .pc-sec[data-design~="width"] .pc-wrap {
+    width: min(var(--d-width), 100% - 64px) !important;
+  }
+  .pc-sec[data-design~="cols"] :is(.pc-features__list, .pc-gallery__list, .pc-quotes, .pc-plans, .pc-faq__list, .pc-contact__grid) {
+    display: grid !important;
+    grid-auto-flow: row !important;
+    grid-auto-rows: auto !important;
+    grid-template-columns: repeat(var(--d-cols), minmax(0, 1fr)) !important;
+    max-width: none;
+    overflow: visible;
+  }
+  /* Two or more columns: space between them, and rows that put things side by side stack instead. */
+  .pc-sec[data-design~="cols-many"]:not([data-design~="gap"])
+    :is(.pc-features__list, .pc-quotes, .pc-plans, .pc-faq__list, .pc-contact__grid) {
+    column-gap: 28px !important;
+  }
+  .pc-features--two-side[data-design~="cols-many"] .pc-feature,
+  .pc-testimonials--lines[data-design~="cols-many"] .pc-quote figure,
+  .pc-pricing--list[data-design~="cols-many"] .pc-plan {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    align-content: start;
+  }
+  .pc-pricing--list[data-design~="cols-many"] .pc-plan__price {
+    justify-content: start;
+  }
+  /* The details share their row with a photo or a form, so there's room for two at most. */
+  :is(.pc-contact--split, .pc-contact--photo-left, .pc-contact--form-side)[data-design~="cols-many"] .pc-contact__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  /* Layouts that make one item bigger, or move it, give way to an even grid. */
+  .pc-sec[data-design~="cols"] :is(.pc-photo, .pc-quote, .pc-feature, .pc-faq__item) {
+    grid-column: auto !important;
+    grid-row: auto !important;
+    translate: none;
+    margin-bottom: 0;
+  }
+  .pc-gallery--masonry[data-design~="cols"] .pc-gallery__list {
+    display: block !important;
+    columns: var(--d-cols);
+  }
+  .pc-gallery--masonry[data-design~="cols"] .pc-photo {
+    margin-bottom: 18px;
+  }
+  .pc-gallery--mosaic[data-design~="cols"]:not([data-design~="shape"]) .pc-img {
+    aspect-ratio: 4 / 3;
+  }
+  .pc-pricing--table[data-design~="cols"] .pc-plan {
+    grid-template-columns: 1fr;
+  }
+}
+
+.pc-sec[data-design~="shape"] .pc-img:not(.pc-hero__media .pc-img) {
+  aspect-ratio: var(--d-ratio) !important;
+  height: auto;
+  min-height: 0;
+}
+.pc-sec[data-design~="radius"] .pc-img:not(.pc-hero__media .pc-img, .pc-banner__media .pc-img) {
+  border-radius: var(--d-radius) !important;
+}
+.pc-sec[data-design~="focus"] .pc-img {
+  object-position: var(--d-focus);
+}
+
+.pc-sec[data-design~="btn-filled"] .pc-btn:not(.pc-btn--line) {
+  background: var(--d-btn) !important;
+  border-color: var(--d-btn) !important;
+  color: var(--d-btn-ink) !important;
+}
+.pc-sec[data-design~="btn-outline"] .pc-btn {
+  background: transparent !important;
+  border: 2px solid currentColor !important;
+  color: var(--d-btn) !important;
+}
+.pc-sec[data-design~="btn-link"] .pc-btn {
+  min-height: 0;
+  padding: 6px 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  color: var(--d-btn) !important;
+  text-decoration: underline;
+  text-underline-offset: 6px;
+}
+.pc-sec[data-design~="btn-shape"] .pc-btn {
+  border-radius: var(--d-btn-radius) !important;
+}
+.pc-sec[data-design~="btn-small"] .pc-btn {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 0.88rem;
+}
+.pc-sec[data-design~="btn-large"] .pc-btn {
+  min-height: 60px;
+  padding: 16px 34px;
+  font-size: 1.15rem;
+}
+
+.pc-sec[data-design~="hideKicker"] :is(.pc-kicker, .pc-eyebrow),
+.pc-sec[data-design~="hideHeading"] .pc-head .pc-h2,
+.pc-sec[data-design~="hideText"] :is(.pc-lead, .pc-intro, .pc-footer__brand .pc-body),
+.pc-sec[data-design~="hideButtons"] :is(.pc-actions, .pc-btn:not(.pc-form .pc-btn)),
+.pc-sec[data-design~="hidePhotos"] :is(.pc-hero__side, .pc-hero__wide, .pc-hero__top, .pc-hero__under, .pc-hero__media, .pc-contact__img),
+.pc-sec[data-design~="hideIcons"] .pc-feature__icon,
+.pc-sec[data-design~="hidePrices"] .pc-meta,
+.pc-sec[data-design~="hideCaptions"] figcaption {
+  display: none !important;
+}
+.pc-sec[data-design~="hidePhotos"] :is(.pc-hero__grid, .pc-contact__split) {
+  grid-template-columns: 1fr;
+}
+/* These put the icon in a column of its own; without it the words take the whole row. */
+:is(.pc-features--steps, .pc-features--list, .pc-features--timeline)[data-design~="hideIcons"] .pc-feature {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pc-features--timeline[data-design~="hideIcons"] .pc-feature::before {
+  display: none;
+}
+/* In the editor a hidden section stays in place, faded, so it can be found and brought back. */
+@container pc-site (max-width: 699.98px) {
+  .pc-sec[data-design~="hidePhone"]:not(.pc-frame *) {
+    display: none !important;
+  }
+}
+@container pc-site (min-width: 700px) {
+  .pc-sec[data-design~="hideDesktop"]:not(.pc-frame *) {
+    display: none !important;
   }
 }
 

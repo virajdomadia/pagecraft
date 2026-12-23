@@ -27,6 +27,23 @@ export const ATOMIC_KEYS = new Set([
   "radius",
   "accent",
   "background",
+  // a section's own design (sections/design.ts)
+  "bg",
+  "bgDirection",
+  "bgTint",
+  "bgFocus",
+  "align",
+  "photoShape",
+  "photoFocus",
+  "btnStyle",
+  "btnShape",
+  "btnSize",
+  "bgColour",
+  "bgColour2",
+  "headColour",
+  "textColour",
+  "cardColour",
+  "btnColour",
   "og_image",
 ]);
 
