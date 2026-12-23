@@ -38,6 +38,12 @@ describe("a section's own design", () => {
     expect(drawDesign({ bg: "colour", bgColour: "#ffffff" }, "hero", "full").tokens).toBeUndefined();
   });
 
+  it("cards on a fade take the end that is easier to read on", () => {
+    const vars = (bgColour: string, bgColour2: string) => drawDesign({ bg: "fade", bgColour, bgColour2 }, "features", "grid-3").style as Record<string, string>;
+    expect(vars("#ebe5dc", "#c5acdb")["--pc-bg"]).toBe("#ebe5dc");
+    expect(vars("#7c3aed", "#1e1b4b")["--pc-surface"]).toBe("#1e1b4b");
+  });
+
   it("a colour that isn't one never reaches the page", () => {
     const bad = "red;}body{display:none" as string;
     expect(JSON.stringify(drawDesign({ bg: "colour", bgColour: bad, headColour: bad, textColour: bad, cardColour: bad, btnColour: bad }, "hero", "split"))).not.toContain("display");

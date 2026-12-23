@@ -179,7 +179,11 @@ export function groundPalette(colours: string[]): Palette {
   const worst = (pole: string) => Math.min(...colours.map((c) => contrast(pole, c)));
   const pole = worst("#000000") >= worst("#ffffff") ? "#000000" : "#ffffff";
   const hardest = colours.reduce((a, b) => (contrast(pole, b) < contrast(pole, a) ? b : a));
-  return customPalette(pole, hardest, pole);
+  const palette = customPalette(pole, hardest, pole);
+  if (colours.length < 2) return palette;
+  // On a fade, cards take the end that is easiest to read on.
+  const easiest = colours.reduce((a, b) => (contrast(pole, b) > contrast(pole, a) ? b : a));
+  return { ...palette, bg: easiest, surface: easiest };
 }
 
 export const paletteOf = (theme: Theme): Palette =>

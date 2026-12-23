@@ -5,7 +5,7 @@ import { ColourInput } from "@/components/editor/ColourInput";
 import { ImageField } from "@/components/editor/ImageField";
 import type { Json, roots, SectionJson } from "@/lib/doc/model";
 import { replaceDesign, setDesign } from "@/lib/doc/ops";
-import { normaliseTheme, paletteOf } from "@/lib/themes";
+import { mix, normaliseTheme, paletteOf } from "@/lib/themes";
 import { DEFAULT_SHADE, type Design, DESIGN_FLAGS, DESIGN_RANGES, type DesignKey, ground, HIDEABLE, offers, reads, takesBackground } from "@/sections/design";
 import type { SectionType } from "@/sections/types";
 
@@ -43,11 +43,21 @@ export function DesignPanel({ section, siteId, theme, change }: { section: Secti
   const choice = (key: DesignKey, label: string, options: [string, string][]) => (
     <Choice label={label} options={options} value={String(d[key] || "")} onChange={(v) => set({ [key]: v || undefined })} />
   );
+  const count = (key: "cols" | "colsPhone", label: string) => (
+    <Choice
+      label={label}
+      options={Array.from({ length: DESIGN_RANGES[key][1] }, (_, i) => [String(i + 1), String(i + 1)])}
+      value={String(d[key] ?? "")}
+      onChange={(v) => set({ [key]: v ? Number(v) : undefined })}
+    />
+  );
   const hex = (key: "bgColour" | "bgColour2" | "headColour" | "textColour" | "cardColour" | "btnColour", label: string, shown: string, hint?: string) => (
     <ColourInput label={label} hint={hint} value={d[key] ?? ""} shown={shown} onChange={(v) => set({ [key]: v })} onAuto={() => set({ [key]: undefined })} />
   );
 
   const under = (own ? ground(d) : undefined) ?? [section.props.tone === "accent" ? p.accent : section.props.tone === "surface" ? p.surface : p.bg];
+  // Two ends so far apart that neither black nor white reads on both.
+  const torn = under.length > 1 && Math.max(reads("#000000", under), reads("#ffffff", under)) < 4.5;
   const faint = own && ((d.headColour && reads(d.headColour, under) < 3) || (d.textColour && reads(d.textColour, under) < 4.5));
   const flags = HIDEABLE[section.type as SectionType] ?? [];
 
@@ -68,7 +78,7 @@ export function DesignPanel({ section, siteId, theme, change }: { section: Secti
                   bg: v || undefined,
                   // Start from the site's own colours, so choosing a fill never jumps to something odd.
                   ...((v === "colour" || v === "fade") && !d.bgColour ? { bgColour: p.surface } : {}),
-                  ...(v === "fade" && !d.bgColour2 ? { bgColour2: p.accent } : {}),
+                  ...(v === "fade" && !d.bgColour2 ? { bgColour2: mix(p.surface, p.accent, 0.3) } : {}),
                 })
               }
             />
@@ -76,6 +86,11 @@ export function DesignPanel({ section, siteId, theme, change }: { section: Secti
             {d.bg === "fade" && (
               <>
                 <ColourInput label="To" value={d.bgColour2 ?? ""} shown={p.accent} onChange={(v) => set({ bgColour2: v })} />
+                {torn && !d.textColour && (
+                  <p role="status" className="rounded-[3px] border border-coral/40 bg-coral/10 px-2.5 py-2 text-xs text-coral-ink">
+                    These two colours are far apart, so some text may be hard to read. Two light or two dark colours work best.
+                  </p>
+                )}
                 {choice("bgDirection", "Direction", [["down", "Down"], ["right", "Across"], ["diagonal", "Corner"]])}
               </>
             )}
@@ -117,8 +132,8 @@ export function DesignPanel({ section, siteId, theme, change }: { section: Secti
 
       {can.grid && (
         <Group title="Columns">
-          {slider("cols", "On computers", 3)}
-          {slider("colsPhone", "On phones", 1)}
+          {count("cols", "On computers")}
+          {count("colsPhone", "On phones")}
         </Group>
       )}
 
@@ -154,7 +169,7 @@ export function DesignPanel({ section, siteId, theme, change }: { section: Secti
           type="button"
           disabled={!section.props.design}
           onClick={() => {
-            localStorage.setItem(COPIED, JSON.stringify(d));
+            localStorage.setItem(COPIED, JSON.stringify({ siteId, design: d }));
             setCopied(true);
           }}
           className="rounded-[3px] border border-line bg-paper px-3 py-2 text-xs font-semibold hover:border-guide disabled:opacity-50"
@@ -166,9 +181,11 @@ export function DesignPanel({ section, siteId, theme, change }: { section: Secti
           onClick={() => {
             const saved = localStorage.getItem(COPIED);
             if (!saved) return;
-            // A photo belongs to the site it was uploaded to, so only template photos travel.
-            const { bgPhoto, ...rest } = JSON.parse(saved) as Design;
-            const look = bgPhoto?.url.startsWith("/templates/") ? { ...rest, bgPhoto } : rest;
+            // A photo belongs to the site it was uploaded to, so to another site only template photos travel.
+            const from = JSON.parse(saved) as { siteId?: string; design?: Design };
+            const { bgPhoto, ...rest } = from.design ?? {};
+            const travels = bgPhoto && (from.siteId === siteId || bgPhoto.url.startsWith("/templates/"));
+            const look = travels ? { ...rest, bgPhoto } : rest;
             change((r) => replaceDesign(r, section.id, look as Record<string, Json>));
           }}
           className="rounded-[3px] border border-line bg-paper px-3 py-2 text-xs font-semibold hover:border-guide"
@@ -265,6 +282,8 @@ function Slider({
         step={step}
         value={value ?? start}
         onChange={(e) => onChange(Number(e.target.value))}
+        // Pressing the handle where it rests changes nothing, yet it means "this much, please".
+        onPointerUp={(e) => value === null && onChange(Number(e.currentTarget.value))}
         className={`mt-1 block w-full accent-[#4338CA] ${value === null ? "opacity-50" : ""}`}
       />
     </div>
