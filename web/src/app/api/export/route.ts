@@ -4,7 +4,8 @@ import { createElement as h } from "react";
 import { NextResponse } from "next/server";
 import { Badge } from "@/components/renderer/Badge";
 import type { SiteContent } from "@/lib/doc/model";
-import { FONT_FILES, fontVars, pairVars } from "@/lib/font-pairs";
+import { FONT_FILES, fontVars } from "@/lib/font-pairs";
+import { faceCss, fontFaces, textTokens, usedFonts } from "@/lib/fonts";
 import { secretOk } from "@/lib/secret";
 import { normaliseTheme, paletteOf, themeVars } from "@/lib/themes";
 import { withoutBlanks } from "@/sections/blank";
@@ -14,7 +15,7 @@ import { isSectionType, REGISTRY } from "@/sections/registry";
  * D3, static export (04 §12b): the API sends `{ secret, content, seo, badge, url }` with every
  * image already rewritten to `images/…`; this renders the same section components the published
  * page uses (SiteRenderer's markup, minus next/font, which doesn't run in a route) to `index.html`, and returns it with one `styles.css` (Tailwind's preflight + the site
- * stylesheet + the pair's @font-face rules) and the two font files. The API zips it.
+ * stylesheet + @font-face rules for the site's two fonts) and their files. The API zips it.
  */
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -79,7 +80,7 @@ export async function POST(request: Request) {
       null,
       h(
         "main",
-        { className: "pc-site", style: { ...themeVars(theme), ...fontVars(theme.fonts) } },
+        { className: "pc-site", style: { ...fontVars(theme.fonts), ...themeVars(theme) }, "data-text": textTokens(theme) },
         sections.map((s, i) =>
           isSectionType(s.type)
             ? h(REGISTRY[s.type].Component, { key: s.id, id: s.id, variant: s.variant, props: s.props, priority: i === firstVisual })
@@ -92,7 +93,9 @@ export async function POST(request: Request) {
   );
   const html = `<!doctype html>${renderToStaticMarkup(page)}`;
 
-  const vars = pairVars(theme.fonts);
+  // Fonts from the pairs live in src/assets/fonts behind a variable; the rest in public/fonts.
+  const used = usedFonts(theme);
+  const vars = [...new Set([used.head, used.body])].map((k) => `--pcf-${k}`).filter((v) => v in FONT_FILES);
   const fonts: Record<string, string> = {};
   const faces: string[] = [];
   for (const v of vars) {
@@ -101,11 +104,15 @@ export async function POST(request: Request) {
     const family = `pc${v.slice(5)}`; // --pcf-inter → pc-inter
     faces.push(`@font-face{font-family:"${family}";src:url("fonts/${file}") format("woff2");font-weight:${weight};font-display:swap}`);
   }
+  for (const f of fontFaces(theme)) {
+    fonts[`fonts/${f.file}`] = (await read(`public/fonts/${f.file}`)).toString("base64");
+    faces.push(faceCss([f], "fonts/"));
+  }
   const css = [
     (await read("node_modules/tailwindcss/preflight.css")).toString(),
     "html{-webkit-text-size-adjust:100%}body{margin:0;-webkit-font-smoothing:antialiased}",
     faces.join("\n"),
-    `.pc-site{${vars.map((v) => `${v}:"pc${v.slice(5)}"`).join(";")}}`,
+    vars.length ? `.pc-site{${vars.map((v) => `${v}:"pc${v.slice(5)}"`).join(";")}}` : "",
     (await read("src/sections/site.css")).toString(),
   ].join("\n");
   return NextResponse.json({ html, css, fonts });

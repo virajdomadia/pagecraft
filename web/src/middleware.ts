@@ -64,5 +64,5 @@ export function middleware(request: NextRequest) {
 export const config = {
   // Everything except static files and Vercel's own paths (`/_vercel/*`: Web Analytics, Speed Insights);
   // the host rewrite has to see `/` and page paths.
-  matcher: ["/((?!_vercel/|_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|robots.txt|sitemap.xml).*)"],
+  matcher: ["/((?!_vercel/|_next/static|_next/image|fonts/|favicon.ico|icon.svg|apple-icon.png|robots.txt|sitemap.xml).*)"],
 };

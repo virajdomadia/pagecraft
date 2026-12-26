@@ -32,6 +32,13 @@ ATOMIC_KEYS = frozenset(
         "radius",
         "accent",
         "background",
+        # the whole site's text (app.sections.Theme)
+        "headFont",
+        "bodyFont",
+        "typeSize",
+        "headWeight",
+        "headCase",
+        "lineSpace",
         # a section's own design (app.sections.Design)
         "bg",
         "bgDirection",

@@ -27,6 +27,13 @@ export const ATOMIC_KEYS = new Set([
   "radius",
   "accent",
   "background",
+  // the whole site's text (lib/fonts.ts)
+  "headFont",
+  "bodyFont",
+  "typeSize",
+  "headWeight",
+  "headCase",
+  "lineSpace",
   // a section's own design (sections/design.ts)
   "bg",
   "bgDirection",

@@ -32,7 +32,3 @@ export const FONT_FILES: Record<string, { file: string; weight: string }> = {
   "--pcf-cormorant": { file: "cormorant-500-600.woff2", weight: "500 600" },
   "--pcf-manrope": { file: "manrope-400-800.woff2", weight: "400 800" },
 };
-
-export function pairVars(pair: FontPairKey): string[] {
-  return [PAIR_VARS[pair].head, PAIR_VARS[pair].body];
-}

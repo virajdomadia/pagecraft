@@ -1,3 +1,5 @@
+import { normaliseText, type TextTheme, textVars } from "@/lib/fonts";
+
 /**
  * Site themes (R3): 8 palettes (or the owner's own colours) × 6 font pairs × 3 radii. A theme is applied as CSS variables on
  * the site root, so a palette change re-renders every section with no per-section work. Every
@@ -73,7 +75,7 @@ export const RADIUS_PX: Record<Radius, { box: string; button: string }> = {
 };
 
 /** `accent` and `background` count only while `palette` is "custom". */
-export type Theme = { palette: PaletteKey | "custom"; fonts: FontPairKey; radius: Radius; accent?: string; background?: string };
+export type Theme = { palette: PaletteKey | "custom"; fonts: FontPairKey; radius: Radius; accent?: string; background?: string } & TextTheme;
 
 const COLOUR_RE = /^#[0-9A-Fa-f]{6}$/;
 export const isColour = (v: unknown): v is string => typeof v === "string" && COLOUR_RE.test(v);
@@ -89,11 +91,12 @@ export function normaliseTheme(theme: Partial<Record<keyof Theme, unknown>> | un
     ? (theme!.fonts as FontPairKey)
     : DEFAULT_THEME.fonts;
   const radius = RADII.includes(theme?.radius as Radius) ? (theme!.radius as Radius) : DEFAULT_THEME.radius;
-  if (own) return { palette: "custom", fonts, radius, accent: theme!.accent as string, background: theme!.background as string };
-  return { palette, fonts, radius };
+  const text = normaliseText(theme);
+  if (own) return { palette: "custom", fonts, radius, ...text, accent: theme!.accent as string, background: theme!.background as string };
+  return { palette, fonts, radius, ...text };
 }
 
-/** The CSS variables a site root carries. Font families come from lib/site-fonts.ts. */
+/** The CSS variables a site root carries. Spread after a pair's `fontVars`: an owner's own fonts win. */
 export function themeVars(theme: Theme): Record<string, string> {
   const p = paletteOf(theme);
   const r = RADIUS_PX[theme.radius];
@@ -109,6 +112,7 @@ export function themeVars(theme: Theme): Record<string, string> {
     "--pc-radius": r.box,
     "--pc-btn-radius": r.button,
     "--pc-head-transform": FONT_PAIRS[theme.fonts].uppercase ? "uppercase" : "none",
+    ...textVars(theme),
   };
 }
 

@@ -1,5 +1,6 @@
 import * as Y from "yjs";
 import { getAt, type Json, type Path, type roots, type SectionJson, setField, type SiteContent, toY, withFreshIds } from "@/lib/doc/model";
+import type { TextKey } from "@/lib/fonts";
 
 /**
  * Document operations. Every one runs inside the caller's `change(...)` transaction (origin
@@ -104,15 +105,17 @@ export function replaceDesign(r: Roots, id: string, design?: Record<string, Json
   else props.delete("design");
 }
 
-export type ThemeKey = "palette" | "fonts" | "radius" | "accent" | "background";
+export type ThemeKey = "palette" | "fonts" | "radius" | "accent" | "background" | TextKey;
 
+/** An empty value is Auto: the key goes, so the theme is as if it was never set. */
 export function setTheme(r: Roots, key: ThemeKey, value: string): void {
   let theme = r.site.get("theme");
   if (!(theme instanceof Y.Map)) {
     theme = new Y.Map();
     r.site.set("theme", theme);
   }
-  (theme as Y.Map<unknown>).set(key, value);
+  if (value) (theme as Y.Map<unknown>).set(key, value);
+  else (theme as Y.Map<unknown>).delete(key);
 }
 
 export function setSeo(r: Roots, seo: { title: string; description: string; og_image: string }): void {

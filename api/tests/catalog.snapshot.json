@@ -18,6 +18,63 @@
     "spacegrotesk-inter",
     "cormorant-manrope"
   ],
+  "text": {
+    "headFont": [
+      "fraunces",
+      "playfair",
+      "dmserif",
+      "cormorant",
+      "lora",
+      "tiro",
+      "inter",
+      "dmsans",
+      "manrope",
+      "grotesk",
+      "poppins",
+      "hind",
+      "karla",
+      "nunito",
+      "quicksand",
+      "baloo2",
+      "mukta",
+      "oswald",
+      "bebas",
+      "anton",
+      "caveat",
+      "kalam"
+    ],
+    "bodyFont": [
+      "lora",
+      "tiro",
+      "inter",
+      "dmsans",
+      "manrope",
+      "poppins",
+      "hind",
+      "karla",
+      "nunito",
+      "quicksand",
+      "baloo2",
+      "mukta",
+      "kalam"
+    ],
+    "typeSize": [
+      "small",
+      "large"
+    ],
+    "headWeight": [
+      "light",
+      "bold"
+    ],
+    "headCase": [
+      "typed",
+      "capitals"
+    ],
+    "lineSpace": [
+      "tight",
+      "airy"
+    ]
+  },
   "radii": [
     "sharp",
     "soft",

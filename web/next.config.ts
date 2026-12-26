@@ -6,7 +6,7 @@ const isDev = process.env.NODE_ENV === "development";
 
 /*
  * One policy for the whole origin: landing, studio and published sites. No third-party scripts,
- * styles, fonts (next/font self-hosts every pair) or frames. 'unsafe-inline' for scripts covers
+ * styles, fonts (all self-hosted) or frames. 'unsafe-inline' for scripts covers
  * Next's inline hydration payload and the JSON-LD block; no remote script origin is allowed, so
  * an injected <script src> loads nothing. Images: this origin (template photos, /api/media
  * uploads) and the Vercel Blob store once F3's token is set.
@@ -43,13 +43,17 @@ const nextConfig: NextConfig = {
   images: { unoptimized: true },
   // The static export (app/api/export) reads these at runtime to build styles.css and fonts/.
   outputFileTracingIncludes: {
-    "/api/export": ["./src/sections/site.css", "./src/assets/fonts/*.woff2", "./node_modules/tailwindcss/preflight.css"],
+    "/api/export": ["./src/sections/site.css", "./src/assets/fonts/*.woff2", "./public/fonts/*.woff2", "./node_modules/tailwindcss/preflight.css"],
   },
   async headers() {
     // Not `/api/*`: the rewrite hands those to the API, which sets its own headers.
     // `X-Robots-Tag` (2026-12-13): kept out of search on purpose, images and published sites
     // included — see app/robots.ts.
-    return [{ source: "/((?!api/).*)", headers: [...securityHeaders, { key: "X-Robots-Tag", value: "noindex, nofollow" }] }];
+    return [
+      { source: "/((?!api/).*)", headers: [...securityHeaders, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      // public/fonts never change under the same name: a changed font gets a new one.
+      { source: "/fonts/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+    ];
   },
   async redirects() {
     // Swagger UI through the rewrite would fetch /openapi.json from this origin and 404.

@@ -220,7 +220,7 @@ function Group({ title, open = false, children }: { title: string; open?: boolea
 }
 
 /** `auto`: the label of the "leave it to us" option, or null when there is always a choice. */
-function Choice({ label, options, value, onChange, auto = "Auto" }: { label: string; options: [string, string][]; value: string; onChange: (v: string) => void; auto?: string | null }) {
+export function Choice({ label, options, value, onChange, auto = "Auto" }: { label: string; options: [string, string][]; value: string; onChange: (v: string) => void; auto?: string | null }) {
   const all = auto === null ? options : [["", auto] as [string, string], ...options];
   return (
     <fieldset className="min-w-0">
