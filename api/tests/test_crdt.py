@@ -135,3 +135,22 @@ def test_an_update_with_missing_dependencies_is_detected() -> None:
     assert crdt.missing_dependencies(crdt.load(snapshot, [u2]), u2)
     assert not crdt.missing_dependencies(crdt.load(snapshot, [u1, u2]), u2)
     assert not crdt.missing_dependencies(crdt.load(snapshot, [u1, u2]), u1)  # a re-send
+
+
+def test_two_people_saving_the_first_style_keep_both() -> None:
+    """The list is a root type, so neither side's first style replaces the other's; and a
+    document without any reads exactly as it did before saved styles existed."""
+    base = crdt.build_update(CONTENT)
+    assert crdt.export(crdt.load(base)) == CONTENT
+    a, b = crdt.load(base), crdt.load(base)
+    before_a, before_b = a.get_state(), b.get_state()
+    crdt.saved_styles(a).append(crdt.to_y({"id": "i_a", "name": "Asha", "design": {}}))
+    crdt.saved_styles(b).append(crdt.to_y({"id": "i_b", "name": "Ravi", "design": {"cols": 2}}))
+    ua, ub = a.get_update(before_a), b.get_update(before_b)
+    a.apply_update(ub)
+    b.apply_update(ua)
+    assert crdt.export(a) == crdt.export(b)
+    assert {s["name"] for s in crdt.export(a)["site"]["styles"]} == {"Asha", "Ravi"}
+    # Kept through compaction, and through a copy of the site.
+    assert crdt.export(crdt.load(crdt.compact(base, [ua, ub]))) == crdt.export(a)
+    assert crdt.export(crdt.build_doc(crdt.export(a))) == crdt.export(a)

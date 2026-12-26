@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { ColourInput } from "@/components/editor/ColourInput";
 import { EdgesPanel } from "@/components/editor/EdgesPanel";
 import { ImageField } from "@/components/editor/ImageField";
+import { type LooksContext, LooksPanel } from "@/components/editor/LooksPanel";
 import { MovementGroup } from "@/components/editor/MovementGroup";
 import type { Json, roots, SectionJson } from "@/lib/doc/model";
 import { replaceDesign, setDesign } from "@/lib/doc/ops";
@@ -34,7 +35,7 @@ const FLAG_LABELS: Partial<Record<(typeof DESIGN_FLAGS)[number], string>> = {
 const FOCUS: [string, string][] = [["center", "Middle"], ["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]];
 
 /** How this one section looks (sections/design.ts). Nothing here has to be touched: all of it starts on Auto. */
-export function DesignPanel({ section, siteId, theme, change, near }: { section: SectionJson; siteId: string; theme: Record<string, unknown> | undefined; change: Change; near?: Near }) {
+export function DesignPanel({ section, siteId, theme, change, near, looks }: { section: SectionJson; siteId: string; theme: Record<string, unknown> | undefined; change: Change; near?: Near; looks: LooksContext }) {
   const d = (section.props.design ?? {}) as Design;
   const can = offers(section.type);
   const p = paletteOf(normaliseTheme(theme));
@@ -69,6 +70,8 @@ export function DesignPanel({ section, siteId, theme, change, near }: { section:
   return (
     <div className="grid gap-2 p-4">
       <p className="mb-1 text-xs text-ink-2">Everything starts on Auto and follows your site&apos;s colours. Change only what you want.</p>
+
+      <LooksPanel section={section} theme={theme} {...looks} />
 
       <Group title="Background" open>
         {own ? (

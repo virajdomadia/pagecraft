@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { AiContext, AiRewrite } from "@/components/editor/AiRewrite";
 import { DesignPanel, type Near } from "@/components/editor/DesignPanel";
+import type { LooksContext } from "@/components/editor/LooksPanel";
 import { ImageField } from "@/components/editor/ImageField";
 import { Thumb } from "@/components/editor/Thumb";
 import type { Json, Path, roots, SectionJson } from "@/lib/doc/model";
@@ -31,6 +32,7 @@ export function Inspector({
   tab,
   onTab,
   near,
+  looks,
 }: {
   section: SectionJson;
   siteId: string;
@@ -39,6 +41,7 @@ export function Inspector({
   tab: "content" | "design";
   onTab: (tab: "content" | "design") => void;
   near?: Near;
+  looks: LooksContext;
   ai: boolean;
   change: Change;
   onDuplicate: () => void;
@@ -68,7 +71,7 @@ export function Inspector({
       ))}
     </div>
     {tab === "design" ? (
-      <DesignPanel section={section} siteId={siteId} theme={theme} change={change} near={near} />
+      <DesignPanel section={section} siteId={siteId} theme={theme} change={change} near={near} looks={looks} />
     ) : (
     <div className="grid gap-5 p-4">
       <header>

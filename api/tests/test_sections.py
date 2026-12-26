@@ -8,8 +8,16 @@ from pathlib import Path
 import pytest
 
 from app.models import TEMPLATE_KEYS
-from app.sections import THEME_TEXT, ContentError, catalog_summary, validate_content
+from app.sections import (
+    MAX_STYLES,
+    THEME_TEXT,
+    ContentError,
+    catalog_summary,
+    shape_problem,
+    validate_content,
+)
 from app.services import crdt
+from app.services.export import image_urls, rewrite, without_styles
 from app.services.templates import load_templates, template
 
 SNAPSHOT = Path(__file__).with_name("catalog.snapshot.json")
@@ -113,6 +121,58 @@ def test_a_sections_own_design_is_stored_only_when_it_says_something() -> None:
         hero["props"]["design"] = bad
         with pytest.raises(ContentError):
             validate_content(content)
+
+
+def test_saved_styles_travel_with_the_document() -> None:
+    plain = _cafe()
+    assert "styles" not in validate_content(plain)["site"]
+    plain["site"]["styles"] = []
+    assert "styles" not in validate_content(plain)["site"]
+    assert shape_problem(_cafe()) is None
+
+    content = _cafe()
+    photo = {"bg": "photo", "bgPhoto": {"url": "/templates/cafe/beans.jpg"}, "bgShade": 40}
+    content["site"]["styles"] = [
+        {"id": "i_a", "name": "Dark one", "design": {"bg": "colour", "bgColour": "#112233"}},
+        {"id": "i_b", "name": "Tinted", "tone": "surface", "design": {}},
+        {"id": "i_c", "name": "Photo", "design": photo},
+    ]
+    assert crdt.export(crdt.load(crdt.build_update(content))) == content
+    assert validate_content(content)["site"] == content["site"]
+    assert shape_problem(content) is None
+
+    good = content["site"]["styles"][0]
+    for bad in (
+        good | {"name": "x" * 41},
+        good | {"id": "no spaces"},
+        good | {"tone": "loud"},
+        good | {"design": {"headColour": "red"}},
+        good | {"design": {"bgPhoto": {"url": "https://evil.example/x.jpg"}}},
+        good | {"extra": 1},
+    ):
+        content["site"]["styles"] = [bad]
+        with pytest.raises(ContentError):
+            validate_content(content)
+    # Two people saving at once may go over the editor's limit; that never stops a publish.
+    content["site"]["styles"] = [good | {"id": f"i_{n}"} for n in range(MAX_STYLES + 1)]
+    assert len(validate_content(content)["site"]["styles"]) == MAX_STYLES + 1
+
+    for broken in ({}, [1], [{"id": "i_a", "name": "x"}], [good] * (2 * MAX_STYLES + 1)):
+        content["site"]["styles"] = broken
+        assert shape_problem(content)
+
+
+def test_a_saved_styles_photo_is_found_after_the_pages_own() -> None:
+    content = _cafe()
+    on_page = image_urls(content)
+    own = "/api/media/9b2e4c1a-0000-4000-8000-000000000000.jpg"
+    content["site"]["styles"] = [
+        {"id": "i_a", "name": "Photo", "design": {"bg": "photo", "bgPhoto": {"url": own}}}
+    ]
+    assert image_urls(content) == [*on_page, own]
+    moved = rewrite(content, lambda u: "images/9.jpg" if u == own else u)
+    assert moved["site"]["styles"][0]["design"]["bgPhoto"]["url"] == "images/9.jpg"
+    assert without_styles(content) == _cafe()
 
 
 def _strings(value):  # type: ignore[no-untyped-def]

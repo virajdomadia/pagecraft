@@ -45,7 +45,8 @@ IMAGE_BUDGET = 3 * 1024 * 1024 + 512 * 1024
 
 
 def image_urls(content: Any) -> list[str]:
-    """Every image field's URL, in page order, once each."""
+    """Every image field's URL, in page order, once each. Saved styles come last: a photo the
+    page doesn't show must not take the room of one it does."""
     found: dict[str, None] = {}
 
     def walk(value: Any) -> None:
@@ -60,8 +61,17 @@ def image_urls(content: Any) -> list[str]:
             for v in value:
                 walk(v)
 
+    walk(without_styles(content))
     walk(content)
     return list(found)
+
+
+def without_styles(content: Any) -> Any:
+    """The document as the page shows it: saved styles are for the editor."""
+    if not (isinstance(content, dict) and isinstance(content.get("site"), dict)):
+        return content
+    site = {k: v for k, v in content["site"].items() if k != "styles"}
+    return {**content, "site": site}
 
 
 def rewrite(content: Any, new: Callable[[str], str]) -> Any:
@@ -182,18 +192,20 @@ async def files(
     out: dict[str, bytes] = {}
     names: dict[str, str] = {}
     room, linked = IMAGE_BUDGET, 0
+    shown = without_styles(content)
+    on_page = set(image_urls(shown))
     import httpx
 
     async with httpx.AsyncClient(transport=TRANSPORT, timeout=TIMEOUT) as client:
         for image in image_urls(content):
             got = await fetch(db, client, image, site.id, settings)
             if got is not None and len(got[0]) > room:
-                linked += 1
+                linked += image in on_page
             elif got is not None:
                 room -= len(got[0])
                 path = f"images/{len(names) + 1}.{got[1]}"
                 names[image], out[path] = path, got[0]
-        page = rewrite(content, lambda u: names.get(u, web + u if u.startswith("/") else u))
+        page = rewrite(shown, lambda u: names.get(u, web + u if u.startswith("/") else u))
         body = {
             "secret": settings.revalidate_secret.get_secret_value(),
             "content": page,

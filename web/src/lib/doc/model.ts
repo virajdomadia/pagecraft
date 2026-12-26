@@ -1,12 +1,16 @@
 import * as Y from "yjs";
 
 /**
- * The site document (04 §2) — the same two roots and the same JSON → Yjs rule as
+ * The site document (04 §2) — the same roots and the same JSON → Yjs rule as
  * api/app/services/crdt.py, so a template built by pycrdt opens here and an edit made here
  * exports there:
  *
  * - `site`     Y.Map  { name: Y.Text, theme: Y.Map, seo: Y.Map }
  * - `sections` Y.Array<Y.Map { id, type, variant, props: Y.Map }>
+ * - `styles`   Y.Array<Y.Map { id, name, tone?, design: Y.Map }>, the owner's saved styles. JSON
+ *   carries them as `site.styles`, and only when there are any. They are a root of their own, not
+ *   a key of `site`: two people each saving the first style would otherwise both create the list,
+ *   and one of the two lists would win.
  *
  * Objects → Y.Map, arrays → Y.Array, strings → Y.Text (character merge for anything a person
  * types) except ATOMIC_KEYS, whose strings stay plain values (last writer wins for a variant or
@@ -75,8 +79,9 @@ export const LOAD = Symbol("pc-load");
 
 export type Json = string | number | boolean | null | Json[] | { [k: string]: Json };
 export type SectionJson = { id: string; type: string; variant: string; props: Record<string, Json> };
+export type SavedStyle = { id: string; name: string; tone?: string; design: Record<string, Json> };
 export type SiteContent = {
-  site: { name: string; theme: Record<string, string>; seo: Record<string, string> } & Record<string, Json>;
+  site: { name: string; theme: Record<string, string>; seo: Record<string, string>; styles?: SavedStyle[] } & Record<string, Json>;
   sections: SectionJson[];
 };
 
@@ -99,19 +104,25 @@ export function roots(doc: Y.Doc) {
   return {
     site: doc.getMap<unknown>("site"),
     sections: doc.getArray<Y.Map<unknown>>("sections"),
+    styles: doc.getArray<Y.Map<unknown>>("styles"),
   };
 }
 
 export function exportDoc(doc: Y.Doc): SiteContent {
-  const { site, sections } = roots(doc);
-  return { site: site.toJSON() as SiteContent["site"], sections: sections.toJSON() as SectionJson[] };
+  const { site, sections, styles } = roots(doc);
+  return {
+    site: { ...site.toJSON(), ...(styles.length ? { styles: styles.toJSON() } : {}) } as SiteContent["site"],
+    sections: sections.toJSON() as SectionJson[],
+  };
 }
 
 export function buildDoc(content: SiteContent): Y.Doc {
   const doc = new Y.Doc();
-  const { site, sections } = roots(doc);
+  const { site, sections, styles } = roots(doc);
   doc.transact(() => {
-    for (const [k, v] of Object.entries(content.site)) site.set(k, toY(v as Json, k));
+    const { styles: saved, ...rest } = content.site;
+    for (const [k, v] of Object.entries(rest)) site.set(k, toY(v as Json, k));
+    if (saved?.length) styles.push(saved.map((s) => toY(s as unknown as Json) as Y.Map<unknown>));
     sections.push(content.sections.map((s) => toY(s as unknown as Json) as Y.Map<unknown>));
   });
   return doc;
