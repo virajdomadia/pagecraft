@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { ColourInput } from "@/components/editor/ColourInput";
 import { ImageField } from "@/components/editor/ImageField";
+import { MovementGroup } from "@/components/editor/MovementGroup";
 import type { Json, roots, SectionJson } from "@/lib/doc/model";
 import { replaceDesign, setDesign } from "@/lib/doc/ops";
 import { mix, normaliseTheme, paletteOf } from "@/lib/themes";
@@ -154,6 +155,8 @@ export function DesignPanel({ section, siteId, theme, change }: { section: Secti
         </Group>
       )}
 
+      <MovementGroup key={section.id} section={section} set={set} />
+
       <Group title="Show or hide">
         {[...flags, "hidePhone" as const, "hideDesktop" as const].map((f) => (
           <label key={f} className="flex items-center gap-2 text-[13px]">
@@ -205,7 +208,7 @@ export function DesignPanel({ section, siteId, theme, change }: { section: Secti
   );
 }
 
-function Group({ title, open = false, children }: { title: string; open?: boolean; children: ReactNode }) {
+export function Group({ title, open = false, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
     <details open={open} className="group rounded-[3px] border border-line bg-paper">
       <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-[13px] font-semibold">
@@ -220,7 +223,7 @@ function Group({ title, open = false, children }: { title: string; open?: boolea
 }
 
 /** `auto`: the label of the "leave it to us" option, or null when there is always a choice. */
-function Choice({ label, options, value, onChange, auto = "Auto" }: { label: string; options: [string, string][]; value: string; onChange: (v: string) => void; auto?: string | null }) {
+export function Choice({ label, options, value, onChange, auto = "Auto" }: { label: string; options: [string, string][]; value: string; onChange: (v: string) => void; auto?: string | null }) {
   const all = auto === null ? options : [["", auto] as [string, string], ...options];
   return (
     <fieldset className="min-w-0">

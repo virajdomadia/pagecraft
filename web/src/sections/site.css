@@ -2486,6 +2486,229 @@ a.pc-contact__value {
   }
 }
 
+/* --- a section's movement (sections/design.ts, move*) ------------------------------------------ */
+/* Only on a real page, whose root is <main>: the editor and the small previews hold still, and the
+   editor's Play button runs the same keyframes by the clock (editor.css). Each entrance ends before
+   its section (or item) is fully on screen, a point every page can be scrolled to, so nothing stays
+   half drawn at the bottom of a page; what is on screen at load is already past it. Keyframes
+   without a `to` end on the element's own look, so hovers and tilted layouts keep working. */
+@keyframes pc-in-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes pc-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(64px);
+  }
+}
+@keyframes pc-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(max(-110px, -16cqi));
+  }
+}
+@keyframes pc-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(min(110px, 16cqi));
+  }
+}
+@keyframes pc-in-zoom {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+}
+@keyframes pc-in-focus {
+  from {
+    opacity: 0;
+    filter: blur(16px);
+  }
+}
+@keyframes pc-in-each {
+  from {
+    opacity: 0;
+    transform: translateY(48px) scale(0.97);
+  }
+}
+/* No fade: the words are readable from the first frame. */
+@keyframes pc-words-rise {
+  from {
+    transform: translateY(36px);
+  }
+}
+@keyframes pc-back-zoom {
+  to {
+    transform: scale(1.14);
+  }
+}
+@keyframes pc-back-drift {
+  from {
+    transform: translateY(-9%) scale(1.2);
+  }
+  to {
+    transform: translateY(9%) scale(1.2);
+  }
+}
+/* Slides start past the edge of the page; cut them there, but let menus open downwards. */
+.pc-sec:is([data-design~="in"], [data-design~="hover"]) {
+  overflow-x: clip;
+}
+.pc-sec[data-design~="in"] > .pc-wrap {
+  transform-origin: 50% min(50%, 40svh);
+}
+/* A moving bar is its own layer: keep its open menu above the next section. */
+.pc-nav[data-design~="in"] > .pc-wrap {
+  z-index: 5;
+}
+/* Each item's turn. Six in turn keeps left before right in two and three columns; four does in four. */
+.pc-sec[data-design~="in-each"] :nth-child(6n + 1) {
+  --i: 0;
+}
+.pc-sec[data-design~="in-each"] :nth-child(6n + 2) {
+  --i: 1;
+}
+.pc-sec[data-design~="in-each"] :nth-child(6n + 3) {
+  --i: 2;
+}
+.pc-sec[data-design~="in-each"] :nth-child(6n + 4) {
+  --i: 3;
+}
+.pc-sec[data-design~="in-each"] :nth-child(6n + 5) {
+  --i: 4;
+}
+.pc-sec[data-design~="in-each"] :nth-child(6n) {
+  --i: 5;
+}
+.pc-sec[data-design~="in-each"] :has(> :last-child:nth-child(4n)) > :nth-child(4n + 1) {
+  --i: 0;
+}
+.pc-sec[data-design~="in-each"] :has(> :last-child:nth-child(4n)) > :nth-child(4n + 2) {
+  --i: 1.7;
+}
+.pc-sec[data-design~="in-each"] :has(> :last-child:nth-child(4n)) > :nth-child(4n + 3) {
+  --i: 3.3;
+}
+.pc-sec[data-design~="in-each"] :has(> :last-child:nth-child(4n)) > :nth-child(4n) {
+  --i: 5;
+}
+@supports (animation-timeline: view()) and (overflow: clip) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    main.pc-site .pc-sec:is([data-design~="in"], [data-design~="in-each"], [data-design~="back-drift"]) {
+      view-timeline-name: --pc-sec;
+    }
+    main.pc-site .pc-sec[data-design~="in"] > :is(.pc-wrap, .pc-hero__top),
+    main.pc-site .pc-banner[data-design~="in"]:not(:has(.pc-banner__wrap)) > .pc-banner__media {
+      animation-name: var(--d-in);
+      animation-duration: 1s;
+      animation-timing-function: ease-out;
+      animation-fill-mode: both;
+      animation-timeline: --pc-sec;
+      animation-range-start: entry min(20%, 72px);
+      animation-range-end: entry min(95%, var(--d-span, 50svh));
+    }
+    main.pc-site .pc-sec[data-design~="in-each"] :is(.pc-feature, .pc-photo, .pc-quote, .pc-plan, .pc-faq__item, .pc-contact__item) {
+      animation-name: pc-in-each;
+      animation-duration: 1s;
+      animation-timing-function: ease-out;
+      animation-fill-mode: both;
+      animation-timeline: view();
+      animation-range-start: entry calc(var(--i) * (95% - var(--d-each, 50%)) / 5);
+      animation-range-end: entry calc(var(--i) * (95% - var(--d-each, 50%)) / 5 + var(--d-each, 50%));
+    }
+    /* Items in a row that scrolls sideways, or in text columns, can't be timed one by one: the
+       browser measures them against the row, or as one long column. They follow the section. */
+    main.pc-site :is(.pc-gallery--strip, .pc-gallery--masonry, .pc-testimonials--strip)[data-design~="in-each"] :is(.pc-photo, .pc-quote) {
+      animation-timeline: --pc-sec;
+      animation-range-start: entry calc(15% + var(--i) * (80% - var(--d-each, 50%)) / 5);
+      animation-range-end: entry calc(15% + var(--i) * (80% - var(--d-each, 50%)) / 5 + var(--d-each, 50%));
+    }
+    /* Someone tabbed into it: show it now. */
+    main.pc-site .pc-sec[data-design~="in"]:focus-within > *,
+    main.pc-site .pc-sec[data-design~="in-each"] :is(.pc-feature, .pc-photo, .pc-quote, .pc-plan, .pc-faq__item, .pc-contact__item):focus-within {
+      animation-name: none;
+    }
+    main.pc-site .pc-sec[data-design~="back-drift"] :is(.pc-ground img, .pc-hero__media .pc-img),
+    main.pc-site .pc-banner:not(.pc-banner--half, .pc-banner--half-left)[data-design~="back-drift"] .pc-banner__media .pc-img {
+      animation-name: pc-back-drift;
+      animation-duration: 1s;
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --pc-sec;
+      animation-range-start: cover 0%;
+      animation-range-end: cover 100%;
+    }
+  }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  main.pc-site .pc-sec[data-design~="back-zoom"] :is(.pc-ground img, .pc-hero__media .pc-img),
+  main.pc-site .pc-banner:not(.pc-banner--half, .pc-banner--half-left)[data-design~="back-zoom"] .pc-banner__media .pc-img {
+    animation: pc-back-zoom var(--d-slow, 18s) ease-in-out infinite alternate;
+  }
+  main.pc-site .pc-sec[data-design~="words-rise"] :is(.pc-hero__copy, .pc-banner__copy) > * {
+    animation: pc-words-rise 800ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  main.pc-site .pc-sec[data-design~="words-rise"] :is(.pc-hero__copy, .pc-banner__copy) > :nth-child(2) {
+    animation-delay: 70ms;
+  }
+  main.pc-site .pc-sec[data-design~="words-rise"] :is(.pc-hero__copy, .pc-banner__copy) > :nth-child(n + 3) {
+    animation-delay: 140ms;
+  }
+}
+
+/* Under the mouse. The variables say how; Play in the editor uses the same ones. */
+.pc-sec[data-design~="hover-lift"] {
+  --d-hover-y: -7px;
+}
+.pc-sec[data-design~="hover-grow"] {
+  --d-hover-scale: 1.035;
+}
+.pc-sec[data-design~="hover-glow"] {
+  --d-glow: var(--pc-accent-text, var(--pc-accent));
+  --d-hover-filter: drop-shadow(0 4px 16px color-mix(in srgb, var(--d-glow) 60%, transparent));
+}
+:is(.pc-sec[data-tone="accent"], .pc-nav--bold, .pc-banner--half, .pc-banner--half-left, .pc-banner--colour, .pc-banner--gradient, .pc-banner--strip)[data-design~="hover-glow"] {
+  --d-glow: var(--pc-accent-ink);
+}
+/* Items with no box of their own: a glow around bare words is hard to read, so light up the space behind. */
+.pc-features[data-design~="hover-glow"]:not(.pc-features--grid-3, .pc-features--grid-2, .pc-features--filled) .pc-feature,
+:is(.pc-testimonials--big, .pc-testimonials--lines)[data-design~="hover-glow"] .pc-quote figure,
+.pc-testimonials--spotlight[data-design~="hover-glow"] .pc-quote:first-child figure,
+:is(.pc-pricing--list, .pc-pricing--minimal)[data-design~="hover-glow"] .pc-plan,
+.pc-faq[data-design~="hover-glow"]:not(.pc-faq--cards, .pc-faq--boxes) .pc-faq__item,
+.pc-contact[data-design~="hover-glow"]:not(.pc-contact--boxes) .pc-contact__item {
+  --d-hover-filter: none;
+  --d-hover-tint: color-mix(in srgb, var(--d-glow) 10%, transparent);
+}
+/* A sideways row cuts off what leaves it: leave room for the move. */
+:is(.pc-gallery--strip, .pc-testimonials--strip)[data-design~="hover"] :is(.pc-gallery__list, .pc-quotes) {
+  margin: -14px;
+  padding: 14px;
+  scroll-padding-inline: 14px;
+}
+@media screen and (hover: hover) and (prefers-reduced-motion: no-preference) {
+  main.pc-site .pc-sec[data-design~="hover"]
+    :is(.pc-feature, .pc-photo figure, .pc-quote figure, .pc-plan, .pc-faq__item, .pc-contact__item, .pc-btn, .pc-contact__img, :is(.pc-hero__side, .pc-hero__wide, .pc-hero__under) .pc-img) {
+    transition-property: translate, scale, filter, box-shadow, transform, background-color;
+    transition-duration: var(--d-quick, 240ms);
+    transition-timing-function: ease-out;
+  }
+  main.pc-site .pc-sec[data-design~="hover"]
+    :is(.pc-feature, .pc-photo figure, .pc-quote figure, .pc-plan, .pc-faq__item, .pc-contact__item, .pc-btn, .pc-contact__img, :is(.pc-hero__side, .pc-hero__wide, .pc-hero__under) .pc-img):is(:hover, :focus-visible, :has(:focus-visible)) {
+    translate: 0 var(--d-hover-y, 0);
+    scale: var(--d-hover-scale, 1);
+    filter: var(--d-hover-filter, none);
+  }
+  main.pc-site .pc-sec[data-design~="hover-glow"] :is(.pc-feature, .pc-quote figure, .pc-plan, .pc-faq__item, .pc-contact__item):hover {
+    box-shadow: inset 0 0 0 100vmax var(--d-hover-tint, transparent), 0 0 0 10px var(--d-hover-tint, transparent);
+  }
+  main.pc-site .pc-sec[data-design~="hover"] :is(.pc-photo, .pc-quote):hover {
+    z-index: 1;
+  }
+}
+
 /* --- badge + lightbox ------------------------------------------------------------------------ */
 /* In the page flow after the footer: a fixed pill covered the site's own content. */
 .pc-badge {

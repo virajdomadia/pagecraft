@@ -312,6 +312,11 @@ class Design(Strict):
     btnStyle: Literal["", "filled", "outline", "link"] = ""
     btnShape: Literal["", "square", "soft", "pill"] = ""
     btnSize: Literal["", "small", "medium", "large"] = ""
+    moveIn: Literal["", "fade", "up", "left", "right", "zoom", "focus", "each"] = ""
+    moveWords: Literal["", "rise"] = ""
+    moveBg: Literal["", "zoom", "drift"] = ""
+    moveHover: Literal["", "lift", "grow", "glow"] = ""
+    moveSpeed: Literal["", "calm", "quick"] = ""
     hideKicker: bool = False
     hideHeading: bool = False
     hideText: bool = False

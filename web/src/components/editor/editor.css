@@ -315,3 +315,46 @@
     opacity: 0.3;
   }
 }
+
+/* Play, in the Design tab's Movement group: a section's movement once, by the clock. The canvas is
+   otherwise still (site.css moves things only on a real page). `data-pc-play` is on the element,
+   never in the document. */
+@media (prefers-reduced-motion: no-preference) {
+  .pc-sec[data-pc-play="in"][data-design~="in"] > :is(.pc-wrap, .pc-hero__top),
+  .pc-banner[data-pc-play="in"][data-design~="in"]:not(:has(.pc-banner__wrap)) > .pc-banner__media {
+    animation: var(--d-in) calc(var(--d-quick, 240ms) * 4) ease-out backwards;
+  }
+  .pc-sec[data-pc-play="in"][data-design~="in-each"] :is(.pc-feature, .pc-photo, .pc-quote, .pc-plan, .pc-faq__item, .pc-contact__item) {
+    animation: pc-in-each calc(var(--d-quick, 240ms) * 2) ease-out calc(var(--i) * var(--d-quick, 240ms) * 0.5) backwards;
+  }
+  .pc-sec[data-pc-play="words"][data-design~="words-rise"] :is(.pc-hero__copy, .pc-banner__copy) > * {
+    animation: pc-words-rise 800ms cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+  }
+  .pc-sec[data-pc-play="back"][data-design~="back-zoom"] :is(.pc-ground, .pc-hero__media, .pc-banner__media) img {
+    animation: pc-back-zoom calc(var(--d-slow, 18s) / 12) ease-in-out 2 alternate;
+  }
+  .pc-sec[data-pc-play="back"][data-design~="back-drift"] :is(.pc-ground, .pc-hero__media, .pc-banner__media) img {
+    animation: pc-play-drift 3s ease-in-out;
+  }
+  .pc-sec[data-pc-play="hover"][data-design~="hover"]
+    :is(.pc-feature, .pc-photo figure, .pc-quote figure, .pc-plan, .pc-faq__item, .pc-contact__item, .pc-btn, .pc-contact__img, :is(.pc-hero__side, .pc-hero__wide, .pc-hero__under) .pc-img) {
+    animation: pc-play-hover calc(var(--d-quick, 240ms) * 4) ease-in-out;
+  }
+}
+@keyframes pc-play-drift {
+  25% {
+    transform: translateY(-9%) scale(1.2);
+  }
+  75% {
+    transform: translateY(9%) scale(1.2);
+  }
+}
+@keyframes pc-play-hover {
+  35%,
+  65% {
+    translate: 0 var(--d-hover-y, 0);
+    scale: var(--d-hover-scale, 1);
+    filter: var(--d-hover-filter, none);
+    background-color: var(--d-hover-tint);
+  }
+}

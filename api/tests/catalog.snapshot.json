@@ -258,6 +258,51 @@
                 "large"
               ]
             },
+            "moveIn": {
+              "kind": "enum",
+              "values": [
+                "",
+                "fade",
+                "up",
+                "left",
+                "right",
+                "zoom",
+                "focus",
+                "each"
+              ]
+            },
+            "moveWords": {
+              "kind": "enum",
+              "values": [
+                "",
+                "rise"
+              ]
+            },
+            "moveBg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "zoom",
+                "drift"
+              ]
+            },
+            "moveHover": {
+              "kind": "enum",
+              "values": [
+                "",
+                "lift",
+                "grow",
+                "glow"
+              ]
+            },
+            "moveSpeed": {
+              "kind": "enum",
+              "values": [
+                "",
+                "calm",
+                "quick"
+              ]
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -540,6 +585,51 @@
                 "small",
                 "medium",
                 "large"
+              ]
+            },
+            "moveIn": {
+              "kind": "enum",
+              "values": [
+                "",
+                "fade",
+                "up",
+                "left",
+                "right",
+                "zoom",
+                "focus",
+                "each"
+              ]
+            },
+            "moveWords": {
+              "kind": "enum",
+              "values": [
+                "",
+                "rise"
+              ]
+            },
+            "moveBg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "zoom",
+                "drift"
+              ]
+            },
+            "moveHover": {
+              "kind": "enum",
+              "values": [
+                "",
+                "lift",
+                "grow",
+                "glow"
+              ]
+            },
+            "moveSpeed": {
+              "kind": "enum",
+              "values": [
+                "",
+                "calm",
+                "quick"
               ]
             },
             "hideKicker": {
@@ -839,6 +929,51 @@
                 "small",
                 "medium",
                 "large"
+              ]
+            },
+            "moveIn": {
+              "kind": "enum",
+              "values": [
+                "",
+                "fade",
+                "up",
+                "left",
+                "right",
+                "zoom",
+                "focus",
+                "each"
+              ]
+            },
+            "moveWords": {
+              "kind": "enum",
+              "values": [
+                "",
+                "rise"
+              ]
+            },
+            "moveBg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "zoom",
+                "drift"
+              ]
+            },
+            "moveHover": {
+              "kind": "enum",
+              "values": [
+                "",
+                "lift",
+                "grow",
+                "glow"
+              ]
+            },
+            "moveSpeed": {
+              "kind": "enum",
+              "values": [
+                "",
+                "calm",
+                "quick"
               ]
             },
             "hideKicker": {
@@ -1150,6 +1285,51 @@
                 "large"
               ]
             },
+            "moveIn": {
+              "kind": "enum",
+              "values": [
+                "",
+                "fade",
+                "up",
+                "left",
+                "right",
+                "zoom",
+                "focus",
+                "each"
+              ]
+            },
+            "moveWords": {
+              "kind": "enum",
+              "values": [
+                "",
+                "rise"
+              ]
+            },
+            "moveBg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "zoom",
+                "drift"
+              ]
+            },
+            "moveHover": {
+              "kind": "enum",
+              "values": [
+                "",
+                "lift",
+                "grow",
+                "glow"
+              ]
+            },
+            "moveSpeed": {
+              "kind": "enum",
+              "values": [
+                "",
+                "calm",
+                "quick"
+              ]
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -1424,6 +1604,51 @@
                 "large"
               ]
             },
+            "moveIn": {
+              "kind": "enum",
+              "values": [
+                "",
+                "fade",
+                "up",
+                "left",
+                "right",
+                "zoom",
+                "focus",
+                "each"
+              ]
+            },
+            "moveWords": {
+              "kind": "enum",
+              "values": [
+                "",
+                "rise"
+              ]
+            },
+            "moveBg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "zoom",
+                "drift"
+              ]
+            },
+            "moveHover": {
+              "kind": "enum",
+              "values": [
+                "",
+                "lift",
+                "grow",
+                "glow"
+              ]
+            },
+            "moveSpeed": {
+              "kind": "enum",
+              "values": [
+                "",
+                "calm",
+                "quick"
+              ]
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -1695,6 +1920,51 @@
                 "small",
                 "medium",
                 "large"
+              ]
+            },
+            "moveIn": {
+              "kind": "enum",
+              "values": [
+                "",
+                "fade",
+                "up",
+                "left",
+                "right",
+                "zoom",
+                "focus",
+                "each"
+              ]
+            },
+            "moveWords": {
+              "kind": "enum",
+              "values": [
+                "",
+                "rise"
+              ]
+            },
+            "moveBg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "zoom",
+                "drift"
+              ]
+            },
+            "moveHover": {
+              "kind": "enum",
+              "values": [
+                "",
+                "lift",
+                "grow",
+                "glow"
+              ]
+            },
+            "moveSpeed": {
+              "kind": "enum",
+              "values": [
+                "",
+                "calm",
+                "quick"
               ]
             },
             "hideKicker": {
@@ -1999,6 +2269,51 @@
                 "large"
               ]
             },
+            "moveIn": {
+              "kind": "enum",
+              "values": [
+                "",
+                "fade",
+                "up",
+                "left",
+                "right",
+                "zoom",
+                "focus",
+                "each"
+              ]
+            },
+            "moveWords": {
+              "kind": "enum",
+              "values": [
+                "",
+                "rise"
+              ]
+            },
+            "moveBg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "zoom",
+                "drift"
+              ]
+            },
+            "moveHover": {
+              "kind": "enum",
+              "values": [
+                "",
+                "lift",
+                "grow",
+                "glow"
+              ]
+            },
+            "moveSpeed": {
+              "kind": "enum",
+              "values": [
+                "",
+                "calm",
+                "quick"
+              ]
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -2267,6 +2582,51 @@
                 "small",
                 "medium",
                 "large"
+              ]
+            },
+            "moveIn": {
+              "kind": "enum",
+              "values": [
+                "",
+                "fade",
+                "up",
+                "left",
+                "right",
+                "zoom",
+                "focus",
+                "each"
+              ]
+            },
+            "moveWords": {
+              "kind": "enum",
+              "values": [
+                "",
+                "rise"
+              ]
+            },
+            "moveBg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "zoom",
+                "drift"
+              ]
+            },
+            "moveHover": {
+              "kind": "enum",
+              "values": [
+                "",
+                "lift",
+                "grow",
+                "glow"
+              ]
+            },
+            "moveSpeed": {
+              "kind": "enum",
+              "values": [
+                "",
+                "calm",
+                "quick"
               ]
             },
             "hideKicker": {
@@ -2574,6 +2934,51 @@
                 "large"
               ]
             },
+            "moveIn": {
+              "kind": "enum",
+              "values": [
+                "",
+                "fade",
+                "up",
+                "left",
+                "right",
+                "zoom",
+                "focus",
+                "each"
+              ]
+            },
+            "moveWords": {
+              "kind": "enum",
+              "values": [
+                "",
+                "rise"
+              ]
+            },
+            "moveBg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "zoom",
+                "drift"
+              ]
+            },
+            "moveHover": {
+              "kind": "enum",
+              "values": [
+                "",
+                "lift",
+                "grow",
+                "glow"
+              ]
+            },
+            "moveSpeed": {
+              "kind": "enum",
+              "values": [
+                "",
+                "calm",
+                "quick"
+              ]
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -2864,6 +3269,51 @@
                 "large"
               ]
             },
+            "moveIn": {
+              "kind": "enum",
+              "values": [
+                "",
+                "fade",
+                "up",
+                "left",
+                "right",
+                "zoom",
+                "focus",
+                "each"
+              ]
+            },
+            "moveWords": {
+              "kind": "enum",
+              "values": [
+                "",
+                "rise"
+              ]
+            },
+            "moveBg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "zoom",
+                "drift"
+              ]
+            },
+            "moveHover": {
+              "kind": "enum",
+              "values": [
+                "",
+                "lift",
+                "grow",
+                "glow"
+              ]
+            },
+            "moveSpeed": {
+              "kind": "enum",
+              "values": [
+                "",
+                "calm",
+                "quick"
+              ]
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -3126,6 +3576,51 @@
                 "small",
                 "medium",
                 "large"
+              ]
+            },
+            "moveIn": {
+              "kind": "enum",
+              "values": [
+                "",
+                "fade",
+                "up",
+                "left",
+                "right",
+                "zoom",
+                "focus",
+                "each"
+              ]
+            },
+            "moveWords": {
+              "kind": "enum",
+              "values": [
+                "",
+                "rise"
+              ]
+            },
+            "moveBg": {
+              "kind": "enum",
+              "values": [
+                "",
+                "zoom",
+                "drift"
+              ]
+            },
+            "moveHover": {
+              "kind": "enum",
+              "values": [
+                "",
+                "lift",
+                "grow",
+                "glow"
+              ]
+            },
+            "moveSpeed": {
+              "kind": "enum",
+              "values": [
+                "",
+                "calm",
+                "quick"
               ]
             },
             "hideKicker": {
