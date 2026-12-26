@@ -2486,6 +2486,133 @@ a.pc-contact__value {
   }
 }
 
+/* --- where sections meet, and the look of cards (sections/edges.ts, sections/design.ts) -------- */
+/* The lower section slides up over the end of the one above and has its own top cut to shape.
+   `over`: this section's top (or the page's first edge) is shaped; `under`: its bottom is. */
+.pc-sec[data-edge] {
+  margin-top: var(--e-up-p);
+  clip-path: var(--e-cut-p);
+}
+/* Cut as one picture: otherwise a photo's edge lets the colour behind it bleed out. */
+.pc-sec[data-edge]:not(.pc-nav) {
+  opacity: 0.999;
+}
+.pc-banner--frame[data-edge]::after {
+  top: calc(16px + var(--e-in-p));
+  bottom: calc(16px + var(--e-out-p));
+}
+/* Room for the shape, on whatever comes first and last in the section, so any layout keeps its padding. */
+.pc-sec[data-edge] > :first-child:not(.pc-ground, .pc-hero__media, .pc-banner__media, .pc-hero__top),
+.pc-sec[data-edge] > :is(.pc-ground, .pc-hero__media, .pc-banner__media) + :not(.pc-hero__media, .pc-banner__media, .pc-hero__top),
+.pc-hero--top-photo[data-edge][data-design~="hidePhotos"] > .pc-wrap {
+  margin-top: var(--e-in-p) !important;
+}
+.pc-sec[data-edge] > :last-child:not(.pc-ground, .pc-hero__media, .pc-banner__media) {
+  margin-bottom: var(--e-out-p) !important;
+}
+@container pc-site (max-width: 759.98px) {
+  /* the photo is on top here: the shape cuts that, not the words under it */
+  :is(.pc-banner--half, .pc-banner--half-left)[data-edge] > .pc-banner__media + * {
+    margin-top: 0 !important;
+  }
+}
+@container pc-site (min-width: 700px) {
+  .pc-sec[data-edge] {
+    margin-top: var(--e-up-d);
+    clip-path: var(--e-cut-d);
+  }
+  .pc-banner--frame[data-edge]::after {
+    top: calc(28px + var(--e-in-d));
+    bottom: calc(28px + var(--e-out-d));
+  }
+  .pc-sec[data-edge] > :first-child:not(.pc-ground, .pc-hero__media, .pc-banner__media, .pc-hero__top),
+  .pc-sec[data-edge] > :is(.pc-ground, .pc-hero__media, .pc-banner__media) + :not(.pc-hero__media, .pc-banner__media, .pc-hero__top),
+  .pc-hero--top-photo[data-edge][data-design~="hidePhotos"] > .pc-wrap {
+    margin-top: var(--e-in-d) !important;
+  }
+  .pc-sec[data-edge] > :last-child:not(.pc-ground, .pc-hero__media, .pc-banner__media) {
+    margin-bottom: var(--e-out-d) !important;
+  }
+}
+/* The menu opens over the next section, so a shaped one below must not trap it underneath. */
+.pc-nav[data-edge~="under"] {
+  isolation: auto;
+  z-index: auto;
+}
+.pc-nav[data-edge~="under"] > .pc-ground {
+  z-index: 0;
+}
+.pc-nav[data-edge~="under"] > .pc-ground ~ .pc-wrap {
+  position: relative;
+  z-index: 5;
+}
+.pc-nav[data-edge~="over"]:has(.pc-nav__menu[open]) {
+  position: relative;
+  z-index: 5;
+}
+
+.pc-sec[data-design~="line-top"] {
+  border-top: var(--d-line-top) solid var(--d-line, var(--pc-line));
+}
+.pc-sec[data-design~="line-bottom"] {
+  border-bottom: var(--d-line-bottom) solid var(--d-line, var(--pc-line));
+}
+/* A straight line can't follow a shaped edge. */
+.pc-sec[data-edge~="over"] {
+  border-top: 0;
+}
+.pc-sec[data-edge~="under"] {
+  border-bottom: 0;
+}
+
+/* Only layouts that have cards get these (hasCards), so the parts can be named loosely. */
+.pc-sec[data-design~="card-border"]
+  :is(.pc-feature, .pc-plan, .pc-faq__item, .pc-contact--boxes .pc-contact__item, .pc-cta__box, .pc-nav--pill .pc-nav__bar, .pc-banner__copy, .pc-hero__copy:not(.pc-hero--framed *), .pc-hero--framed .pc-hero__grid, .pc-quote figure:not(.pc-testimonials--bubbles *, .pc-testimonials--spotlight .pc-quote:first-child *), .pc-testimonials--bubbles blockquote) {
+  border: var(--d-card-border) solid color-mix(in srgb, currentColor 24%, transparent) !important;
+}
+.pc-sec[data-design~="card-border"] .pc-plan--featured {
+  border-color: var(--pc-accent) !important;
+}
+.pc-sec[data-design~="card-shadow-none"] {
+  --d-card-shadow: none;
+}
+.pc-sec[data-design~="card-shadow-soft"] {
+  --d-card-shadow: 0 2px 6px rgb(0 0 0 / 0.07), 0 14px 32px -12px rgb(0 0 0 / 0.26);
+}
+.pc-sec[data-design~="card-shadow-strong"] {
+  --d-card-shadow: 0 4px 10px rgb(0 0 0 / 0.14), 0 26px 50px -12px rgb(0 0 0 / 0.5);
+}
+.pc-sec:is([data-design~="card-shadow-none"], [data-design~="card-shadow-soft"], [data-design~="card-shadow-strong"])
+  :is(.pc-feature, .pc-plan, .pc-faq__item, .pc-contact--boxes .pc-contact__item, .pc-cta__box, .pc-nav--pill .pc-nav__bar, .pc-banner__copy, .pc-hero__copy:not(.pc-hero--framed *), .pc-hero--framed .pc-hero__grid, .pc-quote figure:not(.pc-testimonials--bubbles *, .pc-testimonials--spotlight .pc-quote:first-child *), .pc-testimonials--bubbles blockquote) {
+  box-shadow: var(--d-card-shadow) !important;
+}
+.pc-sec[data-design~="card-radius"]
+  :is(.pc-feature, .pc-plan, .pc-faq__item, .pc-contact--boxes .pc-contact__item, .pc-cta__box, .pc-nav--pill .pc-nav__bar, .pc-banner__copy, .pc-hero__copy:not(.pc-hero--framed *), .pc-hero--framed .pc-hero__grid, .pc-quote figure:not(.pc-testimonials--bubbles *, .pc-testimonials--spotlight .pc-quote:first-child *), .pc-testimonials--bubbles blockquote) {
+  border-radius: var(--d-card-radius) !important;
+}
+/* The form is a card only where it stands beside the details. */
+@container pc-site (min-width: 860px) {
+  .pc-contact--form-side[data-design~="card-border"] .pc-form {
+    border: var(--d-card-border) solid color-mix(in srgb, currentColor 24%, transparent) !important;
+  }
+  .pc-contact--form-side:is([data-design~="card-shadow-soft"], [data-design~="card-shadow-strong"]) .pc-form {
+    box-shadow: var(--d-card-shadow);
+  }
+  .pc-contact--form-side[data-design~="card-radius"] .pc-form {
+    border-radius: var(--d-card-radius) !important;
+  }
+}
+/* This one runs into the section below it; as a card it needs an end. */
+.pc-hero--overlap:is([data-design~="card-border"], [data-design~="card-shadow-soft"], [data-design~="card-shadow-strong"]) .pc-hero__under + .pc-hero__copy {
+  padding-bottom: 32px;
+}
+/* A sideways scroller cuts off whatever leaves it, shadows too. */
+.pc-testimonials--strip:is([data-design~="card-shadow-soft"], [data-design~="card-shadow-strong"]) .pc-quotes {
+  padding: 16px 20px 72px;
+  margin: -16px -20px -58px;
+  scroll-padding-inline: 20px;
+}
+
 /* --- badge + lightbox ------------------------------------------------------------------------ */
 /* In the page flow after the footer: a fixed pill covered the site's own content. */
 .pc-badge {

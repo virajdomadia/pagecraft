@@ -44,6 +44,15 @@ export const ATOMIC_KEYS = new Set([
   "textColour",
   "cardColour",
   "btnColour",
+  "edgeTop",
+  "edgeTopSize",
+  "edgeBottom",
+  "edgeBottomSize",
+  "lineTop",
+  "lineBottom",
+  "lineColour",
+  "cardBorder",
+  "cardShadow",
   "og_image",
 ]);
 

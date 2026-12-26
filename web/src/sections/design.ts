@@ -11,6 +11,9 @@ import type { SectionType } from "@/sections/types";
 
 const FOCUS = ["center", "top", "bottom", "left", "right"] as const;
 
+/** Where one section meets the next (sections/edges.ts). */
+const EDGES = ["wave", "curve", "slant", "zigzag", "torn", "scallops", "rounded"] as const;
+
 /** `""` is Auto. */
 export const DESIGN_CHOICES = {
   bg: ["colour", "fade", "photo"],
@@ -23,8 +26,16 @@ export const DESIGN_CHOICES = {
   btnStyle: ["filled", "outline", "link"],
   btnShape: ["square", "soft", "pill"],
   btnSize: ["small", "medium", "large"],
+  edgeTop: EDGES,
+  edgeTopSize: ["small", "medium", "large"],
+  edgeBottom: EDGES,
+  edgeBottomSize: ["small", "medium", "large"],
+  lineTop: ["none", "thin", "thick"],
+  lineBottom: ["none", "thin", "thick"],
+  cardBorder: ["none", "thin", "thick"],
+  cardShadow: ["none", "soft", "strong"],
 } as const;
-export const DESIGN_COLOURS = ["bgColour", "bgColour2", "headColour", "textColour", "cardColour", "btnColour"] as const;
+export const DESIGN_COLOURS = ["bgColour", "bgColour2", "headColour", "textColour", "cardColour", "btnColour", "lineColour"] as const;
 /** [least, most]; pixels, percent, or a share of the screen's height. */
 export const DESIGN_RANGES = {
   bgShade: [0, 90],
@@ -38,6 +49,7 @@ export const DESIGN_RANGES = {
   cols: [1, 6],
   colsPhone: [1, 3],
   photoRadius: [0, 80],
+  cardRadius: [0, 40],
 } as const;
 export const DESIGN_FLAGS = [
   "hideKicker",
@@ -50,6 +62,8 @@ export const DESIGN_FLAGS = [
   "hideCaptions",
   "hidePhone",
   "hideDesktop",
+  "edgeTopFlip",
+  "edgeBottomFlip",
 ] as const;
 
 type ChoiceKey = keyof typeof DESIGN_CHOICES;
@@ -106,6 +120,22 @@ export const HIDEABLE: Record<SectionType, FlagKey[]> = {
   cta: ["hideText", "hideButtons"],
   footer: ["hideText"],
 };
+/** Layouts with boxes of their own, which a border, a shadow and rounder corners suit. */
+const CARDS = new Set([
+  "nav/pill",
+  ...["panel", "panel-center", "overlap", "framed"].map((v) => `hero/${v}`),
+  ...["grid-3", "grid-2", "filled"].map((v) => `features/${v}`),
+  ...["cards", "strip", "two", "spotlight", "bubbles"].map((v) => `testimonials/${v}`),
+  ...["cards", "table", "centered", "filled"].map((v) => `pricing/${v}`),
+  "faq/cards",
+  "faq/boxes",
+  "contact/boxes",
+  "contact/form-side",
+  "banner/box",
+  ...["card", "filled", "outline"].map((v) => `cta/${v}`),
+]);
+export const hasCards = (type: string, variant: string) => CARDS.has(`${type}/${variant}`);
+
 export const offers = (type: string) => ({
   align: type !== "nav",
   height: type !== "nav" && type !== "footer",
@@ -120,6 +150,7 @@ export const offers = (type: string) => ({
 export const DEFAULT_SHADE = 55;
 const RATIO: Record<string, string> = { natural: "auto", wide: "16 / 9", standard: "4 / 3", square: "1 / 1", tall: "3 / 4", circle: "1 / 1" };
 const ANGLE: Record<string, string> = { down: "180deg", right: "90deg", diagonal: "135deg" };
+const LINE: Record<string, string> = { none: "0px", thin: "1px", thick: "4px" };
 const colour = (v: unknown) => (isColour(v) ? v : undefined);
 
 /** The colours words sit on, for the readability hint; undefined when it's the theme's own. */
@@ -223,6 +254,14 @@ export function drawDesign(design: Design | undefined, type: string, variant: st
     }
     if (design.btnShape) apply("btn-shape", "--d-btn-radius", { square: "0px", soft: "10px", pill: "999px" }[design.btnShape] ?? "10px");
     if (design.btnSize) apply(`btn-${design.btnSize}`);
+  }
+  if (type !== "nav" && design.lineTop) apply("line-top", "--d-line-top", LINE[design.lineTop] ?? "0px");
+  if (type !== "footer" && design.lineBottom) apply("line-bottom", "--d-line-bottom", LINE[design.lineBottom] ?? "0px");
+  if (colour(design.lineColour)) apply("line-colour", "--d-line", design.lineColour);
+  if (hasCards(type, variant)) {
+    if (design.cardBorder) apply("card-border", "--d-card-border", { none: "0px", thin: "1px", thick: "3px" }[design.cardBorder] ?? "0px");
+    if (design.cardShadow) apply(`card-shadow-${design.cardShadow}`);
+    if (design.cardRadius != null) apply("card-radius", "--d-card-radius", `${design.cardRadius}px`);
   }
   for (const flag of DESIGN_FLAGS)
     if (design[flag] && (flag === "hidePhone" || flag === "hideDesktop" || HIDEABLE[type as SectionType]?.includes(flag))) apply(flag);

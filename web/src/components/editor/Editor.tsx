@@ -393,6 +393,7 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
                 theme={content.site.theme}
                 tab={tab}
                 onTab={setTab}
+                near={{ above: content.sections[content.sections.indexOf(current) - 1], below: content.sections[content.sections.indexOf(current) + 1] }}
                 change={change}
                 onDuplicate={() => duplicate(current.id)}
                 onDelete={() => remove(current.id)}

@@ -258,6 +258,101 @@
                 "large"
               ]
             },
+            "edgeTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeTopSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeTopFlip": {
+              "kind": "bool"
+            },
+            "edgeBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeBottomSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeBottomFlip": {
+              "kind": "bool"
+            },
+            "lineTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardBorder": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "cardShadow": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "soft",
+                "strong"
+              ]
+            },
+            "cardRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 40
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -541,6 +636,101 @@
                 "medium",
                 "large"
               ]
+            },
+            "edgeTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeTopSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeTopFlip": {
+              "kind": "bool"
+            },
+            "edgeBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeBottomSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeBottomFlip": {
+              "kind": "bool"
+            },
+            "lineTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardBorder": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "cardShadow": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "soft",
+                "strong"
+              ]
+            },
+            "cardRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 40
             },
             "hideKicker": {
               "kind": "bool"
@@ -840,6 +1030,101 @@
                 "medium",
                 "large"
               ]
+            },
+            "edgeTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeTopSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeTopFlip": {
+              "kind": "bool"
+            },
+            "edgeBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeBottomSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeBottomFlip": {
+              "kind": "bool"
+            },
+            "lineTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardBorder": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "cardShadow": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "soft",
+                "strong"
+              ]
+            },
+            "cardRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 40
             },
             "hideKicker": {
               "kind": "bool"
@@ -1150,6 +1435,101 @@
                 "large"
               ]
             },
+            "edgeTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeTopSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeTopFlip": {
+              "kind": "bool"
+            },
+            "edgeBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeBottomSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeBottomFlip": {
+              "kind": "bool"
+            },
+            "lineTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardBorder": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "cardShadow": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "soft",
+                "strong"
+              ]
+            },
+            "cardRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 40
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -1424,6 +1804,101 @@
                 "large"
               ]
             },
+            "edgeTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeTopSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeTopFlip": {
+              "kind": "bool"
+            },
+            "edgeBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeBottomSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeBottomFlip": {
+              "kind": "bool"
+            },
+            "lineTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardBorder": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "cardShadow": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "soft",
+                "strong"
+              ]
+            },
+            "cardRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 40
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -1696,6 +2171,101 @@
                 "medium",
                 "large"
               ]
+            },
+            "edgeTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeTopSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeTopFlip": {
+              "kind": "bool"
+            },
+            "edgeBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeBottomSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeBottomFlip": {
+              "kind": "bool"
+            },
+            "lineTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardBorder": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "cardShadow": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "soft",
+                "strong"
+              ]
+            },
+            "cardRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 40
             },
             "hideKicker": {
               "kind": "bool"
@@ -1999,6 +2569,101 @@
                 "large"
               ]
             },
+            "edgeTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeTopSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeTopFlip": {
+              "kind": "bool"
+            },
+            "edgeBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeBottomSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeBottomFlip": {
+              "kind": "bool"
+            },
+            "lineTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardBorder": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "cardShadow": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "soft",
+                "strong"
+              ]
+            },
+            "cardRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 40
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -2268,6 +2933,101 @@
                 "medium",
                 "large"
               ]
+            },
+            "edgeTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeTopSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeTopFlip": {
+              "kind": "bool"
+            },
+            "edgeBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeBottomSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeBottomFlip": {
+              "kind": "bool"
+            },
+            "lineTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardBorder": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "cardShadow": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "soft",
+                "strong"
+              ]
+            },
+            "cardRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 40
             },
             "hideKicker": {
               "kind": "bool"
@@ -2574,6 +3334,101 @@
                 "large"
               ]
             },
+            "edgeTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeTopSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeTopFlip": {
+              "kind": "bool"
+            },
+            "edgeBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeBottomSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeBottomFlip": {
+              "kind": "bool"
+            },
+            "lineTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardBorder": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "cardShadow": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "soft",
+                "strong"
+              ]
+            },
+            "cardRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 40
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -2864,6 +3719,101 @@
                 "large"
               ]
             },
+            "edgeTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeTopSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeTopFlip": {
+              "kind": "bool"
+            },
+            "edgeBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeBottomSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeBottomFlip": {
+              "kind": "bool"
+            },
+            "lineTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardBorder": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "cardShadow": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "soft",
+                "strong"
+              ]
+            },
+            "cardRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 40
+            },
             "hideKicker": {
               "kind": "bool"
             },
@@ -3127,6 +4077,101 @@
                 "medium",
                 "large"
               ]
+            },
+            "edgeTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeTopSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeTopFlip": {
+              "kind": "bool"
+            },
+            "edgeBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "wave",
+                "curve",
+                "slant",
+                "zigzag",
+                "torn",
+                "scallops",
+                "rounded"
+              ]
+            },
+            "edgeBottomSize": {
+              "kind": "enum",
+              "values": [
+                "",
+                "small",
+                "medium",
+                "large"
+              ]
+            },
+            "edgeBottomFlip": {
+              "kind": "bool"
+            },
+            "lineTop": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineBottom": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "lineColour": {
+              "kind": "text",
+              "max": null
+            },
+            "cardBorder": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "thin",
+                "thick"
+              ]
+            },
+            "cardShadow": {
+              "kind": "enum",
+              "values": [
+                "",
+                "none",
+                "soft",
+                "strong"
+              ]
+            },
+            "cardRadius": {
+              "kind": "number",
+              "min": 0,
+              "max": 40
             },
             "hideKicker": {
               "kind": "bool"

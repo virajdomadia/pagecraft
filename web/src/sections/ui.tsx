@@ -1,6 +1,7 @@
 import type { CSSProperties, ElementType, ReactNode } from "react";
 import type { Path } from "@/lib/doc/model";
 import { type Design, drawDesign } from "@/sections/design";
+import type { Edges } from "@/sections/edges";
 import { Icon } from "@/sections/icons";
 
 /**
@@ -34,7 +35,7 @@ export type SectionProps<P> = {
 
 export type Link = { label: string; href: string };
 export type ImageValue = { url: string; alt: string };
-export type Common = { anchor: string; tone: "default" | "surface" | "accent"; design?: Design };
+export type Common = { anchor: string; tone: "default" | "surface" | "accent"; design?: Design; /** Added on the way to the page (sections/edges.ts), never stored. */ edges?: Edges };
 
 export function Txt({
   edit,
@@ -84,7 +85,8 @@ export function Section({
       className={`pc-sec pc-${type} pc-${type}--${variant} ${className}`}
       data-tone={common.tone && common.tone !== "default" && !design.ownGround ? common.tone : undefined}
       data-design={design.tokens}
-      style={design.style ? { ...style, ...design.style } : style}
+      data-edge={common.edges?.tokens}
+      style={design.style || common.edges ? { ...style, ...design.style, ...common.edges?.style } : style}
     >
       {design.photo && (
         <div className="pc-ground" aria-hidden="true">

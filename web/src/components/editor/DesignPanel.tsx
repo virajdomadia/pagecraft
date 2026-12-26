@@ -2,6 +2,7 @@
 
 import { type ReactNode, useState } from "react";
 import { ColourInput } from "@/components/editor/ColourInput";
+import { EdgesPanel } from "@/components/editor/EdgesPanel";
 import { ImageField } from "@/components/editor/ImageField";
 import type { Json, roots, SectionJson } from "@/lib/doc/model";
 import { replaceDesign, setDesign } from "@/lib/doc/ops";
@@ -9,12 +10,15 @@ import { mix, normaliseTheme, paletteOf } from "@/lib/themes";
 import { DEFAULT_SHADE, type Design, DESIGN_FLAGS, DESIGN_RANGES, type DesignKey, ground, HIDEABLE, offers, reads, takesBackground } from "@/sections/design";
 import type { SectionType } from "@/sections/types";
 
+/** The sections right above and below. */
+export type Near = { above?: SectionJson; below?: SectionJson };
+export type SetDesign = (values: { [K in DesignKey]?: Design[K] | undefined }) => void;
 type Change = (fn: (r: ReturnType<typeof roots>) => void) => void;
 
 const lbl = "font-mono text-xs font-medium uppercase tracking-[0.08em] text-muted";
 const COPIED = "pc-copied-design";
 
-const FLAG_LABELS: Record<(typeof DESIGN_FLAGS)[number], string> = {
+const FLAG_LABELS: Partial<Record<(typeof DESIGN_FLAGS)[number], string>> = {
   hideKicker: "Small line above the heading",
   hideHeading: "Heading",
   hideText: "Text under the heading",
@@ -29,7 +33,7 @@ const FLAG_LABELS: Record<(typeof DESIGN_FLAGS)[number], string> = {
 const FOCUS: [string, string][] = [["center", "Middle"], ["top", "Top"], ["bottom", "Bottom"], ["left", "Left"], ["right", "Right"]];
 
 /** How this one section looks (sections/design.ts). Nothing here has to be touched: all of it starts on Auto. */
-export function DesignPanel({ section, siteId, theme, change }: { section: SectionJson; siteId: string; theme: Record<string, unknown> | undefined; change: Change }) {
+export function DesignPanel({ section, siteId, theme, change, near }: { section: SectionJson; siteId: string; theme: Record<string, unknown> | undefined; change: Change; near?: Near }) {
   const d = (section.props.design ?? {}) as Design;
   const can = offers(section.type);
   const p = paletteOf(normaliseTheme(theme));
@@ -145,6 +149,8 @@ export function DesignPanel({ section, siteId, theme, change }: { section: Secti
         </Group>
       )}
 
+      <EdgesPanel section={section} palette={p} near={near} set={set} />
+
       {can.buttons && (
         <Group title="Buttons">
           {hex("btnColour", "Button colour", p.accent)}
@@ -205,7 +211,7 @@ export function DesignPanel({ section, siteId, theme, change }: { section: Secti
   );
 }
 
-function Group({ title, open = false, children }: { title: string; open?: boolean; children: ReactNode }) {
+export function Group({ title, open = false, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
     <details open={open} className="group rounded-[3px] border border-line bg-paper">
       <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2.5 text-[13px] font-semibold">
@@ -220,7 +226,7 @@ function Group({ title, open = false, children }: { title: string; open?: boolea
 }
 
 /** `auto`: the label of the "leave it to us" option, or null when there is always a choice. */
-function Choice({ label, options, value, onChange, auto = "Auto" }: { label: string; options: [string, string][]; value: string; onChange: (v: string) => void; auto?: string | null }) {
+export function Choice({ label, options, value, onChange, auto = "Auto" }: { label: string; options: [string, string][]; value: string; onChange: (v: string) => void; auto?: string | null }) {
   const all = auto === null ? options : [["", auto] as [string, string], ...options];
   return (
     <fieldset className="min-w-0">
@@ -242,7 +248,7 @@ function Choice({ label, options, value, onChange, auto = "Auto" }: { label: str
   );
 }
 
-function Slider({
+export function Slider({
   label,
   unit,
   range: [min, max],

@@ -315,3 +315,12 @@
     opacity: 0.3;
   }
 }
+
+/* A shaped top edge (sections/edges.ts) reaches over the section above: clicks in the part cut
+   away belong to that one, so the frame lets them through and only what is drawn takes them. */
+.pc-frame:has(.pc-sec[data-edge~="over"]) {
+  pointer-events: none;
+}
+.pc-frame:has(.pc-sec[data-edge~="over"]) :is(.pc-sec, .pc-frame__pin) {
+  pointer-events: auto;
+}

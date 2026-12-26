@@ -3,6 +3,7 @@ import type { SectionJson, SiteContent } from "@/lib/doc/model";
 import { fontVars, siteFontVariables } from "@/lib/site-fonts";
 import { normaliseTheme, themeVars } from "@/lib/themes";
 import { isBlank, withoutBlanks } from "@/sections/blank";
+import { withEdges } from "@/sections/edges";
 import { isSectionType, REGISTRY } from "@/sections/registry";
 import type { EditApi } from "@/sections/ui";
 import "@/sections/site.css";
@@ -75,7 +76,7 @@ export function SiteRenderer({
   children?: ReactNode;
   outline?: boolean;
 }) {
-  const sections = outline ? content.sections : withoutBlanks(content.sections);
+  const sections = withEdges(outline ? content.sections : withoutBlanks(content.sections));
   const firstVisual = sections.findIndex((s) => s.type === "hero");
   return (
     <ThemeRoot theme={content.site?.theme} as={as} className={className}>

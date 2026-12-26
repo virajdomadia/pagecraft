@@ -278,6 +278,9 @@ class DesignPhoto(Strict):
 
 
 Focus = Literal["", "center", "top", "bottom", "left", "right"]
+Edge = Literal["", "wave", "curve", "slant", "zigzag", "torn", "scallops", "rounded"]
+EdgeSize = Literal["", "small", "medium", "large"]
+Line = Literal["", "none", "thin", "thick"]
 
 
 class Design(Strict):
@@ -312,6 +315,18 @@ class Design(Strict):
     btnStyle: Literal["", "filled", "outline", "link"] = ""
     btnShape: Literal["", "square", "soft", "pill"] = ""
     btnSize: Literal["", "small", "medium", "large"] = ""
+    edgeTop: Edge = ""
+    edgeTopSize: EdgeSize = ""
+    edgeTopFlip: bool = False
+    edgeBottom: Edge = ""
+    edgeBottomSize: EdgeSize = ""
+    edgeBottomFlip: bool = False
+    lineTop: Line = ""
+    lineBottom: Line = ""
+    lineColour: Colour = ""
+    cardBorder: Line = ""
+    cardShadow: Literal["", "none", "soft", "strong"] = ""
+    cardRadius: Annotated[int, Field(ge=0, le=40)] | None = None
     hideKicker: bool = False
     hideHeading: bool = False
     hideText: bool = False

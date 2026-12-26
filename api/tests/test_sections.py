@@ -74,6 +74,9 @@ def test_a_sections_own_design_is_stored_only_when_it_says_something() -> None:
         "headColour": "#ffffff",
         "headSize": 120.0,  # what a Yjs number arrives as
         "hidePhone": True,
+        "edgeBottom": "wave",
+        "edgeBottomFlip": True,
+        "cardRadius": 24,
     }
     hero["props"]["design"] = look
     assert stored() == look
@@ -85,6 +88,7 @@ def test_a_sections_own_design_is_stored_only_when_it_says_something() -> None:
         {"headColour": "red"},
         {"bg": "video"},
         {"bgPhoto": {"url": "https://evil.example/x.jpg"}},
+        {"edgeTop": "spiky"},
         {"zIndex": 5},
     ):
         hero["props"]["design"] = bad

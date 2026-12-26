@@ -8,6 +8,7 @@ import { FONT_FILES, fontVars, pairVars } from "@/lib/font-pairs";
 import { secretOk } from "@/lib/secret";
 import { normaliseTheme, paletteOf, themeVars } from "@/lib/themes";
 import { withoutBlanks } from "@/sections/blank";
+import { withEdges } from "@/sections/edges";
 import { isSectionType, REGISTRY } from "@/sections/registry";
 
 /**
@@ -55,7 +56,7 @@ export async function POST(request: Request) {
   // Imported here, not at the top: Next refuses a static react-dom/server import in app/ code.
   const { renderToStaticMarkup } = await import("react-dom/server");
   const theme = normaliseTheme(content.site.theme);
-  const sections = withoutBlanks(content.sections);
+  const sections = withEdges(withoutBlanks(content.sections));
   const firstVisual = sections.findIndex((s) => s.type === "hero");
   const title = body.seo?.title || content.site.name;
   const description = body.seo?.description;
