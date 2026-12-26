@@ -2486,6 +2486,20 @@ a.pc-contact__value {
   }
 }
 
+/* --- ready-made looks (sections/looks.ts) ------------------------------------------------------- */
+/* On the brand colour, a mark in the brand colour can't be seen: it takes the text's instead. */
+.pc-sec[data-design~="bg"][data-design~="card"] .pc-plan--featured {
+  border-color: var(--d-card-ink);
+}
+.pc-sec[data-design~="bg"][data-design~="card"] .pc-plan__features li::before {
+  border-color: currentColor;
+}
+/* Step numbers are text, so they sit on the card colour, which reads better than a tint. */
+.pc-sec[data-design~="bg"][data-design~="card"]:is(.pc-features--steps, .pc-features--timeline) .pc-feature__icon {
+  background: var(--d-card);
+  color: var(--d-card-ink);
+}
+
 /* --- badge + lightbox ------------------------------------------------------------------------ */
 /* In the page flow after the footer: a fixed pill covered the site's own content. */
 .pc-badge {

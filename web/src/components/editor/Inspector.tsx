@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react";
 import { AiContext, AiRewrite } from "@/components/editor/AiRewrite";
 import { DesignPanel } from "@/components/editor/DesignPanel";
+import type { LooksContext } from "@/components/editor/LooksPanel";
 import { ImageField } from "@/components/editor/ImageField";
 import { Thumb } from "@/components/editor/Thumb";
 import type { Json, Path, roots, SectionJson } from "@/lib/doc/model";
@@ -30,6 +31,7 @@ export function Inspector({
   theme,
   tab,
   onTab,
+  looks,
 }: {
   section: SectionJson;
   siteId: string;
@@ -37,6 +39,7 @@ export function Inspector({
   /** Kept by the editor, so moving between sections stays on the same tab. */
   tab: "content" | "design";
   onTab: (tab: "content" | "design") => void;
+  looks: LooksContext;
   ai: boolean;
   change: Change;
   onDuplicate: () => void;
@@ -66,7 +69,7 @@ export function Inspector({
       ))}
     </div>
     {tab === "design" ? (
-      <DesignPanel section={section} siteId={siteId} theme={theme} change={change} />
+      <DesignPanel section={section} siteId={siteId} theme={theme} change={change} looks={looks} />
     ) : (
     <div className="grid gap-5 p-4">
       <header>

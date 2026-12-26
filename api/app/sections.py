@@ -26,6 +26,7 @@ from pydantic import (
 )
 
 MAX_SECTIONS = 30
+MAX_STYLES = 12
 
 PALETTES = (
     "espresso",
@@ -463,10 +464,22 @@ class Seo(Strict):
     og_image: ImageUrl = ""
 
 
+class SavedStyle(Strict):
+    """A section's look, saved under a name to use on others (web/src/sections/looks.ts)."""
+
+    id: ItemId
+    name: T40
+    tone: Tone = "default"
+    design: Design = Field(default_factory=Design)
+
+
 class SiteMeta(Strict):
     name: T60
     theme: Theme
     seo: Seo
+    # The editor stops at MAX_STYLES; two people saving at once may go over, which must never
+    # keep a site from publishing.
+    styles: list[SavedStyle] = Field(default_factory=list, max_length=2 * MAX_STYLES)
 
 
 class SiteContent(Strict):
@@ -562,6 +575,18 @@ def validate_content(content: Any) -> dict[str, Any]:
     # Only a site with its own colours stores them: an untouched theme stays as it was, so the
     # publish diff doesn't call it changed.
     site["theme"] = {k: v for k, v in site["theme"].items() if v}
+    # Saved styles keep to the same rule: only what was changed, and no key without any.
+    del site["styles"]
+    if doc.site.styles:
+        site["styles"] = [
+            {
+                "id": s.id,
+                "name": s.name,
+                **({} if s.tone == "default" else {"tone": s.tone}),
+                "design": s.design.model_dump(exclude_defaults=True),
+            }
+            for s in doc.site.styles
+        ]
     return {"site": site, "sections": sections}
 
 
@@ -578,6 +603,17 @@ def shape_problem(content: dict[str, Any]) -> str | None:
             return f"site.{key} must be a map"
     if not all(isinstance(v, str) for v in site.get("seo", {}).values()):
         return "site.seo values must be text"
+    styles = site.get("styles", [])
+    if not isinstance(styles, list) or not all(
+        isinstance(s, dict)
+        and isinstance(s.get("id"), str)
+        and isinstance(s.get("name"), str)
+        and isinstance(s.get("design"), dict)
+        for s in styles
+    ):
+        return "Every saved style needs an id, a name and a design"
+    if len(styles) > 2 * MAX_STYLES:
+        return f"A site has at most {MAX_STYLES} saved styles"
     if len(sections) > 2 * MAX_SECTIONS:
         return f"A site has at most {MAX_SECTIONS} sections"
     for section in sections:
@@ -623,6 +659,8 @@ def catalog_summary() -> dict[str, Any]:
         "radii": list(RADII),
         "icons": list(ICONS),
         "max_sections": MAX_SECTIONS,
+        "max_styles": MAX_STYLES,
+        "style": _field_summary(SavedStyle),
         "sections": {
             t: {"variants": list(VARIANTS[t]), "props": _field_summary(PROPS[t])} for t in PROPS
         },
