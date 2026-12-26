@@ -2613,6 +2613,54 @@ a.pc-contact__value {
   scroll-padding-inline: 20px;
 }
 
+/* --- the whole site's text (lib/fonts.ts) ------------------------------------------------------ */
+/* `data-text` is on the site root only when the owner changed something in the theme panel. A
+   section's own sizes (--pc-hs, --pc-ts above) multiply these. */
+.pc-site[data-text~="own"] :is(.pc-h1, .pc-h2, .pc-h3, .pc-brand) {
+  overflow-wrap: anywhere; /* a wide font on a phone */
+}
+.pc-site[data-text~="weight"] :is(.pc-h1, .pc-h2, .pc-h3, .pc-brand, .pc-plan__amount),
+.pc-site[data-text~="weight"] .pc-faq--numbered .pc-faq__item::before {
+  font-weight: var(--pc-hw);
+}
+.pc-site[data-text~="size"] {
+  font-size: calc(17px * var(--pc-ts));
+}
+/* Sizes that a section's own design leaves alone; :where lets it, and each layout, still win. */
+:where(.pc-site[data-text~="size"]) :is(.pc-kicker, .pc-eyebrow) {
+  font-size: calc(0.78rem * var(--pc-size-text));
+}
+:where(.pc-site[data-text~="size"]) .pc-btn {
+  font-size: calc(0.98rem * var(--pc-size-text));
+}
+:where(.pc-site[data-text~="size"]) .pc-plan__flag {
+  font-size: calc(0.75rem * var(--pc-size-text));
+}
+:where(.pc-site[data-text~="size"]) .pc-plan__amount {
+  font-size: calc(2.2rem * var(--pc-size-head));
+}
+.pc-site[data-text~="size"] .pc-pricing--list .pc-plan__amount {
+  font-size: calc(1.35rem * var(--pc-size-head));
+}
+.pc-site[data-text~="size"] :is(.pc-banner--large, .pc-banner--full) .pc-banner__title {
+  font-size: calc(clamp(2.4rem, 1.4rem + 4.4cqi, 5.2rem) * var(--pc-size-head));
+}
+.pc-site[data-text~="lines"] {
+  line-height: calc(1.6 * var(--pc-lh));
+}
+.pc-site[data-text~="lines"] :is(.pc-h1, .pc-banner__title, .pc-footer--big .pc-brand) {
+  line-height: calc(1.05 * var(--pc-lh-head));
+}
+.pc-site[data-text~="lines"] .pc-h2:not(.pc-banner__title) {
+  line-height: calc(1.1 * var(--pc-lh-head));
+}
+.pc-site[data-text~="lines"] .pc-h3 {
+  line-height: calc(1.3 * var(--pc-lh-head));
+}
+.pc-site[data-text~="lines"] .pc-brand:not(.pc-footer--big .pc-brand) {
+  line-height: calc(1.2 * var(--pc-lh-head));
+}
+
 /* --- badge + lightbox ------------------------------------------------------------------------ */
 /* In the page flow after the footer: a fixed pill covered the site's own content. */
 .pc-badge {

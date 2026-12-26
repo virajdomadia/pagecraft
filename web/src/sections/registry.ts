@@ -6,6 +6,7 @@ import { ICON_KEYS } from "@/sections/icons";
 import { hero, nav } from "@/sections/nav-hero";
 import type { SectionDef, SectionType } from "@/sections/types";
 import { SECTION_TYPES } from "@/sections/types";
+import { BODY_FONT_KEYS, FONT_KEYS, TEXT_CHOICES } from "@/lib/fonts";
 import { FONT_PAIR_KEYS, PALETTE_KEYS, RADII } from "@/lib/themes";
 import { newId, type SectionJson } from "@/lib/doc/model";
 
@@ -65,6 +66,7 @@ export function catalogSummary() {
   return {
     palettes: [...PALETTE_KEYS, "custom"],
     fonts: [...FONT_PAIR_KEYS],
+    text: { headFont: [...FONT_KEYS], bodyFont: [...BODY_FONT_KEYS], ...TEXT_CHOICES },
     radii: [...RADII],
     icons: [...ICON_KEYS],
     max_sections: MAX_SECTIONS,

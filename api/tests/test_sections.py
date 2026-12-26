@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from app.models import TEMPLATE_KEYS
-from app.sections import ContentError, catalog_summary, validate_content
+from app.sections import THEME_TEXT, ContentError, catalog_summary, validate_content
 from app.services import crdt
 from app.services.templates import load_templates, template
 
@@ -54,6 +54,25 @@ def test_an_owners_own_colours() -> None:
         own["site"]["theme"]["accent"] = bad
         with pytest.raises(ContentError, match="Colours look like"):
             validate_content(own)
+
+
+def test_the_whole_sites_text_settings() -> None:
+    own = _cafe()
+    own["site"]["theme"] |= {"headFont": "baloo2", "bodyFont": "mukta", "typeSize": "large"}
+    own["site"]["theme"] |= {"headWeight": "bold", "headCase": "capitals", "lineSpace": "airy"}
+    assert validate_content(own)["site"]["theme"] == own["site"]["theme"]
+    assert crdt.export(crdt.load(crdt.build_update(own))) == own  # plain values, like the pair
+
+    auto = copy.deepcopy(own)
+    auto["site"]["theme"] |= dict.fromkeys(THEME_TEXT, "")
+    assert not set(THEME_TEXT) & set(validate_content(auto)["site"]["theme"])  # Auto isn't stored
+
+    # Anton is for headings only.
+    for key, bad in (("headFont", "comic"), ("bodyFont", "anton"), ("typeSize", "120%")):
+        wrong = copy.deepcopy(own)
+        wrong["site"]["theme"][key] = bad
+        with pytest.raises(ContentError):
+            validate_content(wrong)
 
 
 def test_a_sections_own_design_is_stored_only_when_it_says_something() -> None:

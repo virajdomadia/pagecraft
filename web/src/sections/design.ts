@@ -217,8 +217,8 @@ export function drawDesign(design: Design | undefined, type: string, variant: st
     v["--d-card-ink"] = colour(design.textColour) ?? p.ink;
     v["--d-card-muted"] = colour(design.textColour) ?? p.muted;
   }
-  if (design.headSize) v["--pc-hs"] = String(design.headSize / 100);
-  if (design.textSize) apply("size", "--pc-ts", design.textSize / 100);
+  if (design.headSize) v["--pc-hs"] = `calc(${design.headSize / 100} * var(--pc-size-head, 1))`;
+  if (design.textSize) apply("size", "--pc-ts", `calc(${design.textSize / 100} * var(--pc-size-text, 1))`);
 
   const can = offers(type);
   if (can.align && design.align) {

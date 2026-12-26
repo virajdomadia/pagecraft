@@ -4,6 +4,7 @@ import { flushSync } from "react-dom";
 import type { CSSProperties } from "react";
 import { ColourInput } from "@/components/editor/ColourInput";
 import { fontVars, siteFontVariables } from "@/lib/site-fonts";
+import { SiteTextPanel } from "@/components/editor/SiteTextPanel";
 import type { ThemeKey } from "@/lib/doc/ops";
 import { contrast, FONT_PAIR_KEYS, FONT_PAIRS, isColour, normaliseTheme, PALETTE_KEYS, PALETTES, paletteOf, RADII } from "@/lib/themes";
 
@@ -24,7 +25,7 @@ export function ThemePanel({
 }) {
   const theme = normaliseTheme(raw);
 
-  function ripple(e: React.MouseEvent, key: "palette" | "fonts" | "radius", value: string) {
+  function ripple(e: React.MouseEvent, key: "palette" | "radius", value: string) {
     const canvas = document.querySelector<HTMLElement>("[data-pc-sheet]");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const start = (document as Document & { startViewTransition?: (cb: () => void) => unknown }).startViewTransition;
@@ -108,14 +109,14 @@ export function ThemePanel({
         <div className={`mt-2 grid gap-1.5 ${siteFontVariables}`}>
           {FONT_PAIR_KEYS.map((k) => {
             const pair = FONT_PAIRS[k];
-            const on = theme.fonts === k;
+            const on = theme.fonts === k && !theme.headFont && !theme.bodyFont;
             const vars = fontVars(k) as CSSProperties;
             return (
               <button
                 key={k}
                 type="button"
                 aria-pressed={on}
-                onClick={(e) => ripple(e, "fonts", k)}
+                onClick={() => onChange({ fonts: k, headFont: "", bodyFont: "" })}
                 style={vars}
                 className={`flex items-center gap-3 rounded-[3px] border px-2.5 py-2 text-left transition ${on ? "border-guide bg-guide-soft" : "border-line bg-paper hover:border-guide/60"}`}
               >
@@ -135,6 +136,8 @@ export function ThemePanel({
           })}
         </div>
       </fieldset>
+
+      <SiteTextPanel theme={theme} onChange={onChange} />
 
       <fieldset className="min-w-0">
         <legend className={lbl}>Corners</legend>

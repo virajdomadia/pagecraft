@@ -46,6 +46,43 @@ FONT_PAIRS = (
     "spacegrotesk-inter",
     "cormorant-manrope",
 )
+# Fonts an owner can choose one by one, in place of the pair's (web/src/lib/fonts.ts).
+FONTS = (
+    "fraunces",
+    "playfair",
+    "dmserif",
+    "cormorant",
+    "lora",
+    "tiro",
+    "inter",
+    "dmsans",
+    "manrope",
+    "grotesk",
+    "poppins",
+    "hind",
+    "karla",
+    "nunito",
+    "quicksand",
+    "baloo2",
+    "mukta",
+    "oswald",
+    "bebas",
+    "anton",
+    "caveat",
+    "kalam",
+)
+HEADING_ONLY = {
+    "fraunces",
+    "playfair",
+    "dmserif",
+    "cormorant",
+    "grotesk",
+    "oswald",
+    "bebas",
+    "anton",
+    "caveat",
+}
+BODY_FONTS = tuple(f for f in FONTS if f not in HEADING_ONLY)
 RADII = ("sharp", "soft", "round")
 TONES = ("default", "surface", "accent")
 ICONS = (
@@ -470,6 +507,16 @@ class Theme(Strict):
     radius: Literal[RADII]  # type: ignore[valid-type]
     accent: Colour = ""
     background: Colour = ""
+    # The whole site's text; an empty string is Auto (the pair decides).
+    headFont: Literal[("", *FONTS)] = ""  # type: ignore[valid-type]
+    bodyFont: Literal[("", *BODY_FONTS)] = ""  # type: ignore[valid-type]
+    typeSize: Literal["", "small", "large"] = ""
+    headWeight: Literal["", "light", "bold"] = ""
+    headCase: Literal["", "typed", "capitals"] = ""
+    lineSpace: Literal["", "tight", "airy"] = ""
+
+
+THEME_TEXT = ("headFont", "bodyFont", "typeSize", "headWeight", "headCase", "lineSpace")
 
 
 class Seo(Strict):
@@ -635,6 +682,9 @@ def catalog_summary() -> dict[str, Any]:
     return {
         "palettes": list(PALETTES),
         "fonts": list(FONT_PAIRS),
+        "text": {
+            k: [v for v in get_args(Theme.model_fields[k].annotation) if v] for k in THEME_TEXT
+        },
         "radii": list(RADII),
         "icons": list(ICONS),
         "max_sections": MAX_SECTIONS,
