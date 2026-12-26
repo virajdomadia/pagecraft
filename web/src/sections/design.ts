@@ -34,6 +34,11 @@ export const DESIGN_CHOICES = {
   lineBottom: ["none", "thin", "thick"],
   cardBorder: ["none", "thin", "thick"],
   cardShadow: ["none", "soft", "strong"],
+  moveIn: ["fade", "up", "left", "right", "zoom", "focus", "each"],
+  moveWords: ["rise"],
+  moveBg: ["zoom", "drift"],
+  moveHover: ["lift", "grow", "glow"],
+  moveSpeed: ["calm", "quick"],
 } as const;
 export const DESIGN_COLOURS = ["bgColour", "bgColour2", "headColour", "textColour", "cardColour", "btnColour", "lineColour"] as const;
 /** [least, most]; pixels, percent, or a share of the screen's height. */
@@ -104,6 +109,10 @@ export const designSummary = () => ({
 const ON_A_PHOTO = new Set(["hero/full", "banner/center", "banner/left", "banner/bottom", "banner/frame", "banner/slant"]);
 export const takesBackground = (type: string, variant: string) => !ON_A_PHOTO.has(`${type}/${variant}`);
 
+/** The section is filled by a photo, its layout's or the owner's: something for `moveBg` to move. */
+export const onAPhoto = (d: Design, type: string, variant: string) =>
+  !takesBackground(type, variant) || ["hero/panel", "hero/panel-center", "banner/box"].includes(`${type}/${variant}`) || (d.bg === "photo" && Boolean(d.bgPhoto?.url));
+
 const GRIDS = new Set(["features", "gallery", "testimonials", "pricing", "faq", "contact"]);
 const PHOTOS = new Set(["hero", "gallery", "contact", "banner"]);
 const BUTTONS = new Set(["nav", "hero", "pricing", "contact", "banner", "cta"]);
@@ -143,6 +152,8 @@ export const offers = (type: string) => ({
   photos: PHOTOS.has(type),
   photoShape: PHOTOS.has(type) && type !== "banner",
   buttons: BUTTONS.has(type),
+  words: type === "hero" || type === "banner",
+  hover: GRIDS.has(type) || PHOTOS.has(type) || BUTTONS.has(type),
 });
 
 // --- drawing it ---------------------------------------------------------------------------------
@@ -151,6 +162,8 @@ export const DEFAULT_SHADE = 55;
 const RATIO: Record<string, string> = { natural: "auto", wide: "16 / 9", standard: "4 / 3", square: "1 / 1", tall: "3 / 4", circle: "1 / 1" };
 const ANGLE: Record<string, string> = { down: "180deg", right: "90deg", diagonal: "135deg" };
 const LINE: Record<string, string> = { none: "0px", thin: "1px", thick: "4px" };
+/** Scroll the section's entrance takes, the same for one item, a hover, and one slow zoom. */
+const SPEED: Record<string, [string, string, string, string]> = { calm: ["70svh", "65%", "420ms", "28s"], quick: ["30svh", "35%", "140ms", "9s"] };
 const colour = (v: unknown) => (isColour(v) ? v : undefined);
 
 /** The colours words sit on, for the readability hint; undefined when it's the theme's own. */
@@ -262,6 +275,18 @@ export function drawDesign(design: Design | undefined, type: string, variant: st
     if (design.cardBorder) apply("card-border", "--d-card-border", { none: "0px", thin: "1px", thick: "3px" }[design.cardBorder] ?? "0px");
     if (design.cardShadow) apply(`card-shadow-${design.cardShadow}`);
     if (design.cardRadius != null) apply("card-radius", "--d-card-radius", `${design.cardRadius}px`);
+  }
+  const moves = [
+    design.moveIn && (design.moveIn !== "each" || can.grid) && (design.moveIn === "each" ? "in-each" : "in"),
+    can.words && design.moveWords && `words-${design.moveWords}`,
+    design.moveBg && onAPhoto(design, type, variant) && `back-${design.moveBg}`,
+    can.hover && design.moveHover && `hover hover-${design.moveHover}`,
+  ].filter((m): m is string => Boolean(m));
+  if (moves.length) {
+    moves.forEach((m) => apply(m));
+    if (moves.includes("in")) v["--d-in"] = `pc-in-${design.moveIn}`;
+    const speed = SPEED[design.moveSpeed ?? ""];
+    if (speed) ["--d-span", "--d-each", "--d-quick", "--d-slow"].forEach((name, i) => (v[name] = speed[i]));
   }
   for (const flag of DESIGN_FLAGS)
     if (design[flag] && (flag === "hidePhone" || flag === "hideDesktop" || HIDEABLE[type as SectionType]?.includes(flag))) apply(flag);

@@ -364,6 +364,11 @@ class Design(Strict):
     cardBorder: Line = ""
     cardShadow: Literal["", "none", "soft", "strong"] = ""
     cardRadius: Annotated[int, Field(ge=0, le=40)] | None = None
+    moveIn: Literal["", "fade", "up", "left", "right", "zoom", "focus", "each"] = ""
+    moveWords: Literal["", "rise"] = ""
+    moveBg: Literal["", "zoom", "drift"] = ""
+    moveHover: Literal["", "lift", "grow", "glow"] = ""
+    moveSpeed: Literal["", "calm", "quick"] = ""
     hideKicker: bool = False
     hideHeading: bool = False
     hideText: bool = False

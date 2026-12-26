@@ -4,6 +4,7 @@ import { type ReactNode, useState } from "react";
 import { ColourInput } from "@/components/editor/ColourInput";
 import { EdgesPanel } from "@/components/editor/EdgesPanel";
 import { ImageField } from "@/components/editor/ImageField";
+import { MovementGroup } from "@/components/editor/MovementGroup";
 import type { Json, roots, SectionJson } from "@/lib/doc/model";
 import { replaceDesign, setDesign } from "@/lib/doc/ops";
 import { mix, normaliseTheme, paletteOf } from "@/lib/themes";
@@ -159,6 +160,8 @@ export function DesignPanel({ section, siteId, theme, change, near }: { section:
           {choice("btnSize", "Size", [["small", "Small"], ["medium", "Medium"], ["large", "Large"]])}
         </Group>
       )}
+
+      <MovementGroup key={section.id} section={section} set={set} />
 
       <Group title="Show or hide">
         {[...flags, "hidePhone" as const, "hideDesktop" as const].map((f) => (
