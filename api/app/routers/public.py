@@ -15,6 +15,7 @@ from app.errors import ApiError
 from app.models import Publication, Site, SiteMember, Upload, User
 from app.schemas.models import Health, HostOut, PublishedSite, SeoIn, SiteContentModel, SubmissionIn
 from app.services import billing, domains, limits, visitors
+from app.services.export import without_styles
 from app.services.sites import DEMO_TTL
 
 router = APIRouter(tags=["public"])
@@ -74,7 +75,7 @@ async def published_site(slug: str, response: Response, db: Db) -> PublishedSite
     return PublishedSite(
         slug=site.slug,
         version=pub.version,
-        content=SiteContentModel(**pub.content),
+        content=SiteContentModel(**without_styles(pub.content)),
         seo=SeoIn(**pub.seo),
         plan="pro" if plan == "pro" else "free",
         template=site.template,

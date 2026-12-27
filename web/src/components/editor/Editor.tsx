@@ -120,6 +120,13 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
   const current = content?.sections.find((s) => s.id === selected) ?? null;
   const count = content?.sections.length ?? 0;
 
+  /** One change that is always an undo step of its own, however fast the next one follows. */
+  const step: typeof change = (fn) => {
+    sd.stopCapturing();
+    change(fn);
+    sd.stopCapturing();
+  };
+
   const remove = useCallback(
     (id: string) => {
       const s = content?.sections.find((x) => x.id === id);
@@ -393,7 +400,9 @@ export function Editor({ site, me, fresh, together = false }: { site: SiteDetail
                 theme={content.site.theme}
                 tab={tab}
                 onTab={setTab}
+                near={{ above: content.sections[content.sections.indexOf(current) - 1], below: content.sections[content.sections.indexOf(current) + 1] }}
                 change={change}
+                looks={{ styles: content.site.styles ?? [], sections: content.sections, step }}
                 onDuplicate={() => duplicate(current.id)}
                 onDelete={() => remove(current.id)}
                 comments={

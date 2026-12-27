@@ -1,8 +1,10 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { SectionJson, SiteContent } from "@/lib/doc/model";
+import { faceCss, fontFaces, textTokens } from "@/lib/fonts";
 import { fontVars, siteFontVariables } from "@/lib/site-fonts";
 import { normaliseTheme, themeVars } from "@/lib/themes";
 import { isBlank, withoutBlanks } from "@/sections/blank";
+import { withEdges } from "@/sections/edges";
 import { isSectionType, REGISTRY } from "@/sections/registry";
 import type { EditApi } from "@/sections/ui";
 import "@/sections/site.css";
@@ -25,8 +27,15 @@ export function ThemeRoot({
   return (
     <Tag
       className={`pc-site ${siteFontVariables} ${className}`}
-      style={{ ...themeVars(t), ...fontVars(t.fonts), ...style } as CSSProperties}
+      style={{ ...fontVars(t.fonts), ...themeVars(t), ...style } as CSSProperties}
+      data-text={textTokens(t)}
     >
+      {/* One <style> per file, hoisted to <head>: several sites on a dashboard share them. */}
+      {fontFaces(t).map((f) => (
+        <style key={f.file} href={`pc-font-${f.file}`} precedence="pc-fonts">
+          {faceCss([f], "/fonts/")}
+        </style>
+      ))}
       {children}
     </Tag>
   );
@@ -75,7 +84,7 @@ export function SiteRenderer({
   children?: ReactNode;
   outline?: boolean;
 }) {
-  const sections = outline ? content.sections : withoutBlanks(content.sections);
+  const sections = withEdges(outline ? content.sections : withoutBlanks(content.sections));
   const firstVisual = sections.findIndex((s) => s.type === "hero");
   return (
     <ThemeRoot theme={content.site?.theme} as={as} className={className}>

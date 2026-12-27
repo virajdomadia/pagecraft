@@ -1,9 +1,12 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { buildDoc, exportDoc, roots, type SiteContent } from "@/lib/doc/model";
+import { ATOMIC_KEYS, buildDoc, exportDoc, roots, type SiteContent } from "@/lib/doc/model";
 import { replaceDesign, setDesign } from "@/lib/doc/ops";
 import { contrast } from "@/lib/themes";
-import { type Design, drawDesign } from "@/sections/design";
+import { DESIGN_CHOICES, type Design, drawDesign } from "@/sections/design";
 import { newSection, validateSection } from "@/sections/registry";
+import { SECTION_TYPES } from "@/sections/types";
 
 const steps = ["00", "40", "77", "88", "c0", "ff"];
 const colours = steps.flatMap((r) => steps.flatMap((g) => steps.map((b) => `#${r}${g}${b}`)));
@@ -68,5 +71,43 @@ describe("a section's own design", () => {
     replaceDesign(r, section.id, { align: "center" });
     replaceDesign(r, section.id);
     expect(exportDoc(doc).sections[0]).toEqual(section);
+  });
+
+  const tokens = (d: Design, type: string, variant = "") => drawDesign(d, type, variant).tokens;
+
+  it("every section type can have an entrance; one by one needs a list", () => {
+    for (const type of SECTION_TYPES) {
+      for (const moveIn of DESIGN_CHOICES.moveIn.filter((m) => m !== "each"))
+        expect(drawDesign({ moveIn }, type, "")).toEqual({ ownGround: false, tokens: "in", style: { "--d-in": `pc-in-${moveIn}` } });
+      const list = ["features", "gallery", "testimonials", "pricing", "faq", "contact"].includes(type);
+      expect(tokens({ moveIn: "each" }, type)).toBe(list ? "in-each" : undefined);
+    }
+  });
+
+  it("a background photo moves only where there is one", () => {
+    expect(tokens({ moveBg: "zoom" }, "features", "grid-3")).toBeUndefined();
+    expect(tokens({ moveBg: "zoom", bg: "photo" }, "features", "grid-3")).toBeUndefined();
+    expect(tokens({ moveBg: "zoom", bg: "photo", bgPhoto: { url: "/templates/cafe/hero.jpg" } }, "features", "grid-3")).toBe("bg back-zoom");
+    expect(tokens({ moveBg: "drift" }, "hero", "full")).toBe("back-drift");
+    expect(tokens({ moveBg: "drift" }, "hero", "split")).toBeUndefined();
+  });
+
+  it("speed means nothing until something moves", () => {
+    expect(drawDesign({ moveSpeed: "calm" }, "hero", "split")).toEqual({ ownGround: false });
+    expect(style({ moveSpeed: "calm", moveHover: "lift" })["--d-quick"]).toBe("420ms");
+  });
+
+  it("every movement drawn has keyframes or rules in the stylesheet", () => {
+    const css = readFileSync(join(__dirname, "site.css"), "utf8");
+    for (const m of DESIGN_CHOICES.moveIn) expect(css).toContain(`@keyframes pc-in-${m} {`);
+    for (const t of ["words-rise", "back-zoom", "back-drift", "hover-lift", "hover-grow", "hover-glow"]) expect(css).toContain(`[data-design~="${t}"]`);
+  });
+
+  it("a movement is one plain value in the document", () => {
+    for (const k of ["moveIn", "moveWords", "moveBg", "moveHover", "moveSpeed"]) expect(ATOMIC_KEYS.has(k)).toBe(true);
+    const s = newSection("features");
+    const w = (design: Record<string, unknown>) => validateSection({ ...s, props: { ...s.props, design } } as never);
+    expect(w({ moveIn: "each", moveHover: "glow", moveSpeed: "calm" })).toBeNull();
+    expect(w({ moveIn: "spin" })).not.toBeNull();
   });
 });

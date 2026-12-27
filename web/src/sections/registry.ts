@@ -3,9 +3,11 @@ import { contact, cta, faq, footer } from "@/sections/closing";
 import { features, gallery, pricing, testimonials } from "@/sections/content";
 import { COMMON, DESIGN, type Field, fieldAt, schemaFor, summaryFor } from "@/sections/fields";
 import { ICON_KEYS } from "@/sections/icons";
+import { MAX_STYLES, styleSummary } from "@/sections/looks";
 import { hero, nav } from "@/sections/nav-hero";
 import type { SectionDef, SectionType } from "@/sections/types";
 import { SECTION_TYPES } from "@/sections/types";
+import { BODY_FONT_KEYS, FONT_KEYS, TEXT_CHOICES } from "@/lib/fonts";
 import { FONT_PAIR_KEYS, PALETTE_KEYS, RADII } from "@/lib/themes";
 import { newId, type SectionJson } from "@/lib/doc/model";
 
@@ -65,9 +67,12 @@ export function catalogSummary() {
   return {
     palettes: [...PALETTE_KEYS, "custom"],
     fonts: [...FONT_PAIR_KEYS],
+    text: { headFont: [...FONT_KEYS], bodyFont: [...BODY_FONT_KEYS], ...TEXT_CHOICES },
     radii: [...RADII],
     icons: [...ICON_KEYS],
     max_sections: MAX_SECTIONS,
+    max_styles: MAX_STYLES,
+    style: styleSummary(),
     sections: Object.fromEntries(
       SECTION_TYPES.map((t) => [t, { variants: REGISTRY[t].variants.map((v) => v.key), props: summaryFor(allFields(t)) }]),
     ),

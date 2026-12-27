@@ -26,6 +26,7 @@ from pydantic import (
 )
 
 MAX_SECTIONS = 30
+MAX_STYLES = 12
 
 PALETTES = (
     "espresso",
@@ -46,6 +47,43 @@ FONT_PAIRS = (
     "spacegrotesk-inter",
     "cormorant-manrope",
 )
+# Fonts an owner can choose one by one, in place of the pair's (web/src/lib/fonts.ts).
+FONTS = (
+    "fraunces",
+    "playfair",
+    "dmserif",
+    "cormorant",
+    "lora",
+    "tiro",
+    "inter",
+    "dmsans",
+    "manrope",
+    "grotesk",
+    "poppins",
+    "hind",
+    "karla",
+    "nunito",
+    "quicksand",
+    "baloo2",
+    "mukta",
+    "oswald",
+    "bebas",
+    "anton",
+    "caveat",
+    "kalam",
+)
+HEADING_ONLY = {
+    "fraunces",
+    "playfair",
+    "dmserif",
+    "cormorant",
+    "grotesk",
+    "oswald",
+    "bebas",
+    "anton",
+    "caveat",
+}
+BODY_FONTS = tuple(f for f in FONTS if f not in HEADING_ONLY)
 RADII = ("sharp", "soft", "round")
 TONES = ("default", "surface", "accent")
 ICONS = (
@@ -278,6 +316,9 @@ class DesignPhoto(Strict):
 
 
 Focus = Literal["", "center", "top", "bottom", "left", "right"]
+Edge = Literal["", "wave", "curve", "slant", "zigzag", "torn", "scallops", "rounded"]
+EdgeSize = Literal["", "small", "medium", "large"]
+Line = Literal["", "none", "thin", "thick"]
 
 
 class Design(Strict):
@@ -312,6 +353,23 @@ class Design(Strict):
     btnStyle: Literal["", "filled", "outline", "link"] = ""
     btnShape: Literal["", "square", "soft", "pill"] = ""
     btnSize: Literal["", "small", "medium", "large"] = ""
+    edgeTop: Edge = ""
+    edgeTopSize: EdgeSize = ""
+    edgeTopFlip: bool = False
+    edgeBottom: Edge = ""
+    edgeBottomSize: EdgeSize = ""
+    edgeBottomFlip: bool = False
+    lineTop: Line = ""
+    lineBottom: Line = ""
+    lineColour: Colour = ""
+    cardBorder: Line = ""
+    cardShadow: Literal["", "none", "soft", "strong"] = ""
+    cardRadius: Annotated[int, Field(ge=0, le=40)] | None = None
+    moveIn: Literal["", "fade", "up", "left", "right", "zoom", "focus", "each"] = ""
+    moveWords: Literal["", "rise"] = ""
+    moveBg: Literal["", "zoom", "drift"] = ""
+    moveHover: Literal["", "lift", "grow", "glow"] = ""
+    moveSpeed: Literal["", "calm", "quick"] = ""
     hideKicker: bool = False
     hideHeading: bool = False
     hideText: bool = False
@@ -455,6 +513,16 @@ class Theme(Strict):
     radius: Literal[RADII]  # type: ignore[valid-type]
     accent: Colour = ""
     background: Colour = ""
+    # The whole site's text; an empty string is Auto (the pair decides).
+    headFont: Literal[("", *FONTS)] = ""  # type: ignore[valid-type]
+    bodyFont: Literal[("", *BODY_FONTS)] = ""  # type: ignore[valid-type]
+    typeSize: Literal["", "small", "large"] = ""
+    headWeight: Literal["", "light", "bold"] = ""
+    headCase: Literal["", "typed", "capitals"] = ""
+    lineSpace: Literal["", "tight", "airy"] = ""
+
+
+THEME_TEXT = ("headFont", "bodyFont", "typeSize", "headWeight", "headCase", "lineSpace")
 
 
 class Seo(Strict):
@@ -463,10 +531,22 @@ class Seo(Strict):
     og_image: ImageUrl = ""
 
 
+class SavedStyle(Strict):
+    """A section's look, saved under a name to use on others (web/src/sections/looks.ts)."""
+
+    id: ItemId
+    name: T40
+    tone: Tone = "default"
+    design: Design = Field(default_factory=Design)
+
+
 class SiteMeta(Strict):
     name: T60
     theme: Theme
     seo: Seo
+    # The editor stops at MAX_STYLES; two people saving at once may go over, which must never
+    # keep a site from publishing.
+    styles: list[SavedStyle] = Field(default_factory=list, max_length=2 * MAX_STYLES)
 
 
 class SiteContent(Strict):
@@ -562,6 +642,18 @@ def validate_content(content: Any) -> dict[str, Any]:
     # Only a site with its own colours stores them: an untouched theme stays as it was, so the
     # publish diff doesn't call it changed.
     site["theme"] = {k: v for k, v in site["theme"].items() if v}
+    # Saved styles keep to the same rule: only what was changed, and no key without any.
+    del site["styles"]
+    if doc.site.styles:
+        site["styles"] = [
+            {
+                "id": s.id,
+                "name": s.name,
+                **({} if s.tone == "default" else {"tone": s.tone}),
+                "design": s.design.model_dump(exclude_defaults=True),
+            }
+            for s in doc.site.styles
+        ]
     return {"site": site, "sections": sections}
 
 
@@ -578,6 +670,17 @@ def shape_problem(content: dict[str, Any]) -> str | None:
             return f"site.{key} must be a map"
     if not all(isinstance(v, str) for v in site.get("seo", {}).values()):
         return "site.seo values must be text"
+    styles = site.get("styles", [])
+    if not isinstance(styles, list) or not all(
+        isinstance(s, dict)
+        and isinstance(s.get("id"), str)
+        and isinstance(s.get("name"), str)
+        and isinstance(s.get("design"), dict)
+        for s in styles
+    ):
+        return "Every saved style needs an id, a name and a design"
+    if len(styles) > 2 * MAX_STYLES:
+        return f"A site has at most {MAX_STYLES} saved styles"
     if len(sections) > 2 * MAX_SECTIONS:
         return f"A site has at most {MAX_SECTIONS} sections"
     for section in sections:
@@ -620,9 +723,14 @@ def catalog_summary() -> dict[str, Any]:
     return {
         "palettes": list(PALETTES),
         "fonts": list(FONT_PAIRS),
+        "text": {
+            k: [v for v in get_args(Theme.model_fields[k].annotation) if v] for k in THEME_TEXT
+        },
         "radii": list(RADII),
         "icons": list(ICONS),
         "max_sections": MAX_SECTIONS,
+        "max_styles": MAX_STYLES,
+        "style": _field_summary(SavedStyle),
         "sections": {
             t: {"variants": list(VARIANTS[t]), "props": _field_summary(PROPS[t])} for t in PROPS
         },

@@ -194,8 +194,8 @@ export function useSiteDoc(siteId: string, userId: string): SiteDoc {
         const leftover = queue.restore(); // edits a previous tab never got to send
         if (leftover) Y.applyUpdate(doc, leftover, LOAD);
 
-        const { site, sections } = roots(doc);
-        const undo = new Y.UndoManager([site, sections], { trackedOrigins: new Set([LOCAL]), captureTimeout: 400 });
+        const { site, sections, styles } = roots(doc);
+        const undo = new Y.UndoManager([site, sections, styles], { trackedOrigins: new Set([LOCAL]), captureTimeout: 400 });
         const onStack = () => setStacks({ undo: undo.undoStack.length, redo: undo.redoStack.length });
         undo.on("stack-item-added", onStack);
         undo.on("stack-item-popped", onStack);

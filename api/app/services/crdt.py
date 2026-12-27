@@ -5,6 +5,10 @@ The document is two root types, the same names `web/src/lib/doc/model.ts` uses:
 
 - `site`     — `Y.Map`: `name` (Y.Text), `theme` (Y.Map of plain values), `seo` (Y.Map).
 - `sections` — `Y.Array` of `Y.Map { id, type, variant, props: Y.Map }`.
+- `styles`   — `Y.Array` of `Y.Map { id, name, tone?, design: Y.Map }`, the owner's saved styles.
+  JSON carries them as `site.styles`, and only when there are any. They are a root of their own,
+  not a key of `site`: two people each saving the first style would otherwise both create the
+  list, and one of the two lists would win.
 
 The JSON → Yjs rule is shared with the browser: objects become `Y.Map`, arrays `Y.Array`,
 strings `Y.Text` (character-level merge for anything a person types) — except the keys in
@@ -32,6 +36,13 @@ ATOMIC_KEYS = frozenset(
         "radius",
         "accent",
         "background",
+        # the whole site's text (app.sections.Theme)
+        "headFont",
+        "bodyFont",
+        "typeSize",
+        "headWeight",
+        "headCase",
+        "lineSpace",
         # a section's own design (app.sections.Design)
         "bg",
         "bgDirection",
@@ -43,18 +54,33 @@ ATOMIC_KEYS = frozenset(
         "btnStyle",
         "btnShape",
         "btnSize",
+        "moveIn",
+        "moveWords",
+        "moveBg",
+        "moveHover",
+        "moveSpeed",
         "bgColour",
         "bgColour2",
         "headColour",
         "textColour",
         "cardColour",
         "btnColour",
+        "edgeTop",
+        "edgeTopSize",
+        "edgeBottom",
+        "edgeBottomSize",
+        "lineTop",
+        "lineBottom",
+        "lineColour",
+        "cardBorder",
+        "cardShadow",
         "og_image",
     }
 )
 
 SITE = "site"
 SECTIONS = "sections"
+STYLES = "styles"
 
 
 def to_y(value: Any, key: str | None = None) -> Any:
@@ -72,13 +98,20 @@ def roots(doc: Doc) -> tuple[Map, Array]:
     return doc.get(SITE, type=Map), doc.get(SECTIONS, type=Array)
 
 
+def saved_styles(doc: Doc) -> Array:
+    return doc.get(STYLES, type=Array)
+
+
 def build_doc(content: dict[str, Any]) -> Doc:
     """A fresh document holding `content` (templates, seed, tests)."""
     doc = Doc()
     site, sections = roots(doc)
     with doc.transaction():
         for key, value in content["site"].items():
-            site[key] = to_y(value, key)
+            if key == STYLES:
+                saved_styles(doc).extend([to_y(style) for style in value])
+            else:
+                site[key] = to_y(value, key)
         for section in content["sections"]:
             sections.append(to_y(section))
     return doc
@@ -91,6 +124,7 @@ def build_update(content: dict[str, Any]) -> bytes:
 def load(snapshot: bytes | None, updates: Iterable[bytes] = ()) -> Doc:
     doc = Doc()
     roots(doc)  # declare the root types before integrating, so they decode as Map / Array
+    saved_styles(doc)
     if snapshot:
         doc.apply_update(snapshot)
     for update in updates:
@@ -101,7 +135,11 @@ def load(snapshot: bytes | None, updates: Iterable[bytes] = ()) -> Doc:
 def export(doc: Doc) -> dict[str, Any]:
     """The document as plain JSON — what a publication stores and the renderer reads."""
     site, sections = roots(doc)
-    return {"site": site.to_py() or {}, "sections": sections.to_py() or []}
+    styles = saved_styles(doc).to_py()
+    return {
+        "site": (site.to_py() or {}) | ({STYLES: styles} if styles else {}),
+        "sections": sections.to_py() or [],
+    }
 
 
 def compact(snapshot: bytes | None, updates: Sequence[bytes]) -> bytes:

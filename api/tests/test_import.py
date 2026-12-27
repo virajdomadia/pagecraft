@@ -9,11 +9,12 @@ import zipfile
 import pytest
 from httpx import AsyncClient
 from PIL import Image
+from pycrdt import Doc
 from pydantic import SecretStr
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.services import export
+from app.services import crdt, documents, export
 from tests import test_export
 from tests.test_export import SEO, FakeWeb, cafe, png, set_hero_image, unzip, upload
 from tests.test_invites import sign_up
@@ -87,6 +88,46 @@ async def test_export_import_roundtrip(
     for path in a["images"].values():
         with Image.open(io.BytesIO(first[path])) as x, Image.open(io.BytesIO(second[path])) as y:
             assert x.size == y.size
+
+
+async def test_a_photo_only_a_saved_style_uses_survives_export_import_and_duplicate(
+    db_client: AsyncClient,
+    seeded: AsyncSession,
+    db: AsyncSession,
+    web: FakeWeb,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sid = await cafe(db_client)
+    url = await upload(db_client, sid, png())
+    style = {"id": "i_a", "name": "Photo", "design": {"bg": "photo", "bgPhoto": {"url": url}}}
+    doc = Doc()
+    crdt.saved_styles(doc).append(crdt.to_y(style))
+    await documents.append(db, uuid.UUID(sid), [documents.b64(doc.get_update())], None)
+
+    first = await exported(db_client, sid)
+    a = json.loads(first["pagecraft.json"])
+    assert a["content"]["site"]["styles"] == [style]
+    assert a["images"][url] in first
+    assert "styles" not in web.rendered[-1]["content"]["site"]  # the page has no use for them
+
+    res = await post_import(db_client, export.zip_bytes(first), slug="chai-again")
+    assert res.status_code == 201, res.text
+    copy = await db_client.post(f"/sites/{sid}/duplicate")
+    assert copy.status_code == 201, copy.text
+    for new in (res.json()["id"], copy.json()["id"]):
+        b = json.loads((await exported(db_client, new))["pagecraft.json"])
+        (kept,) = b["content"]["site"]["styles"]
+        theirs = kept["design"]["bgPhoto"]["url"]
+        assert kept["name"] == "Photo" and theirs.startswith("/api/media/") and theirs != url
+        assert theirs in b["images"]
+
+    # Too big for the zip: the page doesn't show it, so it isn't counted among its linked images.
+    others = sum(len(v) for n, v in first.items() if n.startswith("images/")) - len(
+        first[a["images"][url]]
+    )
+    monkeypatch.setattr(export, "IMAGE_BUDGET", others)
+    res = await db_client.get(f"/sites/{sid}/export.zip")
+    assert res.status_code == 200 and res.headers["x-pagecraft-linked-images"] == "0"
 
 
 async def test_a_bare_pagecraft_json_imports_too(

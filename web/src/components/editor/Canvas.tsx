@@ -7,6 +7,7 @@ import { Editable } from "@/components/editor/Editable";
 import { PeerLayer, usePublishPresence } from "@/components/editor/Peers";
 import type { Peer, Presence } from "@/lib/doc/awareness";
 import { getAt, type SectionJson, type SiteContent } from "@/lib/doc/model";
+import { withEdges } from "@/sections/edges";
 import { fieldFor, REGISTRY } from "@/sections/registry";
 import type { SectionType } from "@/sections/types";
 import type { EditApi, TextOpts } from "@/sections/ui";
@@ -102,7 +103,7 @@ export function Canvas({
                 </p>
               </div>
             )}
-            {content.sections.map((s, i) => (
+            {withEdges(content.sections, true).map((s, i) => (
               <SectionFrame
                 key={s.id}
                 section={s}
