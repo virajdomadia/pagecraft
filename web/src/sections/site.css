@@ -7,6 +7,9 @@
 
 .pc-site {
   container: pc-site / inline-size;
+  /* The palette's own shades, for cards that stay light while their section is in the accent. */
+  --pc-page-muted: var(--pc-muted);
+  --pc-page-line: var(--pc-line);
   background: var(--pc-bg);
   color: var(--pc-ink);
   font-family: var(--pc-font-body);
@@ -1437,6 +1440,7 @@ a.pc-contact__value {
   font-weight: 700;
 }
 .pc-features--timeline[data-tone="accent"] .pc-feature__icon {
+  background: transparent;
   border-color: var(--pc-accent-ink);
   color: var(--pc-accent-ink);
 }
@@ -1959,6 +1963,47 @@ a.pc-contact__value {
   .pc-gallery--banner .pc-gallery__list:has(> :last-child:nth-child(3n)) > :nth-last-child(-n + 2) {
     grid-column: span 3;
   }
+}
+
+/* --- light cards on the accent background ------------------------------------------------------ */
+/*
+ * The Accent setting turns a section's text light. A card that keeps the page's own background
+ * goes back to the page's own text and buttons. A card in the owner's colour (data-design "card")
+ * already picks its text, and a text colour the owner chose ("text") is left alone.
+ */
+.pc-sec[data-tone="accent"]:where(:not([data-design~="card"], [data-design~="text"]))
+  :is(.pc-features--grid-3 .pc-feature, :is(.pc-testimonials--cards, .pc-testimonials--strip, .pc-testimonials--two) .pc-quote figure, .pc-testimonials--spotlight .pc-quote:not(:first-child) figure, :is(.pc-pricing--cards, .pc-pricing--table, .pc-pricing--centered) .pc-plan, .pc-nav--pill .pc-nav__bar, .pc-nav__menu ul) {
+  color: var(--pc-ink);
+  --pc-muted: var(--pc-page-muted);
+}
+.pc-sec[data-tone="accent"]:where(:not([data-design~="card"]))
+  :is(.pc-features--grid-3 .pc-feature, :is(.pc-testimonials--cards, .pc-testimonials--strip, .pc-testimonials--two) .pc-quote figure, .pc-testimonials--spotlight .pc-quote:not(:first-child) figure, :is(.pc-pricing--cards, .pc-pricing--table, .pc-pricing--centered) .pc-plan, .pc-nav--pill .pc-nav__bar, .pc-nav__menu ul) {
+  --pc-line: var(--pc-page-line);
+}
+.pc-features--grid-3[data-tone="accent"]:where(:not([data-design~="card"])) .pc-feature__icon {
+  background: color-mix(in srgb, var(--pc-accent) 12%, transparent);
+  color: var(--pc-accent-text, var(--pc-accent));
+}
+:is(.pc-pricing--cards, .pc-pricing--table, .pc-pricing--centered, .pc-nav--pill)[data-tone="accent"]:where(:not([data-design~="card"])) .pc-btn--solid {
+  background: var(--pc-accent);
+  color: var(--pc-accent-ink);
+  border-color: var(--pc-accent);
+}
+:is(.pc-pricing--cards, .pc-pricing--table, .pc-pricing--centered, .pc-nav--pill)[data-tone="accent"]:where(:not([data-design~="card"])) .pc-btn--line {
+  color: var(--pc-ink);
+  border-color: var(--pc-line);
+}
+/* The label sits across the card's top edge, half on the accent. */
+:is(.pc-pricing--cards, .pc-pricing--table, .pc-pricing--centered)[data-tone="accent"] .pc-plan__flag {
+  background: var(--pc-ink);
+  color: var(--pc-bg);
+}
+.pc-sec[data-tone="accent"] :is(.pc-form__title, .pc-form[data-sent] .pc-form__status) {
+  color: inherit;
+}
+/* These two layouts are in the accent whatever the Background setting says. */
+:is(.pc-nav--bold, .pc-footer--bold)[data-tone="surface"] {
+  background: var(--pc-accent);
 }
 
 /* --- banner: edge to edge --------------------------------------------------------------------- */
